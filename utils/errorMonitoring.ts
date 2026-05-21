@@ -1,0 +1,274 @@
+/**
+ * Error Monitoring and Logging Utilities
+ * 
+ * Provides centralized error tracking, logging, and monitoring capabilities.
+ * Ready for integration with services like Sentry, LogRocket, or custom backends.
+ */
+
+export interface ErrorLog {
+  id: string;
+  timestamp: string;
+  message: string;
+  stack?: string;
+  componentStack?: string;
+  module?: string;
+  userAgent: string;
+  url: string;
+  severity: 'error' | 'warning' | 'info';
+  context?: Record<string, any>;
+}
+
+export interface ErrorStats {
+  totalErrors: number;
+  errorsByModule: Record<string, number>;
+  errorsByType: Record<string, number>;
+  recentErrors: ErrorLog[];
+}
+
+const ERROR_STORAGE_KEY = 'gas_errors';
+const MAX_STORED_ERRORS = 50;
+
+/**
+ * Log an error to local storage and console
+ */
+export function logError(
+  error: Error | string,
+  context?: {
+    module?: string;
+    componentStack?: string;
+    severity?: 'error' | 'warning' | 'info';
+    additionalContext?: Record<string, any>;
+  }
+): void {
+  const errorLog: ErrorLog = {
+    id: generateErrorId(),
+    timestamp: new Date().toISOString(),
+    message: typeof error === 'string' ? error : error.message,
+    stack: typeof error === 'object' ? error.stack : undefined,
+    componentStack: context?.componentStack,
+    module: context?.module || 'Unknown',
+    userAgent: navigator.userAgent,
+    url: window.location.href,
+    severity: context?.severity || 'error',
+    context: context?.additionalContext,
+  };
+
+  // Log to console
+  if (errorLog.severity === 'error') {
+    console.error('[Error Monitor]', errorLog);
+  } else if (errorLog.severity === 'warning') {
+    console.warn('[Error Monitor]', errorLog);
+  } else {
+    console.info('[Error Monitor]', errorLog);
+  }
+
+  // Store in localStorage
+  storeError(errorLog);
+
+  // Send to monitoring service (if configured)
+  sendToMonitoringService(errorLog);
+}
+
+/**
+ * Generate a unique error ID
+ */
+function generateErrorId(): string {
+  return `err_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+}
+
+/**
+ * Store error in localStorage
+ */
+function storeError(errorLog: ErrorLog): void {
+  try {
+    const errors = getStoredErrors();
+    errors.push(errorLog);
+
+    // Keep only the most recent errors
+    const recentErrors = errors.slice(-MAX_STORED_ERRORS);
+
+    localStorage.setItem(ERROR_STORAGE_KEY, JSON.stringify(recentErrors));
+  } catch (e) {
+    console.error('Failed to store error:', e);
+  }
+}
+
+/**
+ * Get all stored errors from localStorage
+ */
+export function getStoredErrors(): ErrorLog[] {
+  try {
+    const stored = localStorage.getItem(ERROR_STORAGE_KEY);
+    return stored ? JSON.parse(stored) : [];
+  } catch (e) {
+    console.error('Failed to retrieve errors:', e);
+    return [];
+  }
+}
+
+/**
+ * Clear all stored errors
+ */
+export function clearStoredErrors(): void {
+  try {
+    localStorage.removeItem(ERROR_STORAGE_KEY);
+  } catch (e) {
+    console.error('Failed to clear errors:', e);
+  }
+}
+
+/**
+ * Get error statistics
+ */
+export function getErrorStats(): ErrorStats {
+  const errors = getStoredErrors();
+
+  const errorsByModule: Record<string, number> = {};
+  const errorsByType: Record<string, number> = {};
+
+  errors.forEach((error) => {
+    // Count by module
+    const module = error.module || 'Unknown';
+    errorsByModule[module] = (errorsByModule[module] || 0) + 1;
+
+    // Count by type (extract from message)
+    const errorType = extractErrorType(error.message);
+    errorsByType[errorType] = (errorsByType[errorType] || 0) + 1;
+  });
+
+  return {
+    totalErrors: errors.length,
+    errorsByModule,
+    errorsByType,
+    recentErrors: errors.slice(-10),
+  };
+}
+
+/**
+ * Extract error type from message
+ */
+function extractErrorType(message: string): string {
+  // Common error patterns
+  if (message.includes('TypeError')) return 'TypeError';
+  if (message.includes('ReferenceError')) return 'ReferenceError';
+  if (message.includes('SyntaxError')) return 'SyntaxError';
+  if (message.includes('NetworkError') || message.includes('fetch')) return 'NetworkError';
+  if (message.includes('Unauthorized') || message.includes('401')) return 'AuthError';
+  if (message.includes('404')) return 'NotFound';
+  if (message.includes('500')) return 'ServerError';
+  
+  return 'Unknown';
+}
+
+/**
+ * Send error to monitoring service (Sentry, LogRocket, etc.)
+ */
+function sendToMonitoringService(errorLog: ErrorLog): void {
+  // TODO: Integrate with monitoring service
+  
+  // Example Sentry integration:
+  // if (window.Sentry) {
+  //   window.Sentry.captureException(new Error(errorLog.message), {
+  //     level: errorLog.severity,
+  //     tags: {
+  //       module: errorLog.module,
+  //     },
+  //     extra: {
+  //       ...errorLog.context,
+  //       componentStack: errorLog.componentStack,
+  //     },
+  //   });
+  // }
+
+  // Example custom backend:
+  // fetch('/api/errors', {
+  //   method: 'POST',
+  //   headers: { 'Content-Type': 'application/json' },
+  //   body: JSON.stringify(errorLog),
+  // }).catch(console.error);
+}
+
+/**
+ * Set up global error handlers
+ */
+export function setupGlobalErrorHandlers(): void {
+  // Handle unhandled promise rejections
+  window.addEventListener('unhandledrejection', (event) => {
+    logError(
+      event.reason instanceof Error ? event.reason : new Error(String(event.reason)),
+      {
+        module: 'Global',
+        severity: 'error',
+        additionalContext: {
+          type: 'UnhandledPromiseRejection',
+          promise: event.promise,
+        },
+      }
+    );
+  });
+
+  // Handle global errors
+  window.addEventListener('error', (event) => {
+    logError(event.error || event.message, {
+      module: 'Global',
+      severity: 'error',
+      additionalContext: {
+        type: 'UncaughtError',
+        filename: event.filename,
+        lineno: event.lineno,
+        colno: event.colno,
+      },
+    });
+  });
+
+  // Handle console errors (optional)
+  const originalConsoleError = console.error;
+  console.error = (...args: any[]) => {
+    // Call original console.error
+    originalConsoleError.apply(console, args);
+
+    // Log to monitoring (but avoid infinite loops)
+    if (args[0] !== '[Error Monitor]') {
+      const message = args.map((arg) => String(arg)).join(' ');
+      logError(message, {
+        module: 'Console',
+        severity: 'error',
+      });
+    }
+  };
+}
+
+/**
+ * Export error logs as JSON for debugging
+ */
+export function exportErrorLogs(): string {
+  const errors = getStoredErrors();
+  const stats = getErrorStats();
+
+  return JSON.stringify(
+    {
+      exportDate: new Date().toISOString(),
+      statistics: stats,
+      errors,
+    },
+    null,
+    2
+  );
+}
+
+/**
+ * Download error logs as a file
+ */
+export function downloadErrorLogs(): void {
+  const data = exportErrorLogs();
+  const blob = new Blob([data], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `gas-errors-${new Date().toISOString().split('T')[0]}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}

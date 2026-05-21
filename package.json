@@ -1,0 +1,50 @@
+{
+  "name": "copy-of-global-accounting-system-(gas)",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "tauri": "tauri",
+    "tauri:dev": "tauri dev",
+    "tauri:build": "tauri build",
+    "tauri:build:debug": "tauri build --debug",
+    "tauri:icon:classic": "npx tauri icon src-tauri/icons/app-icon-classic.svg",
+    "tauri:icon:minimal": "npx tauri icon src-tauri/icons/app-icon-minimal.svg",
+    "tauri:build:classic": "powershell -ExecutionPolicy Bypass -File scripts/build-tauri-variant.ps1 -Variant classic",
+    "tauri:build:minimal": "powershell -ExecutionPolicy Bypass -File scripts/build-tauri-variant.ps1 -Variant minimal"
+  },
+  "dependencies": {
+    "@google/genai": "^1.38.0",
+    "@tauri-apps/api": "^2",
+    "@tauri-apps/plugin-dialog": "^2",
+    "@tauri-apps/plugin-fs": "^2",
+    "@tauri-apps/plugin-notification": "^2",
+    "@tauri-apps/plugin-shell": "^2",
+    "autoprefixer": "^10.4.24",
+    "dexie": "^4.3.0",
+    "dexie-react-hooks": "^4.2.0",
+    "exceljs": "^4.4.0",
+    "jspdf": "^4.1.0",
+    "jspdf-autotable": "^5.0.7",
+    "postcss": "^8.5.6",
+    "react": "^19.2.4",
+    "react-dom": "^19.2.4",
+    "react-is": "^19.2.4",
+    "react-router-dom": "^7.13.0",
+    "recharts": "^3.7.0",
+    "socket.io-client": "^4.8.3",
+    "tailwindcss": "^3.4.19",
+    "xlsx": "0.18.5",
+    "zod": "^4.3.6"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2",
+    "@types/node": "^22.14.0",
+    "@vitejs/plugin-react": "^5.0.0",
+    "typescript": "~5.8.2",
+    "vite": "^6.2.0"
+  }
+}

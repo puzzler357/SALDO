@@ -1,0 +1,199 @@
+{
+  "name": "Global Accounting System (GAS)",
+  "short_name": "GAS",
+  "description": "Professional offline-first accounting system for business management",
+  "version": "3.0.0",
+  "icons": [
+    {
+      "src": "https://cdn.jsdelivr.net/npm/heroicons@2.0.18/24/solid/chart-bar.svg",
+      "sizes": "72x72",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "https://cdn.jsdelivr.net/npm/heroicons@2.0.18/24/solid/chart-bar.svg",
+      "sizes": "96x96",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "https://cdn.jsdelivr.net/npm/heroicons@2.0.18/24/solid/chart-bar.svg",
+      "sizes": "128x128",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "https://cdn.jsdelivr.net/npm/heroicons@2.0.18/24/solid/chart-bar.svg",
+      "sizes": "144x144",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "https://cdn.jsdelivr.net/npm/heroicons@2.0.18/24/solid/chart-bar.svg",
+      "sizes": "152x152",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "https://cdn.jsdelivr.net/npm/heroicons@2.0.18/24/solid/chart-bar.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "https://cdn.jsdelivr.net/npm/heroicons@2.0.18/24/solid/chart-bar.svg",
+      "sizes": "384x384",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "https://cdn.jsdelivr.net/npm/heroicons@2.0.18/24/solid/chart-bar.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "https://cdn.jsdelivr.net/npm/heroicons@2.0.18/24/solid/chart-bar.svg",
+      "sizes": "72x72",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    },
+    {
+      "src": "https://cdn.jsdelivr.net/npm/heroicons@2.0.18/24/solid/chart-bar.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    },
+    {
+      "src": "https://cdn.jsdelivr.net/npm/heroicons@2.0.18/24/solid/chart-bar.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ],
+  "start_url": ".",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone", "browser"],
+  "orientation": "any",
+  "theme_color": "#1E88E5",
+  "background_color": "#ffffff",
+  "categories": ["business", "finance", "productivity"],
+  "lang": "en-US",
+  "dir": "ltr",
+  "prefer_related_applications": false,
+  "screenshots": [
+    {
+      "src": "https://via.placeholder.com/1280x720/1E88E5/ffffff?text=GAS+Dashboard",
+      "sizes": "1280x720",
+      "type": "image/png",
+      "label": "Dashboard view with analytics"
+    },
+    {
+      "src": "https://via.placeholder.com/1280x720/1E88E5/ffffff?text=GAS+Accounting",
+      "sizes": "1280x720",
+      "type": "image/png",
+      "label": "Accounting module with journal entries"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Dashboard",
+      "short_name": "Dashboard",
+      "description": "Open main dashboard",
+      "url": "/#/dashboard",
+      "icons": [
+        {
+          "src": "https://cdn.jsdelivr.net/npm/heroicons@2.0.18/24/solid/chart-pie.svg",
+          "sizes": "96x96",
+          "type": "image/svg+xml"
+        }
+      ]
+    },
+    {
+      "name": "New Transaction",
+      "short_name": "New Tx",
+      "description": "Create new transaction",
+      "url": "/#/accounting?action=new",
+      "icons": [
+        {
+          "src": "https://cdn.jsdelivr.net/npm/heroicons@2.0.18/24/solid/plus-circle.svg",
+          "sizes": "96x96",
+          "type": "image/svg+xml"
+        }
+      ]
+    },
+    {
+      "name": "Inventory",
+      "short_name": "Inventory",
+      "description": "Manage inventory",
+      "url": "/#/inventory",
+      "icons": [
+        {
+          "src": "https://cdn.jsdelivr.net/npm/heroicons@2.0.18/24/solid/cube.svg",
+          "sizes": "96x96",
+          "type": "image/svg+xml"
+        }
+      ]
+    },
+    {
+      "name": "Reports",
+      "short_name": "Reports",
+      "description": "View financial reports",
+      "url": "/#/reports",
+      "icons": [
+        {
+          "src": "https://cdn.jsdelivr.net/npm/heroicons@2.0.18/24/solid/document-chart-bar.svg",
+          "sizes": "96x96",
+          "type": "image/svg+xml"
+        }
+      ]
+    }
+  ],
+  "share_target": {
+    "action": "/share",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url",
+      "files": [
+        {
+          "name": "file",
+          "accept": ["image/*", "application/pdf", "application/vnd.ms-excel", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"]
+        }
+      ]
+    }
+  },
+  "protocol_handlers": [
+    {
+      "protocol": "web+gas",
+      "url": "/?action=%s"
+    }
+  ],
+  "related_applications": [],
+  "iarc_rating_id": "",
+  "launch_handler": {
+    "client_mode": ["navigate-existing", "auto"]
+  },
+  "edge_side_panel": {
+    "preferred_width": 480
+  },
+  "scope_extensions": [],
+  "handle_links": "auto",
+  "note_taking": {
+    "new_note_url": "/#/accounting?action=new"
+  },
+  "file_handlers": [
+    {
+      "action": "/open-file",
+      "accept": {
+        "application/vnd.ms-excel": [".xls"],
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"],
+        "text/csv": [".csv"],
+        "application/json": [".json"]
+      }
+    }
+  ]
+}

@@ -1,0 +1,395 @@
+/* Tailwind CSS Directives */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ========================================
+   GAS ACCOUNTING - PREMIUM DESIGN SYSTEM
+   ======================================== */
+
+@layer base {
+  :root {
+    /* === Backgrounds === */
+    --background: #FAFBFC;
+    --surface: #FFFFFF;
+    --surface-variant: #F1F5F9;
+    --surface-elevated: #FFFFFF;
+    
+    /* === Borders === */
+    --border: #CBD5E1;
+    --border-strong: #94A3B8;
+    --border-subtle: #E2E8F0;
+    
+    /* === Text === */
+    --text-primary: #0F172A;
+    --text-secondary: #475569;
+    --text-tertiary: #64748B;
+    --text-disabled: #94A3B8;
+    
+    /* === Brand Colors === */
+    --primary: #1E88E5;
+    --primary-hover: #1976D2;
+    --primary-light: #E3F2FD;
+    --primary-dark: #1565C0;
+    
+    --secondary: #43A047;
+    --secondary-hover: #388E3C;
+    --secondary-light: #E8F5E9;
+    --secondary-dark: #2E7D32;
+    
+    --accent: #FB8C00;
+    --accent-hover: #F57C00;
+    --accent-light: #FFF3E0;
+    --accent-dark: #E65100;
+    
+    /* === Semantic Colors === */
+    --success: #22C55E;
+    --success-bg: #F0FDF4;
+    --success-border: #86EFAC;
+    
+    --warning: #F59E0B;
+    --warning-bg: #FFFBEB;
+    --warning-border: #FCD34D;
+    
+    --error: #EF4444;
+    --error-bg: #FEF2F2;
+    --error-border: #FCA5A5;
+    
+    --info: #3B82F6;
+    --info-bg: #EFF6FF;
+    --info-border: #93C5FD;
+    
+    /* === Shadows === */
+    --shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+    --shadow-strong: 0 8px 24px rgba(15, 23, 42, 0.12);
+    --shadow-blue: 0 4px 16px rgba(30, 136, 229, 0.15);
+    --shadow-hover: 0 12px 32px rgba(15, 23, 42, 0.16);
+    
+    /* === Interactive === */
+    --hover-overlay: rgba(15, 23, 42, 0.04);
+    --active-overlay: rgba(15, 23, 42, 0.08);
+    --focus-ring: rgba(30, 136, 229, 0.4);
+    
+    /* === Glass Effects === */
+    --glass-bg: rgba(255, 255, 255, 0.85);
+    --glass-border: rgba(255, 255, 255, 0.3);
+    
+    /* === Gradients === */
+    --gradient-brand: linear-gradient(135deg, #1E88E5 0%, #43A047 100%);
+    --gradient-surface: linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 100%);
+    
+    /* Backward compatibility */
+    --gas-primary: #1E88E5;
+    --gas-secondary: #43A047;
+    --gas-accent: #FB8C00;
+  }
+
+  .dark {
+    /* === Backgrounds === */
+    --background: #0F172A;
+    --surface: #1E293B;
+    --surface-variant: #334155;
+    --surface-elevated: #475569;
+    
+    /* === Borders === */
+    --border: #475569;
+    --border-strong: #64748B;
+    --border-subtle: #334155;
+    
+    /* === Text === */
+    --text-primary: #F1F5F9;
+    --text-secondary: #CBD5E1;
+    --text-tertiary: #94A3B8;
+    --text-disabled: #64748B;
+    
+    /* === Brand Colors (brighter for dark) === */
+    --primary: #42A5F5;
+    --primary-hover: #64B5F6;
+    --primary-light: rgba(66, 165, 245, 0.15);
+    --primary-dark: #1E88E5;
+    
+    --secondary: #66BB6A;
+    --secondary-hover: #81C784;
+    --secondary-light: rgba(102, 187, 106, 0.15);
+    --secondary-dark: #43A047;
+    
+    --accent: #FFA726;
+    --accent-hover: #FFB74D;
+    --accent-light: rgba(255, 167, 38, 0.15);
+    --accent-dark: #FB8C00;
+    
+    /* === Semantic Colors === */
+    --success: #4ADE80;
+    --success-bg: rgba(34, 197, 94, 0.15);
+    --success-border: #22C55E;
+    
+    --warning: #FBBF24;
+    --warning-bg: rgba(245, 158, 11, 0.15);
+    --warning-border: #F59E0B;
+    
+    --error: #F87171;
+    --error-bg: rgba(239, 68, 68, 0.15);
+    --error-border: #EF4444;
+    
+    --info: #60A5FA;
+    --info-bg: rgba(59, 130, 246, 0.15);
+    --info-border: #3B82F6;
+    
+    /* === Shadows === */
+    --shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
+    --shadow-strong: 0 8px 32px rgba(0, 0, 0, 0.6);
+    --shadow-blue: 0 4px 20px rgba(30, 136, 229, 0.25);
+    --shadow-hover: 0 16px 48px rgba(0, 0, 0, 0.7);
+    
+    /* === Interactive === */
+    --hover-overlay: rgba(241, 245, 249, 0.08);
+    --active-overlay: rgba(241, 245, 249, 0.12);
+    --focus-ring: rgba(66, 165, 245, 0.5);
+    
+    /* === Glass Effects === */
+    --glass-bg: rgba(30, 41, 59, 0.85);
+    --glass-border: rgba(255, 255, 255, 0.1);
+    
+    /* === Gradients === */
+    --gradient-brand: linear-gradient(135deg, #42A5F5 0%, #66BB6A 100%);
+    --gradient-surface: linear-gradient(180deg, #1E293B 0%, #0F172A 100%);
+  }
+
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  body {
+    font-family: 'Inter', 'Roboto', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  code {
+    font-family: 'Roboto Mono', monospace;
+  }
+}
+
+/* ========================================
+   COMPONENT LIBRARY
+   ======================================== */
+
+@layer components {
+  /* === BUTTONS === */
+  .btn-primary {
+    @apply px-4 py-2 rounded-lg font-medium transition-all duration-300;
+    background: var(--primary);
+    color: white;
+    box-shadow: var(--shadow-blue);
+  }
+  
+  .btn-primary:hover {
+    background: var(--primary-hover);
+    box-shadow: var(--shadow-hover);
+    transform: translateY(-1px);
+  }
+  
+  .btn-primary:active {
+    transform: translateY(0);
+  }
+
+  .btn-secondary {
+    @apply px-4 py-2 rounded-lg font-medium transition-all duration-300;
+    background: var(--surface);
+    color: var(--text-primary);
+    border: 1px solid var(--border-strong);
+  }
+  
+  .btn-secondary:hover {
+    background: var(--hover-overlay);
+  }
+
+  .btn-accent {
+    @apply px-4 py-2 rounded-lg font-medium transition-all duration-300;
+    background: var(--accent);
+    color: white;
+  }
+  
+  .btn-accent:hover {
+    background: var(--accent-hover);
+  }
+  
+  .btn-ghost {
+    @apply px-4 py-2 rounded-lg font-medium transition-all duration-300;
+    background: transparent;
+    color: var(--text-secondary);
+  }
+  
+  .btn-ghost:hover {
+    background: var(--hover-overlay);
+    color: var(--text-primary);
+  }
+
+  /* === CARDS === */
+  .card {
+    @apply rounded-xl p-4 transition-all duration-300;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+  }
+  
+  .card:hover {
+    box-shadow: var(--shadow-strong);
+  }
+  
+  .card-elevated {
+    @apply rounded-xl p-6;
+    background: var(--surface-elevated);
+    box-shadow: var(--shadow-strong);
+  }
+
+  /* === INPUTS === */
+  .input-field {
+    @apply w-full px-4 py-2.5 rounded-lg transition-all duration-300;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text-primary);
+  }
+  
+  .input-field::placeholder {
+    color: var(--text-tertiary);
+  }
+  
+  .input-field:hover {
+    border-color: var(--border-strong);
+  }
+  
+  .input-field:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px var(--focus-ring);
+  }
+  
+  .input-field:disabled {
+    background: var(--surface-variant);
+    color: var(--text-disabled);
+    cursor: not-allowed;
+  }
+
+  /* === STATUS BADGES === */
+  .badge-success {
+    @apply inline-flex items-center px-2.5 py-1 rounded-md text-sm font-medium;
+    background: var(--success-bg);
+    color: var(--success);
+    border: 1px solid var(--success-border);
+  }
+  
+  .badge-warning {
+    @apply inline-flex items-center px-2.5 py-1 rounded-md text-sm font-medium;
+    background: var(--warning-bg);
+    color: var(--warning);
+    border: 1px solid var(--warning-border);
+  }
+  
+  .badge-error {
+    @apply inline-flex items-center px-2.5 py-1 rounded-md text-sm font-medium;
+    background: var(--error-bg);
+    color: var(--error);
+    border: 1px solid var(--error-border);
+  }
+  
+  .badge-info {
+    @apply inline-flex items-center px-2.5 py-1 rounded-md text-sm font-medium;
+    background: var(--info-bg);
+    color: var(--info);
+    border: 1px solid var(--info-border);
+  }
+
+  /* === TABLES === */
+  .table-row-hover {
+    @apply transition-colors duration-200 cursor-pointer;
+  }
+  
+  .table-row-hover:hover {
+    background: var(--hover-overlay);
+  }
+
+  /* === ICONS === */
+  .icon-default {
+    color: var(--text-secondary);
+  }
+  
+  .icon-muted {
+    color: var(--text-tertiary);
+  }
+  
+  .icon-interactive {
+    @apply cursor-pointer transition-colors duration-200;
+    color: var(--primary);
+  }
+  
+  .icon-interactive:hover {
+    color: var(--primary-hover);
+  }
+  
+  .icon-disabled {
+    color: var(--text-disabled);
+    cursor: not-allowed;
+  }
+}
+
+/* ========================================
+   UTILITIES
+   ======================================== */
+
+@layer utilities {
+  .text-gradient {
+    background: var(--gradient-brand);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .bg-gradient-brand {
+    background: var(--gradient-brand);
+  }
+  
+  .bg-gradient-surface {
+    background: var(--gradient-surface);
+  }
+
+  .glass-effect {
+    backdrop-filter: blur(10px);
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+  }
+}
+
+/* ========================================
+   ANIMATIONS
+   ======================================== */
+
+.animate-fadeIn {
+  animation: fadeIn 0.5s ease-in-out;
+}
+
+.animate-scale {
+  animation: scale 0.5s ease-in-out;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes scale {
+  from {
+    transform: scale(0.8);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}

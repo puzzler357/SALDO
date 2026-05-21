@@ -1,0 +1,271 @@
+# 🧪 Phase 2 Testing Checklist
+
+**Application:** http://localhost:3000  
+**Started:** Successfully (Vite 314ms)  
+**Date:** February 13, 2026
+
+---
+
+## ✅ Testing Plan
+
+### 1️⃣ Inventory Module Testing
+
+**Navigation:** Click "Inventory" in sidebar
+
+**Tests to Perform:**
+
+#### A. Skeleton Loading State ⏳
+- [ ] При первом открытии модуля видны skeleton карточки (пульсирующие серые блоки)
+- [ ] Skeleton исчезает после загрузки данных из Dexie.js
+- [ ] Время загрузки: < 500ms
+
+#### B. Create New Item (Dexie.js Write) ✍️
+- [ ] Нажать "Add Item" или "New Product"
+- [ ] Заполнить форму:
+  - Name: "Test Product 1"
+  - SKU: "TEST-001"
+  - Quantity: 100
+  - Price: 25.00
+- [ ] Сохранить запись
+- [ ] **Expected:** Запись появляется в таблице немедленно
+
+#### C. Data Persistence (Dexie.js Read) 💾
+- [ ] Обновить страницу (F5)
+- [ ] Снова открыть модуль Inventory
+- [ ] **Expected:** "Test Product 1" все еще существует в таблице
+- [ ] **This confirms Dexie.js persistence!**
+
+#### D. Update Item (Dexie.js Update) ✏️
+- [ ] Найти "Test Product 1"
+- [ ] Кликнуть "Edit"
+- [ ] Изменить Quantity: 100 → 150
+- [ ] Сохранить
+- [ ] **Expected:** Изменения отображаются немедленно
+
+#### E. Operations Modal 📦
+- [ ] Кликнуть "Operations" или "Stock Movement"
+- [ ] Попробовать создать operation:
+  - Type: "Receipt" или "Adjustment"
+  - Item: "Test Product 1"
+  - Quantity: 50
+- [ ] Сохранить
+- [ ] **Expected:** Quantity обновляется (150 + 50 = 200)
+
+#### F. Delete Item (Dexie.js Delete) 🗑️
+- [ ] Выбрать "Test Product 1"
+- [ ] Нажать "Delete"
+- [ ] Подтвердить удаление
+- [ ] **Expected:** Запись исчезает из таблицы
+
+---
+
+### 2️⃣ Assets Module Testing
+
+**Navigation:** Click "Assets" in sidebar
+
+#### A. Skeleton Loading ⏳
+- [ ] Видны skeleton карточки при первой загрузке
+- [ ] Исчезают после загрузки данных
+
+#### B. Create Asset ✍️
+- [ ] Нажать "Add Asset"
+- [ ] Заполнить:
+  - Name: "Office Computer"
+  - Asset Type: "Equipment" или "IT Equipment"
+  - Purchase Price: 1200.00
+  - Purchase Date: Today
+  - Useful Life: 5 years
+- [ ] Сохранить
+- [ ] **Expected:** Актив появляется в списке
+
+#### C. Persistence Test 💾
+- [ ] F5 (обновить страницу)
+- [ ] Открыть Assets снова
+- [ ] **Expected:** "Office Computer" сохранен в Dexie.js
+
+#### D. Depreciation Calculation 🧮
+- [ ] Найти "Office Computer"
+- [ ] Проверить поля:
+  - Book Value: должно быть < Purchase Price (если есть амортизация)
+  - Depreciation: должна рассчитываться автоматически
+- [ ] **Expected:** Расчеты работают корректно
+
+#### E. Delete Asset 🗑️
+- [ ] Удалить "Office Computer"
+- [ ] **Expected:** Успешное удаление
+
+---
+
+### 3️⃣ Payroll Module Testing
+
+**Navigation:** Click "Payroll" in sidebar
+
+#### A. Skeleton Loading ⏳
+- [ ] Skeleton карточки при загрузке
+- [ ] Исчезают после данных появляются
+
+#### B. Create Employee ✍️
+- [ ] Нажать "Add Employee"
+- [ ] Заполнить:
+  - Full Name: "Test Employee"
+  - Employee ID: "EMP-001"
+  - Base Salary: 50000
+  - Department: "IT" или "Administration"
+- [ ] Сохранить
+- [ ] **Expected:** Сотрудник добавлен
+
+#### C. Generate Payslip 💰
+- [ ] Найти "Test Employee"
+- [ ] Нажать "Generate Payslip"
+- [ ] Заполнить:
+  - Period: Current month
+  - Bonuses: 5000 (optional)
+  - Deductions: 2000 (optional)
+- [ ] Сгенерировать
+- [ ] **Expected:** Расчет зарплаты отображается
+
+#### D. Persistence Test 💾
+- [ ] F5 (обновить)
+- [ ] Открыть Payroll
+- [ ] **Expected:** "Test Employee" и payslip сохранены
+
+#### E. Payslip Print/Preview 📄
+- [ ] Открыть сгенерированный payslip
+- [ ] Нажать "Print" или "Preview"
+- [ ] **Expected:** PDF или печатная форма открывается
+
+#### F. Delete Employee 🗑️
+- [ ] Удалить "Test Employee"
+- [ ] **Expected:** Сотрудник и связанные payslips удалены
+
+---
+
+## 🔍 Advanced Dexie.js Tests
+
+### Browser DevTools Test
+
+1. Открыть DevTools (F12)
+2. Перейти на вкладку "Application" (Chrome) или "Storage" (Firefox)
+3. Найти раздел "IndexedDB"
+4. Развернуть базу данных "GAS_DB" или "accounting_db"
+5. **Expected Tables:**
+   - `inventory` - все созданные товары
+   - `assets` - все созданные активы
+   - `employees` или `payroll` - все сотрудники
+   - `transactions` - journal entries
+   - `contacts` - контакты
+   - И другие...
+
+6. **Verify:**
+   - [ ] Каждая запись имеет уникальный `id`
+   - [ ] Поля `createdAt`, `updatedAt` заполнены
+   - [ ] Данные корректны и соответствуют введенным
+
+---
+
+## 🎨 Skeleton Loading States Checklist
+
+### Where to See Skeletons:
+
+1. **Table Skeletons:**
+   - [ ] Inventory → Table rows показывают skeleton (3-5 строк)
+   - [ ] Assets → Table rows skeleton
+   - [ ] Payroll → Employee list skeleton
+
+2. **Card Skeletons:**
+   - [ ] Dashboard → StatCard components show skeleton
+   - [ ] Reports → Charts/graphs show skeleton placeholders
+
+3. **Form Skeletons (if implemented):**
+   - [ ] При открытии формы редактирования (если данные загружаются асинхронно)
+
+4. **Detail Views:**
+   - [ ] Transaction details → Skeleton before data loads
+   - [ ] Contact statement → Skeleton during generation
+
+### Skeleton Behavior:
+
+- [ ] **Animation:** Плавная пульсация (shimmer effect)
+- [ ] **Duration:** Исчезает < 500ms (Dexie.js очень быстрый)
+- [ ] **Layout:** Skeleton repeat layout структуры реальных данных
+- [ ] **No Errors:** Skeleton не вызывает ошибок в консоли
+
+---
+
+## 📊 Expected Results Summary
+
+### ✅ Success Criteria:
+
+1. ✅ **Dexie.js Working:**
+   - Все данные сохраняются в IndexedDB
+   - Данные persist после перезагрузки страницы
+   - CRUD операции работают во всех модулях
+
+2. ✅ **Skeleton Loading:**
+   - Skeleton показывается при первой загрузке
+   - Исчезает после загрузки данных
+   - Нет flickering или layout shifts
+
+3. ✅ **Performance:**
+   - Загрузка модулей < 500ms
+   - Сохранение данных мгновенное
+   - UI responsive без задержек
+
+4. ✅ **No Errors:**
+   - Console (F12) - 0 ошибок
+   - Все операции выполняются успешно
+   - TypeScript compilation - 0 errors
+
+---
+
+## 🐛 Known Issues to Ignore
+
+1. ⚠️ **ExcelJS:** Export могут не работать (network timeout)
+2. ⚠️ **Sync Server:** Не запущен (network issues) - это OK
+3. ⚠️ **PWA:** Offline mode может require refresh
+
+---
+
+## 📝 Testing Notes
+
+**Write any issues found here:**
+
+```
+Issue 1: _______________________________________________
+
+Issue 2: _______________________________________________
+
+Issue 3: _______________________________________________
+```
+
+**Performance Notes:**
+
+```
+Inventory load time: ______ ms
+Assets load time: ______ ms
+Payroll load time: ______ ms
+```
+
+**Screenshots:**
+- Take screenshots of successful operations
+- Capture DevTools IndexedDB view showing data
+
+---
+
+## ✅ Final Validation
+
+После завершения всех тестов:
+
+- [ ] Все 3 модуля (Inventory, Assets, Payroll) работают ✅
+- [ ] Dexie.js сохраняет данные корректно ✅
+- [ ] Skeleton loading states отображаются ✅
+- [ ] 0 критических ошибок в консоли ✅
+- [ ] Page refresh preserve data ✅
+
+**If all checked → Phase 2 VALIDATED! 🎉**
+
+---
+
+**Ready to Test!** 🚀
+
+Start with **Inventory** module and work through the checklist systematically.

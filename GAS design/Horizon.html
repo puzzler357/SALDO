@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"/>
+<title>GAS // Horizon — design system preview</title>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+
+<!-- Fonts: General Sans (Fontshare) + JetBrains Mono (Google) -->
+<link rel="preconnect" href="https://api.fontshare.com" crossorigin/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://api.fontshare.com/v2/css?f[]=general-sans@500,400,600&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet"/>
+
+<link rel="stylesheet" href="horizon-tokens.css"/>
+
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; background: #f0eee9; font-family: "General Sans", system-ui, sans-serif; }
+  #root { width: 100%; height: 100%; }
+
+  /* Make Fontshare's "General Sans" map to "General Sans Variable" used in tokens */
+  :root { }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<!-- React + Babel -->
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+<!-- Components (order matters: primitives → screens → app) -->
+<script type="text/babel" src="design-canvas.jsx"></script>
+<script type="text/babel" src="horizon-primitives.jsx"></script>
+<script type="text/babel" src="horizon-cockpit.jsx"></script>
+<script type="text/babel" src="horizon-workspace.jsx"></script>
+
+<script type="text/babel" data-presets="react">
+(function () {
+  const { DesignCanvas, DCSection, DCArtboard } = window;
+  const { Cockpit, Workspace, CommandPaletteOverlay, POSScreen, CopilotRail } = window;
+
+  function App() {
+    return (
+      <DesignCanvas>
+        <DCSection id="overview" title="GAS // Horizon" subtitle="Spatial financial OS — основные экраны">
+          <DCArtboard id="cockpit-light" label="Cockpit · Light" width={1440} height={900}>
+            <Cockpit theme="light"/>
+          </DCArtboard>
+          <DCArtboard id="cockpit-dark" label="Cockpit · Dark" width={1440} height={900}>
+            <Cockpit theme="dark"/>
+          </DCArtboard>
+        </DCSection>
+
+        <DCSection id="workspace" title="Module Workspace" subtitle="NavRail · EntityList · DetailCanvas · Inspector">
+          <DCArtboard id="invoices-light" label="Invoices · Light" width={1600} height={980}>
+            <Workspace theme="light"/>
+          </DCArtboard>
+          <DCArtboard id="invoices-dark" label="Invoices · Dark" width={1600} height={980}>
+            <Workspace theme="dark"/>
+          </DCArtboard>
+        </DCSection>
+
+        <DCSection id="ai-surfaces" title="AI surfaces" subtitle="Command Palette ⌘K + Co‑pilot Rail">
+          <DCArtboard id="cmdk" label="⌘K · Command Palette" width={1440} height={900}>
+            <CommandPaletteOverlay theme="light"/>
+          </DCArtboard>
+          <DCArtboard id="copilot" label="Co‑pilot Rail" width={620} height={900}>
+            <CopilotRail theme="light"/>
+          </DCArtboard>
+          <DCArtboard id="copilot-dark" label="Co‑pilot Rail · Dark" width={620} height={900}>
+            <CopilotRail theme="dark"/>
+          </DCArtboard>
+        </DCSection>
+
+        <DCSection id="pos" title="POS · cash mode" subtitle="full‑screen dark · large hit targets">
+          <DCArtboard id="pos-screen" label="Касса №2" width={1440} height={900}>
+            <POSScreen/>
+          </DCArtboard>
+        </DCSection>
+      </DesignCanvas>
+    );
+  }
+
+  ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+})();
+</script>
+</body>
+</html>
