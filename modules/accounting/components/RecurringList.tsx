@@ -3,6 +3,8 @@ import { RecurringTemplate, Account } from '../../../types';
 import { formatCurrency } from '../../../utils/formatters';
 import { Icon } from '../../../components/Icons';
 import { useLanguage } from '../../../context/LanguageContext';
+import { BulkSelectionToolbar } from '../../../components/BulkSelectionToolbar';
+import { useSelectableIds } from '../../../hooks/useSelectableIds';
 
 interface RecurringListProps {
   templates: RecurringTemplate[];
@@ -14,17 +16,55 @@ interface RecurringListProps {
 
 export const RecurringList: React.FC<RecurringListProps> = ({ templates, accounts, onProcess, onDelete, onToggle }) => {
   const { t } = useLanguage();
+  const {
+    selectedIds: selectedTemplateIds,
+    selectedCount,
+    clearSelection,
+    selectAll,
+    toggleSelection,
+    isSelected,
+    areAllSelected,
+  } = useSelectableIds();
   const getAccountName = (id: string) => accounts.find(a => a.id === id)?.name || id;
 
   const isDue = (dateStr: string) => {
     return new Date(dateStr) <= new Date();
   };
 
+  const handleBulkDelete = () => {
+    if (selectedTemplateIds.length === 0) return;
+
+    if (!confirm(t('common.delete_confirm'))) return;
+
+    selectedTemplateIds.forEach((id) => onDelete(id));
+    clearSelection();
+  };
+
   return (
-    <div className="overflow-x-auto">
+    <div className="space-y-3">
+      <BulkSelectionToolbar
+        selectedCount={selectedCount}
+        primaryActionLabel={t('common.delete_selected')}
+        onPrimaryAction={handleBulkDelete}
+        secondaryActionLabel={t('common.clear')}
+        onSecondaryAction={clearSelection}
+        selectedLabel={t('common.selected')}
+        showInput={false}
+      />
+
+      <div className="overflow-x-auto">
       <table className="w-full text-left border-collapse">
         <thead>
-          <tr className="bg-gray-50 dark:bg-gray-800/50 border-b border-gray-300 dark:border-gray-600 text-gray-500 dark:text-gray-400 text-xs uppercase">
+          <tr className="bg-light-bg dark:bg-dark-bg border-b border-light-border dark:border-dark-border text-light-textSec dark:text-dark-textSec text-xs uppercase">
+            <th className="py-3 px-4 w-10 text-center">
+              <input
+                type="checkbox"
+                checked={areAllSelected(templates.map((template) => template.id))}
+                onChange={(event) => selectAll(templates.map((template) => template.id), event.target.checked)}
+                className="h-4 w-4 rounded border-light-border text-[var(--iris)] focus:ring-[var(--iris)]"
+                aria-label={t('common.select_all')}
+              />
+            </th>
             <th className="py-3 px-4">{t('common.description')}</th>
             <th className="py-3 px-4">{t('recurring.form.frequency')}</th>
             <th className="py-3 px-4 text-right">{t('common.amount')}</th>
@@ -36,29 +76,38 @@ export const RecurringList: React.FC<RecurringListProps> = ({ templates, account
         </thead>
         <tbody className="divide-y divide-light-border dark:divide-dark-border">
           {templates.map(tpl => (
-            <tr key={tpl.id} className="hover:bg-gray-50 dark:hover:bg-gray-800/30 transition-colors">
-              <td className="py-3 px-4 text-gray-900 dark:text-gray-100 font-medium">
+            <tr key={tpl.id} className="hover:bg-light-bg dark:hover:bg-dark-bg transition-colors">
+              <td className="py-3 px-4 text-center">
+                <input
+                  type="checkbox"
+                  checked={isSelected(tpl.id)}
+                  onChange={(event) => toggleSelection(tpl.id, event.target.checked)}
+                  className="h-4 w-4 rounded border-light-border text-[var(--iris)] focus:ring-[var(--iris)]"
+                  aria-label={`${t('common.select')}: ${tpl.description}`}
+                />
+              </td>
+              <td className="py-3 px-4 text-light-text dark:text-dark-text font-medium">
                 {tpl.description}
               </td>
-              <td className="py-3 px-4 text-gray-900 dark:text-gray-100 text-sm">
-                <span className="px-2 py-1 rounded bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 text-xs font-bold">
+              <td className="py-3 px-4 text-light-text dark:text-dark-text text-sm">
+                <span className="px-2 py-1 rounded bg-[color:var(--iris)]/12 dark:bg-[color:var(--iris)]/30 text-[var(--iris)] dark:text-[var(--iris)] text-xs font-bold">
                   {t(`freq.${tpl.frequency.toLowerCase()}` as any)}
                 </span>
               </td>
-              <td className="py-3 px-4 text-right font-mono font-bold text-gray-900 dark:text-gray-100">
+              <td className="py-3 px-4 text-right font-mono font-bold text-light-text dark:text-dark-text">
                 {formatCurrency(tpl.amount)}
               </td>
-              <td className="py-3 px-4 text-sm text-gray-500 dark:text-gray-400">
+              <td className="py-3 px-4 text-sm text-light-textSec dark:text-dark-textSec">
                 {getAccountName(tpl.debitAccountId)} <br/>
                 <span className="opacity-50">{t('common.from').toLowerCase()}</span> {getAccountName(tpl.creditAccountId)}
               </td>
-              <td className={`py-3 px-4 text-sm ${isDue(tpl.nextRunDate) ? 'text-red-500 font-bold' : 'text-gray-900 dark:text-gray-100'}`}>
+              <td className={`py-3 px-4 text-sm ${isDue(tpl.nextRunDate) ? 'text-[var(--coral)] font-bold' : 'text-light-text dark:text-dark-text'}`}>
                 {new Date(tpl.nextRunDate).toLocaleDateString()}
               </td>
               <td className="py-3 px-4 text-center">
                 <button 
                   onClick={() => onToggle(tpl.id, !tpl.active)}
-                  className={`w-8 h-4 rounded-full relative transition-colors ${tpl.active ? 'bg-green-500' : 'bg-gray-300 dark:bg-gray-600'}`}
+                  className={`w-8 h-4 rounded-full relative transition-colors ${tpl.active ? 'bg-[color:var(--mint)]' : 'bg-light-border dark:bg-dark-border'}`}
                 >
                   <div className={`w-3 h-3 bg-white rounded-full absolute top-0.5 transition-transform ${tpl.active ? 'left-4.5' : 'left-0.5'}`} />
                 </button>
@@ -68,14 +117,14 @@ export const RecurringList: React.FC<RecurringListProps> = ({ templates, account
                   <button
                     onClick={() => onProcess(tpl)}
                     disabled={!isDue(tpl.nextRunDate) || !tpl.active}
-                    className="p-1.5 rounded-md text-green-600 hover:bg-green-100 dark:hover:bg-green-900/30 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                    className="p-1.5 rounded-md text-[var(--mint)] hover:bg-[color:var(--mint)]/15 dark:hover:bg-[color:var(--mint)]/30 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
                     title={t('invoices.action.pay')}
                   >
                     <Icon name="arrowRight" className="w-4 h-4" />
                   </button>
                   <button
                     onClick={() => onDelete(tpl.id)}
-                    className="p-1.5 rounded-md text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
+                    className="p-1.5 rounded-md text-[var(--coral)] hover:bg-[color:var(--coral)]/12 dark:hover:bg-[color:var(--coral)]/20 transition-colors"
                     title={t('common.delete')}
                   >
                     <Icon name="trash" className="w-4 h-4" />
@@ -85,10 +134,11 @@ export const RecurringList: React.FC<RecurringListProps> = ({ templates, account
             </tr>
           ))}
           {templates.length === 0 && (
-            <tr><td colSpan={7} className="py-8 text-center text-gray-500">{t('recurring.empty')}</td></tr>
+            <tr><td colSpan={8} className="py-8 text-center text-light-textSec dark:text-dark-textSec">{t('recurring.empty')}</td></tr>
           )}
         </tbody>
       </table>
+      </div>
     </div>
   );
 };

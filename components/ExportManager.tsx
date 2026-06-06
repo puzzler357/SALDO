@@ -106,7 +106,7 @@ export const ExportManager: React.FC<ExportManagerProps> = ({
     <>
       <button
         onClick={() => setIsOpen(true)}
-        className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors"
+        className="flex items-center gap-2 px-4 py-2 bg-primary hover:bg-[color:var(--iris)]/85 text-white rounded-lg transition-colors"
         title={t('export')}
       >
         <Icon name="download" className="w-4 h-4" />
@@ -129,14 +129,14 @@ export const ExportManager: React.FC<ExportManagerProps> = ({
                     key={template.id}
                     className={`flex items-center justify-between p-3 rounded-lg border-2 cursor-pointer transition-all ${
                       selectedTemplate?.id === template.id
-                        ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20'
-                        : 'border-gray-200 dark:border-gray-700 hover:border-gray-300'
+                        ? 'border-[color:var(--iris)] bg-[color:var(--iris)]/12 dark:bg-[color:var(--iris)]/20'
+                        : 'border-light-border dark:border-dark-border hover:border-light-textSec dark:hover:border-dark-textSec'
                     }`}
                     onClick={() => handleLoadTemplate(template)}
                   >
                     <div>
                       <div className="font-medium">{template.name}</div>
-                      <div className="text-xs text-gray-500">
+                      <div className="text-xs text-light-textSec dark:text-dark-textSec">
                         {template.columns.length} columns
                       </div>
                     </div>
@@ -145,14 +145,14 @@ export const ExportManager: React.FC<ExportManagerProps> = ({
                         e.stopPropagation();
                         handleDeleteTemplate(template.id);
                       }}
-                      className="p-2 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded"
+                      className="p-2 text-[var(--coral)] hover:bg-[color:var(--coral)]/12 dark:hover:bg-[color:var(--coral)]/20 rounded"
                     >
                       <Icon name="trash" className="w-4 h-4" />
                     </button>
                   </div>
                 ))
               ) : (
-                <p className="text-sm text-gray-500 italic">{t('noTemplates')}</p>
+                <p className="text-sm text-light-textSec dark:text-dark-textSec italic">{t('noTemplates')}</p>
               )}
             </div>
           </div>
@@ -160,13 +160,13 @@ export const ExportManager: React.FC<ExportManagerProps> = ({
           {/* Column Selection */}
           <div>
             <h3 className="text-sm font-semibold mb-3">{t('selectColumns')}</h3>
-            <div className="grid grid-cols-2 gap-2 max-h-64 overflow-y-auto p-2 border border-gray-200 dark:border-gray-700 rounded-lg">
+            <div className="grid grid-cols-2 gap-2 max-h-64 overflow-y-auto p-2 border border-light-border dark:border-dark-border rounded-lg">
               {defaultColumns.map((col) => {
                 const isSelected = customColumns.some((c) => c.key === col.key);
                 return (
                   <label
                     key={col.key}
-                    className="flex items-center gap-2 p-2 hover:bg-gray-50 dark:hover:bg-gray-800 rounded cursor-pointer"
+                    className="flex items-center gap-2 p-2 hover:bg-light-hover dark:hover:bg-dark-hover rounded cursor-pointer"
                   >
                     <input
                       type="checkbox"
@@ -179,7 +179,7 @@ export const ExportManager: React.FC<ExportManagerProps> = ({
                 );
               })}
             </div>
-            <p className="text-xs text-gray-500 mt-2">
+            <p className="text-xs text-light-textSec dark:text-dark-textSec mt-2">
               {customColumns.length} {t('columnsSelected')}
             </p>
           </div>
@@ -188,7 +188,7 @@ export const ExportManager: React.FC<ExportManagerProps> = ({
           {!saveAsTemplate && (
             <button
               onClick={() => setSaveAsTemplate(true)}
-              className="text-sm text-blue-600 hover:underline flex items-center gap-1"
+              className="text-sm text-[var(--iris)] hover:underline flex items-center gap-1"
             >
               <Icon name="save" className="w-4 h-4" />
               {t('saveAsTemplate')}
@@ -196,7 +196,7 @@ export const ExportManager: React.FC<ExportManagerProps> = ({
           )}
 
           {saveAsTemplate && (
-            <div className="space-y-2 p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+            <div className="space-y-2 p-3 bg-light-hover dark:bg-dark-hover rounded-lg">
               <label className="block text-sm font-medium">{t('templateName')}</label>
               <input
                 type="text"
@@ -208,13 +208,13 @@ export const ExportManager: React.FC<ExportManagerProps> = ({
               <div className="flex gap-2">
                 <button
                   onClick={handleSaveTemplate}
-                  className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700"
+                  className="px-4 py-2 bg-[color:var(--mint)] text-white rounded-lg hover:bg-[color:var(--mint)]/85"
                 >
                   {t('save')}
                 </button>
                 <button
                   onClick={() => setSaveAsTemplate(false)}
-                  className="px-4 py-2 bg-gray-300 dark:bg-gray-700 rounded-lg hover:bg-gray-400"
+                  className="px-4 py-2 bg-light-border dark:bg-dark-border rounded-lg hover:bg-light-textSec/20 dark:hover:bg-dark-textSec/20"
                 >
                   {t('cancel')}
                 </button>
@@ -223,70 +223,70 @@ export const ExportManager: React.FC<ExportManagerProps> = ({
           )}
 
           {/* Export Buttons */}
-          <div className="flex flex-col gap-2 pt-4 border-t border-gray-200 dark:border-gray-700">
+          <div className="flex flex-col gap-2 pt-4 border-t border-light-border dark:border-dark-border">
             <h3 className="text-sm font-semibold mb-2">{t('exportAs')}</h3>
             
             <button
               onClick={() => handleExport('excel')}
               disabled={customColumns.length === 0}
-              className="flex items-center justify-between p-3 border-2 border-green-500 bg-green-50 dark:bg-green-900/20 rounded-lg hover:bg-green-100 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex items-center justify-between p-3 border-2 border-[color:var(--mint)] bg-[color:var(--mint)]/12 dark:bg-[color:var(--mint)]/20 rounded-lg hover:bg-[color:var(--mint)]/20 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <div className="flex items-center gap-3">
-                <Icon name="document-text" className="w-5 h-5 text-green-600" />
+                <Icon name="document-text" className="w-5 h-5 text-[var(--mint)]" />
                 <div className="text-left">
-                  <div className="font-medium text-green-800 dark:text-green-400">
+                  <div className="font-medium text-[var(--mint)] dark:text-[var(--mint)]">
                     Excel (.xlsx)
                   </div>
-                  <div className="text-xs text-gray-600">
+                  <div className="text-xs text-light-textSec dark:text-dark-textSec">
                     {t('excelDescription')}
                   </div>
                 </div>
               </div>
-              <Icon name="download" className="w-5 h-5 text-green-600" />
+              <Icon name="download" className="w-5 h-5 text-[var(--mint)]" />
             </button>
 
             <button
               onClick={() => handleExport('csv')}
               disabled={customColumns.length === 0}
-              className="flex items-center justify-between p-3 border-2 border-blue-500 bg-blue-50 dark:bg-blue-900/20 rounded-lg hover:bg-blue-100 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex items-center justify-between p-3 border-2 border-[color:var(--iris)] bg-[color:var(--iris)]/12 dark:bg-[color:var(--iris)]/20 rounded-lg hover:bg-[color:var(--iris)]/20 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <div className="flex items-center gap-3">
-                <Icon name="document-text" className="w-5 h-5 text-blue-600" />
+                <Icon name="document-text" className="w-5 h-5 text-[var(--iris)]" />
                 <div className="text-left">
-                  <div className="font-medium text-blue-800 dark:text-blue-400">
+                  <div className="font-medium text-[var(--iris)] dark:text-[var(--iris)]">
                     CSV (.csv)
                   </div>
-                  <div className="text-xs text-gray-600">
+                  <div className="text-xs text-light-textSec dark:text-dark-textSec">
                     {t('csvDescription')}
                   </div>
                 </div>
               </div>
-              <Icon name="download" className="w-5 h-5 text-blue-600" />
+              <Icon name="download" className="w-5 h-5 text-[var(--iris)]" />
             </button>
 
             <button
               onClick={() => handleExport('json')}
-              className="flex items-center justify-between p-3 border-2 border-purple-500 bg-purple-50 dark:bg-purple-900/20 rounded-lg hover:bg-purple-100"
+              className="flex items-center justify-between p-3 border-2 border-[color:var(--iris)] bg-[color:var(--iris)]/12 dark:bg-[color:var(--iris)]/20 rounded-lg hover:bg-[color:var(--iris)]/20"
             >
               <div className="flex items-center gap-3">
-                <Icon name="code" className="w-5 h-5 text-purple-600" />
+                <Icon name="code" className="w-5 h-5 text-[var(--iris)]" />
                 <div className="text-left">
-                  <div className="font-medium text-purple-800 dark:text-purple-400">
+                  <div className="font-medium text-[var(--iris)] dark:text-[var(--iris)]">
                     JSON (.json)
                   </div>
-                  <div className="text-xs text-gray-600">
+                  <div className="text-xs text-light-textSec dark:text-dark-textSec">
                     {t('jsonDescription')}
                   </div>
                 </div>
               </div>
-              <Icon name="download" className="w-5 h-5 text-purple-600" />
+              <Icon name="download" className="w-5 h-5 text-[var(--iris)]" />
             </button>
           </div>
 
           {/* Info */}
-          <div className="flex items-start gap-2 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
-            <Icon name="info" className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
-            <div className="text-sm text-blue-800 dark:text-blue-300">
+          <div className="flex items-start gap-2 p-3 bg-[color:var(--iris)]/12 dark:bg-[color:var(--iris)]/20 rounded-lg">
+            <Icon name="info" className="w-5 h-5 text-[var(--iris)] flex-shrink-0 mt-0.5" />
+            <div className="text-sm text-[var(--iris)] dark:text-[var(--iris)]">
               {t('exportInfo', { count: data.length })}
             </div>
           </div>

@@ -13,11 +13,18 @@ import { Employee, InventoryItem } from '../../types';
 import { ABCAnalysis } from './components/ABCAnalysis';
 import { EmployeesDB, InventoryDB } from '../../db/helpers';
 import { TableSkeleton } from '../../components/Skeletons';
+import { useDockTaskIntent } from '../../hooks/useDockTaskIntent';
+import { useTaskIntentLabel } from '../../hooks/useTaskIntentLabel';
+import { useTransientTaskCue } from '../../hooks/useTransientTaskCue';
+import { TaskCueChip } from '../../components/layout/TaskCueChip';
+import { ALL_TASKS_INTENT } from '../../utils/taskIntents';
 
 type ReportTab = 'trial' | 'pl' | 'bs' | 'cf' | 'aging' | 'tax' | 'payroll' | 'abc';
 type ViewMode = 'table' | 'chart';
 
 export const Reports: React.FC = () => {
+  const taskIntent = useDockTaskIntent();
+  const taskHintLabel = useTaskIntentLabel(taskIntent);
   const { accounts, transactions, settings, invoices, bills } = useAccounting();
   const { t } = useLanguage();
   
@@ -33,6 +40,18 @@ export const Reports: React.FC = () => {
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const {
+    isVisible: showTaskHint,
+    isExiting: isTaskHintExiting,
+    trigger: triggerTaskHint,
+  } = useTransientTaskCue({ visibleMs: 5000, exitLeadMs: 300 });
+
+  useEffect(() => {
+    if (taskIntent === ALL_TASKS_INTENT) {
+      setActiveTab('aging');
+      triggerTaskHint();
+    }
+  }, [taskIntent, triggerTaskHint]);
 
   useEffect(() => {
     const loadData = async () => {
@@ -378,36 +397,36 @@ export const Reports: React.FC = () => {
 
   const renderAgingTable = (data: any[], title: string, type: 'AR' | 'AP') => (
     <div className="mb-8">
-      <h3 className={`text-lg font-bold mb-4 uppercase tracking-wider border-b-2 pb-2 ${type === 'AR' ? 'border-green-500 text-green-700 dark:text-green-400' : 'border-red-500 text-red-700 dark:text-red-400'}`}>
+      <h3 className={`text-lg font-bold mb-4 uppercase tracking-wider border-b-2 pb-2 ${type === 'AR' ? 'border-[color:var(--mint)] text-[var(--mint)] dark:text-[var(--mint)]' : 'border-[color:var(--coral)] text-[var(--coral)] dark:text-[var(--coral)]'}`}>
         {title}
       </h3>
       <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse text-sm">
-          <thead className="bg-gray-100 dark:bg-gray-800 font-bold text-gray-600 dark:text-gray-300">
+          <thead className="bg-light-bg dark:bg-dark-bg font-bold text-light-textSec dark:text-dark-textSec">
             <tr>
-              <th className="py-2 px-3 border-b border-gray-300 dark:border-gray-600">{t('contacts.table.name')}</th>
-              <th className="py-2 px-3 border-b border-gray-300 dark:border-gray-600 text-right">{t('common.total')}</th>
-              <th className="py-2 px-3 border-b border-gray-300 dark:border-gray-600 text-right text-green-600">Current</th>
-              <th className="py-2 px-3 border-b border-gray-300 dark:border-gray-600 text-right text-yellow-600">1-30</th>
-              <th className="py-2 px-3 border-b border-gray-300 dark:border-gray-600 text-right text-orange-600">31-60</th>
-              <th className="py-2 px-3 border-b border-gray-300 dark:border-gray-600 text-right text-red-600">61-90</th>
-              <th className="py-2 px-3 border-b border-gray-300 dark:border-gray-600 text-right text-red-800 font-bold">90+</th>
+              <th className="py-2 px-3 border-b border-light-border dark:border-dark-border">{t('contacts.table.name')}</th>
+              <th className="py-2 px-3 border-b border-light-border dark:border-dark-border text-right">{t('common.total')}</th>
+              <th className="py-2 px-3 border-b border-light-border dark:border-dark-border text-right text-[var(--mint)]">Current</th>
+              <th className="py-2 px-3 border-b border-light-border dark:border-dark-border text-right text-[var(--amber)]">1-30</th>
+              <th className="py-2 px-3 border-b border-light-border dark:border-dark-border text-right text-[var(--amber)]">31-60</th>
+              <th className="py-2 px-3 border-b border-light-border dark:border-dark-border text-right text-[var(--coral)]">61-90</th>
+              <th className="py-2 px-3 border-b border-light-border dark:border-dark-border text-right text-[var(--coral)] font-bold">90+</th>
             </tr>
           </thead>
           <tbody>
             {data.map((row: any, idx) => (
-              <tr key={idx} className="border-b border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-800/30">
-                <td className="py-2 px-3 font-medium text-gray-900 dark:text-gray-100">{row.name}</td>
+              <tr key={idx} className="border-b border-light-border dark:border-dark-border hover:bg-light-bg dark:hover:bg-dark-bg">
+                <td className="py-2 px-3 font-medium text-light-text dark:text-dark-text">{row.name}</td>
                 <td className="py-2 px-3 text-right font-bold">{formatCurrency(row.total)}</td>
                 <td className="py-2 px-3 text-right">{row.current > 0 ? formatCurrency(row.current) : '-'}</td>
                 <td className="py-2 px-3 text-right">{row.d30 > 0 ? formatCurrency(row.d30) : '-'}</td>
                 <td className="py-2 px-3 text-right">{row.d60 > 0 ? formatCurrency(row.d60) : '-'}</td>
                 <td className="py-2 px-3 text-right">{row.d90 > 0 ? formatCurrency(row.d90) : '-'}</td>
-                <td className="py-2 px-3 text-right font-bold text-red-600">{row.d90plus > 0 ? formatCurrency(row.d90plus) : '-'}</td>
+                <td className="py-2 px-3 text-right font-bold text-[var(--coral)]">{row.d90plus > 0 ? formatCurrency(row.d90plus) : '-'}</td>
               </tr>
             ))}
             {data.length === 0 && (
-              <tr><td colSpan={7} className="py-4 text-center text-gray-500">{t('reports.no_data')}</td></tr>
+              <tr><td colSpan={7} className="py-4 text-center text-light-textSec dark:text-dark-textSec">{t('reports.no_data')}</td></tr>
             )}
           </tbody>
         </table>
@@ -420,8 +439,8 @@ export const Reports: React.FC = () => {
       <div className="p-4 md:p-6 space-y-6">
         <div className="flex justify-between items-center">
           <div className="space-y-2">
-            <div className="h-8 w-48 bg-gray-200 dark:bg-gray-700 rounded animate-pulse" />
-            <div className="h-4 w-64 bg-gray-200 dark:bg-gray-700 rounded animate-pulse" />
+            <div className="h-8 w-48 bg-light-bg dark:bg-dark-bg rounded animate-pulse" />
+            <div className="h-4 w-64 bg-light-bg dark:bg-dark-bg rounded animate-pulse" />
           </div>
         </div>
         <TableSkeleton rows={12} columns={5} />
@@ -434,49 +453,52 @@ export const Reports: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 no-print">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{t('reports.title')}</h1>
-          <p className="text-gray-500 dark:text-gray-400 text-sm">{t('reports.subtitle')}</p>
+          <h1 className="text-2xl font-bold text-light-text dark:text-dark-text">{t('reports.title')}</h1>
+          <p className="text-light-textSec dark:text-dark-textSec text-sm">{t('reports.subtitle')}</p>
+          {showTaskHint && taskHintLabel && (
+            <TaskCueChip label={taskHintLabel} isExiting={isTaskHintExiting} />
+          )}
         </div>
         <div className="flex flex-wrap gap-2">
           
-          <div className="flex bg-gray-100 dark:bg-gray-800 rounded-lg p-0.5 border border-gray-300 dark:border-gray-600">
+          <div className="flex bg-light-bg dark:bg-dark-bg rounded-lg p-0.5 border border-light-border dark:border-dark-border">
              <button 
                onClick={() => setViewMode('table')}
-               className={`px-3 py-1.5 text-sm font-medium rounded-md transition-colors flex items-center ${viewMode === 'table' ? 'bg-white dark:bg-gray-700 text-blue-600 shadow-sm' : 'text-gray-500'}`}
+               className={`px-3 py-1.5 text-sm font-medium rounded-md transition-colors flex items-center ${viewMode === 'table' ? 'bg-light-card dark:bg-dark-card text-[var(--iris)] shadow-sm' : 'text-light-textSec dark:text-dark-textSec'}`}
              >
                Table
              </button>
              <button 
                onClick={() => setViewMode('chart')}
-               className={`px-3 py-1.5 text-sm font-medium rounded-md transition-colors flex items-center ${viewMode === 'chart' ? 'bg-white dark:bg-gray-700 text-blue-600 shadow-sm' : 'text-gray-500'}`}
+               className={`px-3 py-1.5 text-sm font-medium rounded-md transition-colors flex items-center ${viewMode === 'chart' ? 'bg-light-card dark:bg-dark-card text-[var(--iris)] shadow-sm' : 'text-light-textSec dark:text-dark-textSec'}`}
              >
                Chart
              </button>
           </div>
 
           {activeTab !== 'aging' && activeTab !== 'abc' && (
-            <div className="flex items-center bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg p-1">
+            <div className="flex items-center bg-light-card dark:bg-dark-card border border-light-border dark:border-dark-border rounded-lg p-1">
               <input 
                 type="date" 
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
-                className="bg-transparent text-sm px-2 py-1 outline-none text-gray-900 dark:text-gray-100"
+                className="bg-transparent text-sm px-2 py-1 outline-none text-light-text dark:text-dark-text"
               />
-              <span className="text-gray-400">-</span>
+              <span className="text-light-textSec dark:text-dark-textSec">-</span>
               <input 
                 type="date" 
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
-                className="bg-transparent text-sm px-2 py-1 outline-none text-gray-900 dark:text-gray-100"
+                className="bg-transparent text-sm px-2 py-1 outline-none text-light-text dark:text-dark-text"
               />
             </div>
           )}
 
-          <div className="flex bg-gray-100 dark:bg-gray-800 rounded-lg p-0.5 border border-gray-300 dark:border-gray-600">
-             <button onClick={handleExport} className="px-3 py-1.5 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-white dark:hover:bg-gray-700 rounded-md transition-colors flex items-center">
+          <div className="flex bg-light-bg dark:bg-dark-bg rounded-lg p-0.5 border border-light-border dark:border-dark-border">
+             <button onClick={handleExport} className="px-3 py-1.5 text-sm font-medium text-light-text dark:text-dark-textSec hover:bg-light-card dark:hover:bg-dark-card rounded-md transition-colors flex items-center">
                <Icon name="document-text" className="w-4 h-4 mr-2" /> Excel
              </button>
-             <button onClick={handlePrint} className="px-3 py-1.5 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-white dark:hover:bg-gray-700 rounded-md transition-colors flex items-center">
+             <button onClick={handlePrint} className="px-3 py-1.5 text-sm font-medium text-light-text dark:text-dark-textSec hover:bg-light-card dark:hover:bg-dark-card rounded-md transition-colors flex items-center">
                 {t('common.print')}
              </button>
           </div>
@@ -484,7 +506,7 @@ export const Reports: React.FC = () => {
       </div>
 
       {/* Tabs */}
-      <div className="flex space-x-2 border-b border-gray-300 dark:border-gray-600 overflow-x-auto no-print">
+      <div className="flex space-x-2 border-b border-light-border dark:border-dark-border overflow-x-auto no-print">
         {[
           { id: 'bs', label: t('reports.tab.bs') },
           { id: 'pl', label: t('reports.tab.pl') },
@@ -500,8 +522,8 @@ export const Reports: React.FC = () => {
             onClick={() => setActiveTab(tab.id as ReportTab)}
             className={`px-4 py-3 text-sm font-medium transition-all whitespace-nowrap rounded-t-lg ${
               activeTab === tab.id
-                ? 'bg-blue-100 text-blue-700 border-b-2 border-blue-600'
-                : 'text-gray-500 dark:text-gray-400 hover:text-light-text dark:hover:text-dark-text hover:bg-gray-50 dark:hover:bg-gray-800'
+                ? 'bg-[color:var(--iris)]/15 text-[var(--iris)] border-b-2 border-[color:var(--iris)]'
+                : 'text-light-textSec dark:text-dark-textSec hover:text-light-text dark:hover:text-dark-text hover:bg-light-bg dark:hover:bg-dark-bg'
             }`}
           >
             {tab.label}
@@ -510,7 +532,7 @@ export const Reports: React.FC = () => {
       </div>
 
       {/* Content */}
-      <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-300 dark:border-gray-600 shadow-sm min-h-[500px] p-8 print:p-0 print:shadow-none print:border-none">
+      <div className="bg-light-card dark:bg-dark-card rounded-xl border border-light-border dark:border-dark-border shadow-sm min-h-[500px] p-8 print:p-0 print:shadow-none print:border-none">
         
         {/* Print Header */}
         <div className="hidden print:block text-center mb-8">
@@ -524,7 +546,7 @@ export const Reports: React.FC = () => {
              activeTab === 'abc' ? t('reports.tab.abc') :
              activeTab === 'aging' ? t('reports.tab.aging') : t('reports.tab.trial')}
           </h2>
-          <p className="text-sm text-gray-500">
+          <p className="text-sm text-light-textSec dark:text-dark-textSec">
             {activeTab === 'bs' || activeTab === 'aging' ? `As of ${new Date().toLocaleDateString()}` : `${new Date(startDate).toLocaleDateString()} - ${new Date(endDate).toLocaleDateString()}`}
           </p>
         </div>
@@ -540,25 +562,25 @@ export const Reports: React.FC = () => {
         {activeTab === 'payroll' && (
           <div className="max-w-6xl mx-auto">
             <div className="flex justify-between items-center mb-6">
-              <h3 className="text-xl font-bold text-gray-900 dark:text-gray-100">{t('reports.tab.payroll')}</h3>
-              <div className="text-2xl font-bold text-blue-600 dark:text-blue-400">
+              <h3 className="text-xl font-bold text-light-text dark:text-dark-text">{t('reports.tab.payroll')}</h3>
+              <div className="text-2xl font-bold text-[var(--iris)] dark:text-[var(--iris)]">
                 {formatCurrency(payrollData.totalPayroll)}
               </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
               {/* Monthly Trend */}
-              <div className="h-80 bg-gray-50 dark:bg-gray-800 rounded-xl p-4 border border-gray-300 dark:border-gray-600">
-                <h4 className="text-sm font-bold text-gray-500 mb-4 text-center">Trend</h4>
+              <div className="h-96 bg-light-bg dark:bg-dark-bg rounded-xl p-4 border border-light-border dark:border-dark-border">
+                <h4 className="text-sm font-bold text-light-textSec dark:text-dark-textSec mb-4 text-center">Trend</h4>
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={payrollData.monthlyChart}>
                     <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
-                    <XAxis dataKey="name" stroke="#888" fontSize={12} />
-                    <YAxis stroke="#888" fontSize={12} tickFormatter={val => `${val/1000}k`} />
+                    <XAxis dataKey="name" stroke="var(--text-secondary)" fontSize={12} />
+                    <YAxis stroke="var(--text-secondary)" fontSize={12} tickFormatter={val => `${val/1000}k`} />
                     <Tooltip 
                       cursor={{fill: 'transparent'}} 
                       formatter={(val: number) => formatCurrency(val)} 
-                      contentStyle={{ backgroundColor: '#1E1E1E', border: 'none', color: '#fff', borderRadius: '8px' }}
+                      contentStyle={{ backgroundColor: 'var(--surface)', border: 'none', color: 'var(--text-primary)', borderRadius: '8px' }}
                     />
                     <Bar dataKey="value" fill="#8884d8" radius={[4, 4, 0, 0]} name="Amount" />
                   </BarChart>
@@ -566,8 +588,8 @@ export const Reports: React.FC = () => {
               </div>
 
               {/* Employee Breakdown */}
-              <div className="h-80 bg-gray-50 dark:bg-gray-800 rounded-xl p-4 border border-gray-300 dark:border-gray-600">
-                <h4 className="text-sm font-bold text-gray-500 mb-4 text-center">By Employee</h4>
+              <div className="h-96 bg-light-bg dark:bg-dark-bg rounded-xl p-4 border border-light-border dark:border-dark-border">
+                <h4 className="text-sm font-bold text-light-textSec dark:text-dark-textSec mb-4 text-center">By Employee</h4>
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
                     <Pie
@@ -591,9 +613,9 @@ export const Reports: React.FC = () => {
             </div>
 
             {/* Employee Table */}
-            <div className="overflow-x-auto border border-gray-300 dark:border-gray-600 rounded-lg">
+            <div className="overflow-x-auto border border-light-border dark:border-dark-border rounded-lg">
               <table className="w-full text-left border-collapse">
-                <thead className="bg-gray-100 dark:bg-gray-800 text-sm font-bold text-gray-600 dark:text-gray-300">
+                <thead className="bg-light-bg dark:bg-dark-bg text-sm font-bold text-light-textSec dark:text-dark-textSec">
                   <tr>
                     <th className="py-3 px-4">{t('payroll.table.name')}</th>
                     <th className="py-3 px-4 text-right">Total</th>
@@ -602,10 +624,10 @@ export const Reports: React.FC = () => {
                 </thead>
                 <tbody className="divide-y divide-light-border dark:divide-dark-border text-sm">
                   {payrollData.employeeChart.map((row, idx) => (
-                    <tr key={idx} className="hover:bg-gray-50 dark:hover:bg-gray-800/30">
-                      <td className="py-2 px-4 font-medium text-gray-900 dark:text-gray-100">{row.name}</td>
+                    <tr key={idx} className="hover:bg-light-bg dark:hover:bg-dark-bg">
+                      <td className="py-2 px-4 font-medium text-light-text dark:text-dark-text">{row.name}</td>
                       <td className="py-2 px-4 text-right font-mono">{formatCurrency(row.value)}</td>
-                      <td className="py-2 px-4 text-right text-gray-500">
+                      <td className="py-2 px-4 text-right text-light-textSec dark:text-dark-textSec">
                         {((row.value / payrollData.totalPayroll) * 100).toFixed(1)}%
                       </td>
                     </tr>
@@ -621,24 +643,24 @@ export const Reports: React.FC = () => {
           <div className="max-w-4xl mx-auto">
             {viewMode === 'table' ? (
               <div className="space-y-8">
-                <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-6 border border-gray-300 dark:border-gray-600">
+                <div className="bg-light-bg dark:bg-dark-bg rounded-lg p-6 border border-light-border dark:border-dark-border">
                   <h3 className="text-lg font-bold mb-4 flex items-center">
-                    <Icon name="document-text" className="w-5 h-5 mr-2 text-blue-500" />
+                    <Icon name="document-text" className="w-5 h-5 mr-2 text-[var(--iris)]" />
                     {t('reports.tab.tax')}
                   </h3>
                   
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
-                    <div className="p-4 bg-white dark:bg-gray-800 rounded shadow-sm border-l-4 border-red-500">
-                      <div className="text-xs text-gray-500 uppercase font-bold">{t('reports.tax.output')}</div>
-                      <div className="text-2xl font-mono text-red-600 font-bold">{formatCurrency(taxData.outputTax)}</div>
+                    <div className="p-4 bg-light-card dark:bg-dark-card rounded shadow-sm border-l-4 border-[color:var(--coral)]">
+                      <div className="text-xs text-light-textSec dark:text-dark-textSec uppercase font-bold">{t('reports.tax.output')}</div>
+                      <div className="text-2xl font-mono text-[var(--coral)] font-bold">{formatCurrency(taxData.outputTax)}</div>
                     </div>
-                    <div className="p-4 bg-white dark:bg-gray-800 rounded shadow-sm border-l-4 border-green-500">
-                      <div className="text-xs text-gray-500 uppercase font-bold">{t('reports.tax.input')}</div>
-                      <div className="text-2xl font-mono text-green-600 font-bold">{formatCurrency(taxData.inputTax)}</div>
+                    <div className="p-4 bg-light-card dark:bg-dark-card rounded shadow-sm border-l-4 border-[color:var(--mint)]">
+                      <div className="text-xs text-light-textSec dark:text-dark-textSec uppercase font-bold">{t('reports.tax.input')}</div>
+                      <div className="text-2xl font-mono text-[var(--mint)] font-bold">{formatCurrency(taxData.inputTax)}</div>
                     </div>
-                    <div className={`p-4 bg-white dark:bg-gray-800 rounded shadow-sm border-l-4 ${taxData.netTax > 0 ? 'border-orange-500' : 'border-blue-500'}`}>
-                      <div className="text-xs text-gray-500 uppercase font-bold">{t('reports.tax.net')}</div>
-                      <div className={`text-2xl font-mono font-bold ${taxData.netTax > 0 ? 'text-orange-600' : 'text-blue-600'}`}>
+                    <div className={`p-4 bg-light-card dark:bg-dark-card rounded shadow-sm border-l-4 ${taxData.netTax > 0 ? 'border-[color:var(--amber)]' : 'border-[color:var(--iris)]'}`}>
+                      <div className="text-xs text-light-textSec dark:text-dark-textSec uppercase font-bold">{t('reports.tax.net')}</div>
+                      <div className={`text-2xl font-mono font-bold ${taxData.netTax > 0 ? 'text-[var(--amber)]' : 'text-[var(--iris)]'}`}>
                         {formatCurrency(Math.abs(taxData.netTax))}
                       </div>
                     </div>
@@ -646,13 +668,13 @@ export const Reports: React.FC = () => {
                 </div>
               </div>
             ) : (
-              <div className="h-80">
-                <h4 className="text-center font-bold mb-4 text-gray-900 dark:text-gray-100">Tax Breakdown</h4>
+              <div className="h-96">
+                <h4 className="text-center font-bold mb-4 text-light-text dark:text-dark-text">Tax Breakdown</h4>
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={chartData.taxChartData} layout="vertical" margin={{left: 40}}>
                     <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
-                    <XAxis type="number" stroke="#888" fontSize={12} tickFormatter={val => `${val/1000}k`}/>
-                    <YAxis dataKey="name" type="category" stroke="#888" fontSize={12} width={150} />
+                    <XAxis type="number" stroke="var(--text-secondary)" fontSize={12} tickFormatter={val => `${val/1000}k`}/>
+                    <YAxis dataKey="name" type="category" stroke="var(--text-secondary)" fontSize={12} width={150} />
                     <Tooltip cursor={{fill: 'transparent'}} formatter={(value:number) => formatCurrency(value)} />
                     <Bar dataKey="value">
                       {chartData.taxChartData.map((entry, index) => (
@@ -672,23 +694,23 @@ export const Reports: React.FC = () => {
             {viewMode === 'table' ? (
               // TABLE MODE
               <>
-                <div className="flex justify-between items-end mb-6 border-b-2 border-blue-600 pb-2">
-                  <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{t('reports.tab.bs')}</h2>
-                  <span className="text-sm text-gray-500 dark:text-gray-400">Base: TMT</span>
+                <div className="flex justify-between items-end mb-6 border-b-2 border-[color:var(--iris)] pb-2">
+                  <h2 className="text-2xl font-bold text-light-text dark:text-dark-text">{t('reports.tab.bs')}</h2>
+                  <span className="text-sm text-light-textSec dark:text-dark-textSec">Base: TMT</span>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
                   {/* Assets */}
                   <div>
-                    <h3 className="text-lg font-bold text-blue-700 dark:text-blue-400 mb-4 uppercase tracking-wider border-b border-gray-200 dark:border-gray-700 pb-2">
+                    <h3 className="text-lg font-bold text-[var(--iris)] dark:text-[var(--iris)] mb-4 uppercase tracking-wider border-b border-light-border dark:border-dark-border pb-2">
                       {t('reports.bs.assets')}
                     </h3>
                     <div className="space-y-3">
                       {financialData.bs.assets.map(acc => (
                         <div key={acc.id} className="flex justify-between text-sm group">
-                          <span className="text-gray-700 dark:text-gray-300 group-hover:text-blue-600">
+                          <span className="text-light-text dark:text-dark-textSec group-hover:text-[var(--iris)]">
                             {acc.code} {acc.name}
-                            {acc.currency && acc.currency !== 'TMT' && <span className="text-xs text-gray-400 ml-1">({acc.currency})</span>}
+                            {acc.currency && acc.currency !== 'TMT' && <span className="text-xs text-light-textSec dark:text-dark-textSec ml-1">({acc.currency})</span>}
                           </span>
                           <span className="font-mono font-medium">{formatCurrency(acc.balanceInBase)}</span>
                         </div>
@@ -702,33 +724,33 @@ export const Reports: React.FC = () => {
 
                   {/* Liabilities & Equity */}
                   <div>
-                    <h3 className="text-lg font-bold text-red-700 dark:text-red-400 mb-4 uppercase tracking-wider border-b border-gray-200 dark:border-gray-700 pb-2">
+                    <h3 className="text-lg font-bold text-[var(--coral)] dark:text-[var(--coral)] mb-4 uppercase tracking-wider border-b border-light-border dark:border-dark-border pb-2">
                       {t('reports.bs.liabilities')}
                     </h3>
                     <div className="space-y-3 mb-8">
                       {financialData.bs.liabilities.map(acc => (
                         <div key={acc.id} className="flex justify-between text-sm">
-                          <span className="text-gray-700 dark:text-gray-300">{acc.code} {acc.name}</span>
+                          <span className="text-light-text dark:text-dark-textSec">{acc.code} {acc.name}</span>
                           <span className="font-mono font-medium">{formatCurrency(acc.balanceInBase)}</span>
                         </div>
                       ))}
-                      <div className="border-t border-gray-300 dark:border-gray-600 pt-2 flex justify-between font-bold">
+                      <div className="border-t border-light-border dark:border-dark-border pt-2 flex justify-between font-bold">
                         <span>Total Liab.</span>
                         <span>{formatCurrency(financialData.bs.totalLiabilities)}</span>
                       </div>
                     </div>
 
-                    <h3 className="text-lg font-bold text-purple-700 dark:text-purple-400 mb-4 uppercase tracking-wider border-b border-gray-200 dark:border-gray-700 pb-2">
+                    <h3 className="text-lg font-bold text-[var(--iris)] dark:text-[var(--iris)] mb-4 uppercase tracking-wider border-b border-light-border dark:border-dark-border pb-2">
                       {t('reports.bs.equity')}
                     </h3>
                     <div className="space-y-3">
                       {financialData.bs.equity.map(acc => (
                         <div key={acc.id} className="flex justify-between text-sm">
-                          <span className="text-gray-700 dark:text-gray-300">{acc.code} {acc.name}</span>
+                          <span className="text-light-text dark:text-dark-textSec">{acc.code} {acc.name}</span>
                           <span className="font-mono font-medium">{formatCurrency(acc.balanceInBase)}</span>
                         </div>
                       ))}
-                      <div className="flex justify-between text-sm font-bold text-purple-600 dark:text-purple-300 py-1 bg-purple-50 dark:bg-purple-900/10 px-1 rounded">
+                      <div className="flex justify-between text-sm font-bold text-[var(--iris)] dark:text-[var(--iris)] py-1 bg-[color:var(--iris)]/12 dark:bg-[color:var(--iris)]/10 px-1 rounded">
                         <span>{t('reports.bs.retained_earnings')}</span>
                         <span className="font-mono">{formatCurrency(financialData.bs.retainedEarnings)}</span>
                       </div>
@@ -743,8 +765,8 @@ export const Reports: React.FC = () => {
             ) : (
               // CHART MODE
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                <div className="h-80">
-                  <h4 className="text-center font-bold mb-4 text-gray-900 dark:text-gray-100">Structure</h4>
+                <div className="h-96">
+                  <h4 className="text-center font-bold mb-4 text-light-text dark:text-dark-text">Structure</h4>
                   <ResponsiveContainer width="100%" height="100%">
                     <PieChart>
                       <Pie
@@ -764,13 +786,13 @@ export const Reports: React.FC = () => {
                     </PieChart>
                   </ResponsiveContainer>
                 </div>
-                <div className="h-80">
-                  <h4 className="text-center font-bold mb-4 text-gray-900 dark:text-gray-100">Capital</h4>
+                <div className="h-96">
+                  <h4 className="text-center font-bold mb-4 text-light-text dark:text-dark-text">Capital</h4>
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={chartData.bsStructure}>
                       <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
-                      <XAxis dataKey="name" stroke="#888" fontSize={12} />
-                      <YAxis stroke="#888" fontSize={12} tickFormatter={val => `${val/1000}k`} />
+                      <XAxis dataKey="name" stroke="var(--text-secondary)" fontSize={12} />
+                      <YAxis stroke="var(--text-secondary)" fontSize={12} tickFormatter={val => `${val/1000}k`} />
                       <Tooltip cursor={{fill: 'transparent'}} formatter={(value:number) => formatCurrency(value)} />
                       <Bar dataKey="value" fill={COLORS.primary}>
                         <Cell fill={COLORS.secondary} />
@@ -791,25 +813,25 @@ export const Reports: React.FC = () => {
             {viewMode === 'table' ? (
               // TABLE MODE
               <>
-                <div className="flex justify-between items-end mb-6 border-b-2 border-blue-600 pb-2">
-                  <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{t('reports.tab.pl')}</h2>
-                  <span className="text-sm text-gray-500 dark:text-gray-400">Period: {new Date(startDate).toLocaleDateString()} - {new Date(endDate).toLocaleDateString()}</span>
+                <div className="flex justify-between items-end mb-6 border-b-2 border-[color:var(--iris)] pb-2">
+                  <h2 className="text-2xl font-bold text-light-text dark:text-dark-text">{t('reports.tab.pl')}</h2>
+                  <span className="text-sm text-light-textSec dark:text-dark-textSec">Period: {new Date(startDate).toLocaleDateString()} - {new Date(endDate).toLocaleDateString()}</span>
                 </div>
 
                 <div className="space-y-8">
                   {/* Income */}
                   <div>
-                    <h3 className="text-lg font-bold text-green-700 dark:text-green-400 mb-3 bg-green-50 dark:bg-green-900/20 p-2 rounded">
+                    <h3 className="text-lg font-bold text-[var(--mint)] dark:text-[var(--mint)] mb-3 bg-[color:var(--mint)]/12 dark:bg-[color:var(--mint)]/20 p-2 rounded">
                       {t('reports.pl.revenue')}
                     </h3>
                     <div className="space-y-2 px-4">
                       {financialData.pl.revenues.map(acc => (
-                        <div key={acc.id} className="flex justify-between text-sm border-b border-dashed border-gray-200 dark:border-gray-700 pb-1">
-                          <span className="text-gray-700 dark:text-gray-300">{acc.name}</span>
+                        <div key={acc.id} className="flex justify-between text-sm border-b border-dashed border-light-border dark:border-dark-border pb-1">
+                          <span className="text-light-text dark:text-dark-textSec">{acc.name}</span>
                           <span className="font-mono">{formatCurrency(acc.creditTurnover - acc.debitTurnover)}</span>
                         </div>
                       ))}
-                      {financialData.pl.revenues.length === 0 && <div className="text-gray-400 italic">{t('reports.pl.no_revenue')}</div>}
+                      {financialData.pl.revenues.length === 0 && <div className="text-light-textSec dark:text-dark-textSec italic">{t('reports.pl.no_revenue')}</div>}
                       <div className="flex justify-between font-bold text-lg pt-2">
                         <span>{t('reports.pl.total_revenue')}</span>
                         <span>{formatCurrency(financialData.pl.totalRevenue)}</span>
@@ -819,17 +841,17 @@ export const Reports: React.FC = () => {
 
                   {/* Expense */}
                   <div>
-                    <h3 className="text-lg font-bold text-red-700 dark:text-red-400 mb-3 bg-red-50 dark:bg-red-900/20 p-2 rounded">
+                    <h3 className="text-lg font-bold text-[var(--coral)] dark:text-[var(--coral)] mb-3 bg-[color:var(--coral)]/12 dark:bg-[color:var(--coral)]/20 p-2 rounded">
                       {t('reports.pl.expense')}
                     </h3>
                     <div className="space-y-2 px-4">
                       {financialData.pl.expenses.map(acc => (
-                        <div key={acc.id} className="flex justify-between text-sm border-b border-dashed border-gray-200 dark:border-gray-700 pb-1">
-                          <span className="text-gray-700 dark:text-gray-300">{acc.name}</span>
+                        <div key={acc.id} className="flex justify-between text-sm border-b border-dashed border-light-border dark:border-dark-border pb-1">
+                          <span className="text-light-text dark:text-dark-textSec">{acc.name}</span>
                           <span className="font-mono">{formatCurrency(acc.debitTurnover - acc.creditTurnover)}</span>
                         </div>
                       ))}
-                      {financialData.pl.expenses.length === 0 && <div className="text-gray-400 italic">{t('reports.pl.no_expenses')}</div>}
+                      {financialData.pl.expenses.length === 0 && <div className="text-light-textSec dark:text-dark-textSec italic">{t('reports.pl.no_expenses')}</div>}
                       <div className="flex justify-between font-bold text-lg pt-2">
                         <span>{t('reports.pl.total_expenses')}</span>
                         <span>{formatCurrency(financialData.pl.totalExpense)}</span>
@@ -841,7 +863,7 @@ export const Reports: React.FC = () => {
                   <div className="border-t-2 border-black dark:border-white pt-4 mt-8">
                     <div className="flex justify-between items-center text-xl font-bold">
                       <span>{t('reports.pl.net_profit')}</span>
-                      <span className={`${financialData.pl.netProfit >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                      <span className={`${financialData.pl.netProfit >= 0 ? 'text-[var(--mint)]' : 'text-[var(--coral)]'}`}>
                         {formatCurrency(financialData.pl.netProfit)}
                       </span>
                     </div>
@@ -851,13 +873,13 @@ export const Reports: React.FC = () => {
             ) : (
               // CHART MODE
               <div className="space-y-12">
-                <div className="h-80">
-                  <h4 className="text-center font-bold mb-4 text-gray-900 dark:text-gray-100">Summary</h4>
+                <div className="h-96">
+                  <h4 className="text-center font-bold mb-4 text-light-text dark:text-dark-text">Summary</h4>
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={chartData.plBarData} layout="vertical" margin={{left: 40}}>
                       <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
-                      <XAxis type="number" stroke="#888" fontSize={12} tickFormatter={val => `${val/1000}k`}/>
-                      <YAxis dataKey="name" type="category" stroke="#888" fontSize={12} width={80} />
+                      <XAxis type="number" stroke="var(--text-secondary)" fontSize={12} tickFormatter={val => `${val/1000}k`}/>
+                      <YAxis dataKey="name" type="category" stroke="var(--text-secondary)" fontSize={12} width={80} />
                       <Tooltip cursor={{fill: 'transparent'}} formatter={(value:number) => formatCurrency(value)} />
                       <Bar dataKey="value">
                         <Cell fill={COLORS.secondary} />
@@ -868,8 +890,8 @@ export const Reports: React.FC = () => {
                   </ResponsiveContainer>
                 </div>
 
-                <div className="h-80">
-                  <h4 className="text-center font-bold mb-4 text-gray-900 dark:text-gray-100">Expense Breakdown</h4>
+                <div className="h-96">
+                  <h4 className="text-center font-bold mb-4 text-light-text dark:text-dark-text">Expense Breakdown</h4>
                   <ResponsiveContainer width="100%" height="100%">
                     <PieChart>
                       <Pie
@@ -902,37 +924,37 @@ export const Reports: React.FC = () => {
             {viewMode === 'table' ? (
               // TABLE MODE
               <>
-                <div className="flex justify-between items-end mb-6 border-b-2 border-blue-600 pb-2">
-                  <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{t('reports.tab.cf')}</h2>
-                  <span className="text-sm text-gray-500 dark:text-gray-400">Direct Method</span>
+                <div className="flex justify-between items-end mb-6 border-b-2 border-[color:var(--iris)] pb-2">
+                  <h2 className="text-2xl font-bold text-light-text dark:text-dark-text">{t('reports.tab.cf')}</h2>
+                  <span className="text-sm text-light-textSec dark:text-dark-textSec">Direct Method</span>
                 </div>
 
                 <div className="space-y-6">
-                  <div className="p-4 bg-gray-50 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700">
-                    <h3 className="text-lg font-bold text-blue-700 dark:text-blue-400 mb-4">{t('reports.cf.operating')}</h3>
+                  <div className="p-4 bg-light-bg dark:bg-dark-bg rounded-lg border border-light-border dark:border-dark-border">
+                    <h3 className="text-lg font-bold text-[var(--iris)] dark:text-[var(--iris)] mb-4">{t('reports.cf.operating')}</h3>
                     <div className="flex justify-between items-center text-xl">
                       <span>Net</span>
-                      <span className={`font-mono font-bold ${financialData.cf.operating >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                      <span className={`font-mono font-bold ${financialData.cf.operating >= 0 ? 'text-[var(--mint)]' : 'text-[var(--coral)]'}`}>
                         {formatCurrency(financialData.cf.operating)}
                       </span>
                     </div>
                   </div>
 
-                  <div className="p-4 bg-gray-50 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700">
-                    <h3 className="text-lg font-bold text-purple-700 dark:text-purple-400 mb-4">{t('reports.cf.investing')}</h3>
+                  <div className="p-4 bg-light-bg dark:bg-dark-bg rounded-lg border border-light-border dark:border-dark-border">
+                    <h3 className="text-lg font-bold text-[var(--iris)] dark:text-[var(--iris)] mb-4">{t('reports.cf.investing')}</h3>
                     <div className="flex justify-between items-center text-xl">
                       <span>Net</span>
-                      <span className={`font-mono font-bold ${financialData.cf.investing >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                      <span className={`font-mono font-bold ${financialData.cf.investing >= 0 ? 'text-[var(--mint)]' : 'text-[var(--coral)]'}`}>
                         {formatCurrency(financialData.cf.investing)}
                       </span>
                     </div>
                   </div>
 
-                  <div className="p-4 bg-gray-50 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700">
-                    <h3 className="text-lg font-bold text-orange-700 dark:text-orange-400 mb-4">{t('reports.cf.financing')}</h3>
+                  <div className="p-4 bg-light-bg dark:bg-dark-bg rounded-lg border border-light-border dark:border-dark-border">
+                    <h3 className="text-lg font-bold text-[var(--amber)] dark:text-[var(--amber)] mb-4">{t('reports.cf.financing')}</h3>
                     <div className="flex justify-between items-center text-xl">
                       <span>Net</span>
-                      <span className={`font-mono font-bold ${financialData.cf.financing >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                      <span className={`font-mono font-bold ${financialData.cf.financing >= 0 ? 'text-[var(--mint)]' : 'text-[var(--coral)]'}`}>
                         {formatCurrency(financialData.cf.financing)}
                       </span>
                     </div>
@@ -943,7 +965,7 @@ export const Reports: React.FC = () => {
                       <span>{t('reports.cf.net_change')}</span>
                       <span className={`font-mono ${
                         (financialData.cf.operating + financialData.cf.investing + financialData.cf.financing) >= 0 
-                        ? 'text-green-600' : 'text-red-600'
+                        ? 'text-[var(--mint)]' : 'text-[var(--coral)]'
                       }`}>
                         {formatCurrency(financialData.cf.operating + financialData.cf.investing + financialData.cf.financing)}
                       </span>
@@ -954,12 +976,12 @@ export const Reports: React.FC = () => {
             ) : (
               // CHART MODE
               <div className="h-96">
-                <h4 className="text-center font-bold mb-6 text-gray-900 dark:text-gray-100">Cash Flow Components</h4>
+                <h4 className="text-center font-bold mb-6 text-light-text dark:text-dark-text">Cash Flow Components</h4>
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={chartData.cfData} margin={{top: 20}}>
                     <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
-                    <XAxis dataKey="name" stroke="#888" fontSize={12} />
-                    <YAxis stroke="#888" fontSize={12} tickFormatter={val => `${val/1000}k`} />
+                    <XAxis dataKey="name" stroke="var(--text-secondary)" fontSize={12} />
+                    <YAxis stroke="var(--text-secondary)" fontSize={12} tickFormatter={val => `${val/1000}k`} />
                     <Tooltip cursor={{fill: 'transparent'}} formatter={(value:number) => formatCurrency(value)} />
                     <Bar dataKey="value">
                       {chartData.cfData.map((entry, index) => (
@@ -976,9 +998,9 @@ export const Reports: React.FC = () => {
         {/* --- Aging Report --- */}
         {activeTab === 'aging' && (
           <div className="max-w-6xl mx-auto">
-            <div className="flex justify-between items-end mb-8 border-b-2 border-blue-600 pb-2">
-              <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{t('reports.tab.aging')}</h2>
-              <span className="text-sm text-gray-500 dark:text-gray-400">Based on unpaid invoices</span>
+            <div className="flex justify-between items-end mb-8 border-b-2 border-[color:var(--iris)] pb-2">
+              <h2 className="text-2xl font-bold text-light-text dark:text-dark-text">{t('reports.tab.aging')}</h2>
+              <span className="text-sm text-light-textSec dark:text-dark-textSec">Based on unpaid invoices</span>
             </div>
 
             {renderAgingTable(agingData.ar, t('reports.aging.ar'), 'AR')}
@@ -991,24 +1013,24 @@ export const Reports: React.FC = () => {
           <div>
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-gray-100 dark:bg-gray-800 text-sm font-bold text-gray-600 dark:text-gray-300">
-                  <th className="py-3 px-4 border-b border-gray-300 dark:border-gray-600">{t('accounting.table.name')}</th>
-                  <th className="py-3 px-4 border-b border-gray-300 dark:border-gray-600 text-right">{t('accounting.form.debit')}</th>
-                  <th className="py-3 px-4 border-b border-gray-300 dark:border-gray-600 text-right">{t('accounting.form.credit')}</th>
-                  <th className="py-3 px-4 border-b border-gray-300 dark:border-gray-600 text-right">Net</th>
+                <tr className="bg-light-bg dark:bg-dark-bg text-sm font-bold text-light-textSec dark:text-dark-textSec">
+                  <th className="py-3 px-4 border-b border-light-border dark:border-dark-border">{t('accounting.table.name')}</th>
+                  <th className="py-3 px-4 border-b border-light-border dark:border-dark-border text-right">{t('accounting.form.debit')}</th>
+                  <th className="py-3 px-4 border-b border-light-border dark:border-dark-border text-right">{t('accounting.form.credit')}</th>
+                  <th className="py-3 px-4 border-b border-light-border dark:border-dark-border text-right">Net</th>
                 </tr>
               </thead>
               <tbody>
                 {turnoverData.filter(a => a.debitTurnover !== 0 || a.creditTurnover !== 0).map(acc => (
-                  <tr key={acc.id} className="border-b border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800/50">
+                  <tr key={acc.id} className="border-b border-light-border dark:border-dark-border hover:bg-light-bg dark:hover:bg-dark-bg">
                     <td className="py-2 px-4 text-sm">
-                      <div className="font-medium text-gray-900 dark:text-gray-100">{acc.code} - {acc.name}</div>
-                      <div className="text-xs text-gray-500">{acc.type}</div>
+                      <div className="font-medium text-light-text dark:text-dark-text">{acc.code} - {acc.name}</div>
+                      <div className="text-xs text-light-textSec dark:text-dark-textSec">{acc.type}</div>
                     </td>
-                    <td className="py-2 px-4 text-right font-mono text-sm text-gray-700 dark:text-gray-300">
+                    <td className="py-2 px-4 text-right font-mono text-sm text-light-text dark:text-dark-textSec">
                       {acc.debitTurnover > 0 ? formatCurrency(acc.debitTurnover) : '-'}
                     </td>
-                    <td className="py-2 px-4 text-right font-mono text-sm text-gray-700 dark:text-gray-300">
+                    <td className="py-2 px-4 text-right font-mono text-sm text-light-text dark:text-dark-textSec">
                       {acc.creditTurnover > 0 ? formatCurrency(acc.creditTurnover) : '-'}
                     </td>
                     <td className="py-2 px-4 text-right font-mono text-sm font-bold">
@@ -1016,7 +1038,7 @@ export const Reports: React.FC = () => {
                     </td>
                   </tr>
                 ))}
-                <tr className="bg-gray-50 dark:bg-gray-800 font-bold">
+                <tr className="bg-light-bg dark:bg-dark-bg font-bold">
                   <td className="py-3 px-4 text-right">{t('common.total')}:</td>
                   <td className="py-3 px-4 text-right font-mono">
                     {formatCurrency(turnoverData.reduce((s, a) => s + a.debitTurnover, 0))}

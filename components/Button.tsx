@@ -1,14 +1,79 @@
 import React from 'react';
 import { Icon } from './Icons';
+import { KbdHint } from './KbdHint';
+import {
+  Button as PrimitiveButton,
+  IconButton as PrimitiveIconButton,
+  type ButtonProps as PrimitiveButtonProps,
+} from './primitives';
+
+type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'destructive' | 'ai' | 'success' | 'danger';
+type ButtonSize = 'xs' | 'sm' | 'md' | 'lg';
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'primary' | 'secondary' | 'success' | 'danger' | 'ghost';
-  size?: 'sm' | 'md' | 'lg';
-  icon?: string;
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  icon?: string | React.ReactNode;
   iconPosition?: 'left' | 'right';
   loading?: boolean;
   fullWidth?: boolean;
+  kbd?: string;
 }
+
+interface IconButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  icon: string | React.ReactNode;
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  loading?: boolean;
+}
+
+interface ButtonGroupProps {
+  children: React.ReactNode;
+  className?: string;
+}
+
+const iconSizeClasses: Record<ButtonSize, string> = {
+  xs: 'w-3.5 h-3.5',
+  sm: 'w-4 h-4',
+  md: 'w-4.5 h-4.5',
+  lg: 'w-5 h-5',
+};
+
+const resolveVariant = (variant: ButtonVariant): Exclude<ButtonVariant, 'success' | 'danger'> => {
+  if (variant === 'success') return 'secondary';
+  if (variant === 'danger') return 'destructive';
+  return variant;
+};
+
+const variantClassOverrides: Record<Exclude<ButtonVariant, 'success' | 'danger'>, string> = {
+  primary: 'shadow-md',
+  secondary: 'shadow-md',
+  ghost: '',
+  destructive: 'shadow-md',
+  ai: 'shadow-md',
+};
+
+const primitiveVariantMap: Record<Exclude<ButtonVariant, 'success' | 'danger'>, PrimitiveButtonProps['variant']> = {
+  primary: 'primary',
+  secondary: 'secondary',
+  ghost: 'ghost',
+  destructive: 'destructive',
+  ai: 'ai',
+};
+
+const renderIcon = (icon: string | React.ReactNode, className: string) => {
+  if (typeof icon === 'string') {
+    return <Icon name={icon} className={className} />;
+  }
+
+  if (React.isValidElement(icon)) {
+    return React.cloneElement(icon as React.ReactElement<{ className?: string }>, {
+      className: [className, (icon.props as { className?: string }).className].filter(Boolean).join(' '),
+    });
+  }
+
+  return icon;
+};
 
 export const Button: React.FC<ButtonProps> = ({
   children,
@@ -18,62 +83,43 @@ export const Button: React.FC<ButtonProps> = ({
   iconPosition = 'left',
   loading = false,
   fullWidth = false,
+  kbd,
   className = '',
   disabled,
   ...props
 }) => {
-  const baseClasses = 'inline-flex items-center justify-center font-medium rounded-lg transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed';
-  
-  const variantClasses = {
-    primary: 'bg-primary-500 hover:bg-primary-600 active:bg-primary-700 text-white shadow-sm hover:shadow-md dark:bg-primary-600 dark:hover:bg-primary-700',
-    secondary: 'bg-secondary-500 hover:bg-secondary-600 active:bg-secondary-700 text-white shadow-sm hover:shadow-md dark:bg-secondary-600 dark:hover:bg-secondary-700',
-    success: 'bg-green-500 hover:bg-green-600 active:bg-green-700 text-white shadow-sm hover:shadow-md',
-    danger: 'bg-red-500 hover:bg-red-600 active:bg-red-700 text-white shadow-sm hover:shadow-md',
-    ghost: 'bg-transparent hover:bg-gray-100 dark:hover:bg-gray-800 text-light-text dark:text-dark-text border border-light-border dark:border-dark-border'
-  };
-  
-  const sizeClasses = {
-    sm: 'px-3 py-1.5 text-sm',
-    md: 'px-4 py-2 text-base',
-    lg: 'px-6 py-3 text-lg'
-  };
-  
+  const resolvedVariant = resolveVariant(variant);
+  const primitiveVariant = primitiveVariantMap[resolvedVariant];
   const widthClass = fullWidth ? 'w-full' : '';
-  
-  const iconSizeClasses = {
-    sm: 'w-4 h-4',
-    md: 'w-5 h-5',
-    lg: 'w-6 h-6'
-  };
-  
+  const iconClass = `${iconSizeClasses[size]} shrink-0`;
+  const leftIcon = icon && iconPosition === 'left' ? renderIcon(icon, iconClass) : undefined;
+  const rightIcon = icon && iconPosition === 'right' ? renderIcon(icon, iconClass) : undefined;
+
   return (
-    <button
-      className={`${baseClasses} ${variantClasses[variant]} ${sizeClasses[size]} ${widthClass} ${className}`}
-      disabled={disabled || loading}
+    <PrimitiveButton
+      variant={primitiveVariant}
+      size={size}
+      loading={loading}
+      leftIcon={leftIcon}
+      rightIcon={rightIcon}
+      className={[
+        'select-none',
+        'active:scale-[0.98] transition-transform duration-200 ease-out',
+        'disabled:opacity-40',
+        variantClassOverrides[resolvedVariant],
+        widthClass,
+        className,
+      ].join(' ')}
+      aria-busy={loading || undefined}
+      aria-disabled={disabled || loading || undefined}
+      disabled={disabled}
       {...props}
     >
-      {loading ? (
-        <>
-          <div className={`animate-spin rounded-full border-2 border-white border-t-transparent ${iconSizeClasses[size]} mr-2`} />
-          {children}
-        </>
-      ) : (
-        <>
-          {icon && iconPosition === 'left' && <Icon name={icon} className={`${iconSizeClasses[size]} ${children ? 'mr-2' : ''}`} />}
-          {children}
-          {icon && iconPosition === 'right' && <Icon name={icon} className={`${iconSizeClasses[size]} ${children ? 'ml-2' : ''}`} />}
-        </>
-      )}
-    </button>
+      {children && <span className="truncate">{children}</span>}
+      {kbd && <KbdHint value={kbd} className="ml-2" />}
+    </PrimitiveButton>
   );
 };
-
-interface IconButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  icon: string;
-  variant?: 'primary' | 'secondary' | 'success' | 'danger' | 'ghost';
-  size?: 'sm' | 'md' | 'lg';
-  loading?: boolean;
-}
 
 export const IconButton: React.FC<IconButtonProps> = ({
   icon,
@@ -84,51 +130,38 @@ export const IconButton: React.FC<IconButtonProps> = ({
   disabled,
   ...props
 }) => {
-  const baseClasses = 'inline-flex items-center justify-center rounded-lg transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed';
-  
-  const variantClasses = {
-    primary: 'bg-primary-500 hover:bg-primary-600 text-white',
-    secondary: 'bg-secondary-500 hover:bg-secondary-600 text-white',
-    success: 'bg-green-500 hover:bg-green-600 text-white',
-    danger: 'bg-red-500 hover:bg-red-600 text-white',
-    ghost: 'hover:bg-gray-100 dark:hover:bg-gray-800 text-light-textSec dark:text-dark-textSec'
-  };
-  
-  const sizeClasses = {
-    sm: 'p-1.5',
-    md: 'p-2',
-    lg: 'p-3'
-  };
-  
-  const iconSizeClasses = {
-    sm: 'w-4 h-4',
-    md: 'w-5 h-5',
-    lg: 'w-6 h-6'
-  };
-  
+  const resolvedVariant = resolveVariant(variant);
+  const primitiveVariant = primitiveVariantMap[resolvedVariant];
+
+  const resolvedLabel =
+    props['aria-label'] ||
+    (typeof props.title === 'string' ? props.title : undefined) ||
+    'icon button';
+
   return (
-    <button
-      className={`${baseClasses} ${variantClasses[variant]} ${sizeClasses[size]} ${className}`}
-      disabled={disabled || loading}
+    <PrimitiveIconButton
+      icon={renderIcon(icon, iconSizeClasses[size])}
+      label={resolvedLabel}
+      variant={primitiveVariant}
+      size={size}
+      loading={loading}
+      className={[
+        'active:scale-[0.98] transition-transform duration-200 ease-out',
+        'disabled:opacity-40',
+        variantClassOverrides[resolvedVariant],
+        className,
+      ].join(' ')}
+      aria-busy={loading || undefined}
+      aria-disabled={disabled || loading || undefined}
+      disabled={disabled}
       {...props}
-    >
-      {loading ? (
-        <div className={`animate-spin rounded-full border-2 border-current border-t-transparent ${iconSizeClasses[size]}`} />
-      ) : (
-        <Icon name={icon} className={iconSizeClasses[size]} />
-      )}
-    </button>
+    />
   );
 };
 
-interface ButtonGroupProps {
-  children: React.ReactNode;
-  className?: string;
-}
-
 export const ButtonGroup: React.FC<ButtonGroupProps> = ({ children, className = '' }) => {
   return (
-    <div className={`inline-flex rounded-lg border border-light-border dark:border-dark-border overflow-hidden ${className}`}>
+    <div className={`inline-flex overflow-hidden rounded-lg border border-[var(--border-hair)] bg-[var(--bg-surface)] ${className}`}>
       {children}
     </div>
   );

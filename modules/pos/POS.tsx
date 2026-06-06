@@ -128,7 +128,7 @@ export const POS: React.FC = () => {
     return (
       <div className="flex flex-col md:flex-row h-screen bg-light-bg dark:bg-dark-bg p-6 gap-6">
         <div className="flex-1">
-          <div className="h-10 w-48 bg-gray-200 dark:bg-gray-700 rounded animate-pulse mb-6" />
+          <div className="h-10 w-48 bg-light-hover dark:bg-dark-hover rounded animate-pulse mb-6" />
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
             {[...Array(8)].map((_, i) => (
               <CardSkeleton key={i} rows={3} />
@@ -150,7 +150,7 @@ export const POS: React.FC = () => {
         <div className="p-4 border-b border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card flex items-center gap-4">
           <button 
             onClick={() => navigate('/')}
-            className="flex items-center justify-center px-4 py-2 bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-800 dark:text-white rounded-lg transition-colors shadow-sm"
+            className="flex items-center justify-center px-4 py-2 bg-light-hover dark:bg-dark-hover hover:bg-light-border dark:hover:bg-dark-border text-light-text dark:text-dark-text rounded-lg transition-colors shadow-sm"
             title={t('common.menu')}
           >
             <Icon name="grid" className="w-5 h-5 mr-2" />
@@ -166,8 +166,8 @@ export const POS: React.FC = () => {
                 onClick={() => setSelectedCategory(cat)}
                 className={`px-4 py-2 rounded-full text-sm font-bold whitespace-nowrap transition-colors ${
                   selectedCategory === cat 
-                    ? 'bg-blue-600 dark:bg-cyan-400 text-white dark:text-gray-900 shadow-md' 
-                    : 'bg-white dark:bg-gray-700 text-gray-500 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-600 border border-gray-300 dark:border-transparent'
+                    ? 'bg-[color:var(--iris)] dark:bg-[var(--iris)] text-white dark:text-white shadow-md' 
+                    : 'bg-light-card dark:bg-dark-hover text-light-textSec dark:text-dark-textSec hover:bg-light-hover dark:hover:bg-dark-border border border-light-border dark:border-transparent'
                 }`}
               >
                 {cat}
@@ -185,7 +185,7 @@ export const POS: React.FC = () => {
               placeholder={t('pos.search_placeholder')}
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
-              className="w-full bg-white dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-xl py-3 pl-10 pr-4 text-light-text dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:ring-2 focus:ring-primary dark:focus:ring-neon-blue outline-none"
+              className="w-full bg-light-card dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-xl py-3 pl-10 pr-4 text-light-text dark:text-dark-text placeholder-light-textSec dark:placeholder-dark-textSec focus:ring-2 focus:ring-primary dark:focus:ring-[var(--iris)] outline-none"
             />
           </div>
         </div>

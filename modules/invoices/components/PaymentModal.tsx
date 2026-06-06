@@ -2,6 +2,9 @@ import React, { useState } from 'react';
 import { Invoice, Account } from '../../../types';
 import { useLanguage } from '../../../context/LanguageContext';
 import { formatCurrency } from '../../../utils/formatters';
+import { Field } from '../../../components/Field';
+import { Input } from '../../../components/Input';
+import { Button } from '../../../components/Button';
 
 interface PaymentModalProps {
   invoice: Invoice; // Also serves for Bill type currently due to shape similarity
@@ -40,41 +43,34 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({ invoice, accounts, o
   const isIncoming = type === 'INCOMING';
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      <div className={`p-4 rounded-lg border mb-4 ${isIncoming ? 'bg-blue-50 dark:bg-blue-900/20 border-blue-100 dark:border-blue-900/30' : 'bg-orange-50 dark:bg-orange-900/20 border-orange-100 dark:border-orange-900/30'}`}>
-        <div className={`text-sm mb-1 ${isIncoming ? 'text-blue-800 dark:text-blue-300' : 'text-orange-800 dark:text-orange-300'}`}>
+    <form onSubmit={handleSubmit} className="space-y-5">
+      <div className={`mb-4 rounded-xl border p-4 ${isIncoming ? 'border-[color:rgba(91,107,255,0.22)] bg-[color:rgba(91,107,255,0.12)]' : 'border-[color:rgba(255,89,116,0.2)] bg-[color:rgba(255,159,67,0.12)]'}`}>
+        <div className={`mb-1 text-sm ${isIncoming ? 'text-[var(--iris)]' : 'text-[var(--coral)]'}`}>
           {isIncoming ? 'Оплата по счету' : 'Оплата поставщику'}
         </div>
-        <div className={`font-bold text-lg mb-1 ${isIncoming ? 'text-blue-900 dark:text-blue-100' : 'text-orange-900 dark:text-orange-100'}`}>
+        <div className="mb-1 text-lg font-bold text-[var(--text-1)]">
           {invoice.number}
         </div>
-        <div className={`text-sm ${isIncoming ? 'text-blue-700 dark:text-blue-400' : 'text-orange-700 dark:text-orange-400'}`}>
+        <div className="text-sm text-[var(--text-2)]">
           {isIncoming ? 'Клиент' : 'Поставщик'}: {invoice.customerName || (invoice as any).supplierName}
         </div>
       </div>
 
-      <div>
-        <label className="block text-sm font-medium text-light-textSec dark:text-dark-textSec mb-1">
-          Дата {isIncoming ? 'поступления' : 'платежа'}
-        </label>
-        <input
+      <Field label={`Дата ${isIncoming ? 'поступления' : 'платежа'}`} required>
+        <Input
           type="date"
           required
           value={date}
           onChange={e => setDate(e.target.value)}
-          className="w-full bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg px-3 py-2 text-light-text dark:text-dark-text outline-none focus:ring-2 focus:ring-primary"
         />
-      </div>
+      </Field>
 
-      <div>
-        <label className="block text-sm font-medium text-light-textSec dark:text-dark-textSec mb-1">
-          {isIncoming ? 'Счет зачисления (Дебет)' : 'Счет списания (Кредит)'}
-        </label>
+      <Field label={isIncoming ? 'Счет зачисления (Дебет)' : 'Счет списания (Кредит)'} required>
         <select
           required
           value={accountId}
           onChange={e => setAccountId(e.target.value)}
-          className="w-full bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg px-3 py-2 text-light-text dark:text-dark-text outline-none focus:ring-2 focus:ring-primary"
+          className="h-12 w-full rounded-xl border border-[var(--border-hair)] bg-[var(--bg-sunken)] px-4 text-sm text-[var(--text-1)] outline-none transition-[border-color,box-shadow] focus:border-[var(--iris)] focus:shadow-[0_0_0_4px_rgba(91,107,255,0.12)]"
         >
           <option value="">Выберите кассу или банк...</option>
           {cashAccounts.map(acc => (
@@ -83,37 +79,34 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({ invoice, accounts, o
             </option>
           ))}
         </select>
-      </div>
+      </Field>
 
-      <div>
-        <label className="block text-sm font-medium text-light-textSec dark:text-dark-textSec mb-1">
-          Сумма {isIncoming ? 'оплаты' : 'платежа'} (TMT)
-        </label>
-        <input
+      <Field label={`Сумма ${isIncoming ? 'оплаты' : 'платежа'} (TMT)`} required>
+        <Input
           type="number"
           min="0.01"
           step="0.01"
           required
           value={amount}
           onChange={e => setAmount(e.target.value)}
-          className="w-full bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg px-3 py-2 text-light-text dark:text-dark-text outline-none focus:ring-2 focus:ring-primary font-mono text-lg font-bold"
+          inputClassName="font-mono text-lg font-bold"
         />
-      </div>
+      </Field>
 
-      <div className="flex justify-end space-x-3 pt-4 border-t border-light-border dark:border-dark-border mt-6">
-        <button
+      <div className="mt-6 flex justify-end space-x-3 border-t border-[var(--border-hair)] pt-4">
+        <Button
           type="button"
           onClick={onCancel}
-          className="px-4 py-2 rounded-lg text-sm font-medium text-light-textSec dark:text-dark-textSec hover:text-light-text dark:hover:text-dark-text hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+          variant="ghost"
         >
           Отмена
-        </button>
-        <button
+        </Button>
+        <Button
           type="submit"
-          className={`px-4 py-2 rounded-lg text-sm font-medium text-white transition-colors shadow-sm ${isIncoming ? 'bg-green-600 hover:bg-green-700' : 'bg-red-600 hover:bg-red-700'}`}
+          variant={isIncoming ? 'primary' : 'ai'}
         >
           {isIncoming ? 'Принять оплату' : 'Оплатить'}
-        </button>
+        </Button>
       </div>
     </form>
   );

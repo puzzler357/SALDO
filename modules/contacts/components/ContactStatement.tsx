@@ -6,6 +6,7 @@ import { Icon } from '../../../components/Icons';
 import { JournalTable } from '../../accounting/components/JournalTable';
 import { useAccounting } from '../../../context/AccountingContext';
 import { ContactStatementPaper } from './ContactStatementPaper';
+import { Tabs, TabsList, TabsTrigger } from '../../../components/primitives';
 
 interface ContactStatementProps {
   contact: Contact;
@@ -82,8 +83,8 @@ export const ContactStatement: React.FC<ContactStatementProps> = ({ contact, tra
 
   const isPositiveBalanceBad = contact.type === 'SUPPLIER'; 
   const balanceColor = analytics.totalBalance > 0 
-    ? (isPositiveBalanceBad ? 'text-red-600' : 'text-green-600') 
-    : 'text-gray-600';
+    ? (isPositiveBalanceBad ? 'text-[var(--coral)]' : 'text-[var(--mint)]') 
+    : 'text-light-textSec dark:text-dark-textSec';
 
   const handlePrint = () => {
     window.print();
@@ -92,22 +93,22 @@ export const ContactStatement: React.FC<ContactStatementProps> = ({ contact, tra
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="bg-white dark:bg-gray-800 p-6 rounded-xl border border-light-border dark:border-gray-700 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center">
+      <div className="bg-light-card dark:bg-dark-card p-6 rounded-xl border border-light-border dark:border-dark-border shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center">
         <div className="flex items-center space-x-4">
-          <button onClick={onBack} className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg transition-colors">
+          <button onClick={onBack} className="p-2 hover:bg-light-bg dark:hover:bg-dark-bg rounded-lg transition-colors">
             <Icon name="arrowRight" className="w-5 h-5 transform rotate-180" />
           </button>
           <div>
             <div className="flex items-center space-x-2">
-              <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{contact.name}</h1>
+              <h1 className="text-2xl font-bold text-light-text dark:text-dark-text">{contact.name}</h1>
               <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide ${
-                contact.type === 'CUSTOMER' ? 'bg-blue-100 text-blue-700' : 
-                contact.type === 'SUPPLIER' ? 'bg-orange-100 text-orange-700' : 'bg-purple-100 text-purple-700'
+                contact.type === 'CUSTOMER' ? 'bg-[color:var(--iris)]/15 text-[var(--iris)]' : 
+                contact.type === 'SUPPLIER' ? 'bg-[color:var(--amber)]/15 text-[var(--amber)]' : 'bg-[color:var(--iris)]/15 text-[var(--iris)]'
               }`}>
                 {contact.type}
               </span>
             </div>
-            <div className="text-sm text-gray-500 dark:text-gray-400 mt-1 flex gap-4">
+            <div className="text-sm text-light-textSec dark:text-dark-textSec mt-1 flex gap-4">
               {contact.phone && <span>📞 {contact.phone}</span>}
               {contact.email && <span>✉️ {contact.email}</span>}
             </div>
@@ -115,7 +116,7 @@ export const ContactStatement: React.FC<ContactStatementProps> = ({ contact, tra
         </div>
         <button 
           onClick={() => setIsPrintPreview(true)}
-          className="flex items-center px-4 py-2 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 rounded-lg text-sm font-medium transition-colors text-gray-900 dark:text-gray-100"
+          className="flex items-center px-4 py-2 bg-light-bg dark:bg-dark-bg hover:bg-light-border dark:hover:bg-dark-border rounded-lg text-sm font-medium transition-colors text-light-text dark:text-dark-text"
         >
           <Icon name="document-text" className="w-4 h-4 mr-2" />
           {t('reports.print')} / Акт сверки
@@ -123,51 +124,43 @@ export const ContactStatement: React.FC<ContactStatementProps> = ({ contact, tra
       </div>
 
       {/* Tabs */}
-      <div className="flex space-x-2 border-b border-light-border dark:border-dark-border">
-        <button
-          onClick={() => setActiveTab('overview')}
-          className={`px-4 py-3 rounded-t-lg text-sm font-medium border-b-2 transition-colors ${
-            activeTab === 'overview' ? 'bg-blue-100 text-blue-700 border-b-2 border-blue-600' : 'text-gray-500 hover:text-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800'
-          }`}
-        >
-          Обзор и Аналитика
-        </button>
-        <button
-          onClick={() => setActiveTab('history')}
-          className={`px-4 py-3 rounded-t-lg text-sm font-medium border-b-2 transition-colors ${
-            activeTab === 'history' ? 'bg-blue-100 text-blue-700 border-b-2 border-blue-600' : 'text-gray-500 hover:text-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800'
-          }`}
-        >
-          История операций ({relatedTransactions.length})
-        </button>
-      </div>
+      <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as 'overview' | 'history')}>
+        <TabsList>
+          <TabsTrigger value="overview" isActive={activeTab === 'overview'}>
+            Обзор и Аналитика
+          </TabsTrigger>
+          <TabsTrigger value="history" isActive={activeTab === 'history'}>
+            История операций ({relatedTransactions.length})
+          </TabsTrigger>
+        </TabsList>
+      </Tabs>
 
       {/* Content */}
-      <div className="bg-white dark:bg-gray-800 rounded-xl border border-light-border dark:border-gray-700 shadow-sm min-h-[400px]">
+      <div className="bg-light-card dark:bg-dark-card rounded-xl border border-light-border dark:border-dark-border shadow-sm min-h-[400px]">
         {activeTab === 'overview' && (
           <div className="p-6 space-y-8">
             {/* KPI Cards */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="p-4 bg-gray-50 dark:bg-gray-700 rounded-xl border border-light-border dark:border-gray-600">
-                <div className="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase mb-1">
+              <div className="p-4 bg-light-bg dark:bg-dark-bg rounded-xl border border-light-border dark:border-dark-border">
+                <div className="text-xs font-bold text-light-textSec dark:text-dark-textSec uppercase mb-1">
                   {contact.type === 'SUPPLIER' ? 'Всего Закуплено' : 'Всего Продано'}
                 </div>
-                <div className="text-2xl font-bold text-gray-900 dark:text-gray-100">
+                <div className="text-2xl font-bold text-light-text dark:text-dark-text">
                   {formatCurrency(analytics.totalInvoiced)}
                 </div>
               </div>
               
-              <div className="p-4 bg-gray-50 dark:bg-gray-700 rounded-xl border border-light-border dark:border-gray-600">
-                <div className="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase mb-1">
+              <div className="p-4 bg-light-bg dark:bg-dark-bg rounded-xl border border-light-border dark:border-dark-border">
+                <div className="text-xs font-bold text-light-textSec dark:text-dark-textSec uppercase mb-1">
                   Всего Оплачено
                 </div>
-                <div className="text-2xl font-bold text-gray-900 dark:text-gray-100">
+                <div className="text-2xl font-bold text-light-text dark:text-dark-text">
                   {formatCurrency(analytics.totalInvoiced - analytics.totalBalance)}
                 </div>
               </div>
 
-              <div className={`p-4 rounded-xl border ${analytics.totalBalance > 0 ? 'bg-red-50 dark:bg-red-900/10 border-red-100 dark:border-red-800' : 'bg-green-50 dark:bg-green-900/10 border-green-100 dark:border-green-800'}`}>
-                <div className="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase mb-1">
+              <div className={`p-4 rounded-xl border ${analytics.totalBalance > 0 ? 'bg-[color:var(--coral)]/12 dark:bg-[color:var(--coral)]/10 border-[color:var(--coral)]/30 dark:border-[color:var(--coral)]/40' : 'bg-[color:var(--mint)]/12 dark:bg-[color:var(--mint)]/10 border-[color:var(--mint)]/30 dark:border-[color:var(--mint)]/40'}`}>
+                <div className="text-xs font-bold text-light-textSec dark:text-dark-textSec uppercase mb-1">
                   {contact.type === 'SUPPLIER' ? 'Наш Долг (Кредиторка)' : 'Долг Клиента (Дебиторка)'}
                 </div>
                 <div className={`text-2xl font-bold ${balanceColor}`}>
@@ -179,23 +172,23 @@ export const ContactStatement: React.FC<ContactStatementProps> = ({ contact, tra
             {/* Aging Analysis */}
             {analytics.totalBalance > 0 && (
               <div>
-                <h3 className="text-lg font-bold text-gray-900 dark:text-gray-100 mb-4">Анализ задолженности (Aging)</h3>
+                <h3 className="text-lg font-bold text-light-text dark:text-dark-text mb-4">Анализ задолженности (Aging)</h3>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                  <div className="bg-green-50 dark:bg-green-900/20 p-3 rounded-lg text-center">
-                    <div className="text-xs text-gray-500">Текущая (0-7 дн)</div>
-                    <div className="font-bold text-green-700 dark:text-green-400">{formatCurrency(analytics.aging.current)}</div>
+                  <div className="bg-[color:var(--mint)]/12 dark:bg-[color:var(--mint)]/20 p-3 rounded-lg text-center">
+                    <div className="text-xs text-light-textSec dark:text-dark-textSec">Текущая (0-7 дн)</div>
+                    <div className="font-bold text-[var(--mint)] dark:text-[var(--mint)]">{formatCurrency(analytics.aging.current)}</div>
                   </div>
-                  <div className="bg-yellow-50 dark:bg-yellow-900/20 p-3 rounded-lg text-center">
-                    <div className="text-xs text-gray-500">1-30 Дней</div>
-                    <div className="font-bold text-yellow-700 dark:text-yellow-400">{formatCurrency(analytics.aging.d30)}</div>
+                  <div className="bg-[color:var(--amber)]/12 dark:bg-[color:var(--amber)]/20 p-3 rounded-lg text-center">
+                    <div className="text-xs text-light-textSec dark:text-dark-textSec">1-30 Дней</div>
+                    <div className="font-bold text-[var(--amber)] dark:text-[var(--amber)]">{formatCurrency(analytics.aging.d30)}</div>
                   </div>
-                  <div className="bg-orange-50 dark:bg-orange-900/20 p-3 rounded-lg text-center">
-                    <div className="text-xs text-gray-500">31-60 Дней</div>
-                    <div className="font-bold text-orange-700 dark:text-orange-400">{formatCurrency(analytics.aging.d60)}</div>
+                  <div className="bg-[color:var(--amber)]/12 dark:bg-[color:var(--amber)]/20 p-3 rounded-lg text-center">
+                    <div className="text-xs text-light-textSec dark:text-dark-textSec">31-60 Дней</div>
+                    <div className="font-bold text-[var(--amber)] dark:text-[var(--amber)]">{formatCurrency(analytics.aging.d60)}</div>
                   </div>
-                  <div className="bg-red-50 dark:bg-red-900/20 p-3 rounded-lg text-center">
-                    <div className="text-xs text-gray-500">Просрочено 90+</div>
-                    <div className="font-bold text-red-700 dark:text-red-400">{formatCurrency(analytics.aging.d90plus)}</div>
+                  <div className="bg-[color:var(--coral)]/12 dark:bg-[color:var(--coral)]/20 p-3 rounded-lg text-center">
+                    <div className="text-xs text-light-textSec dark:text-dark-textSec">Просрочено 90+</div>
+                    <div className="font-bold text-[var(--coral)] dark:text-[var(--coral)]">{formatCurrency(analytics.aging.d90plus)}</div>
                   </div>
                 </div>
               </div>
@@ -213,20 +206,20 @@ export const ContactStatement: React.FC<ContactStatementProps> = ({ contact, tra
       {/* Print Preview Modal */}
       {isPrintPreview && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-          <div className="relative w-full max-w-4xl h-[90vh] bg-gray-100 dark:bg-gray-900 rounded-xl shadow-2xl flex flex-col overflow-hidden">
-            <div className="flex justify-between items-center p-4 bg-white dark:bg-gray-800 border-b border-light-border dark:border-gray-700">
-              <h3 className="font-bold text-lg text-gray-900 dark:text-gray-100">Просмотр: Акт сверки</h3>
+          <div className="relative w-full max-w-4xl h-[90vh] bg-light-bg dark:bg-dark-bg rounded-xl shadow-2xl flex flex-col overflow-hidden">
+            <div className="flex justify-between items-center p-4 bg-light-card dark:bg-dark-card border-b border-light-border dark:border-dark-border">
+              <h3 className="font-bold text-lg text-light-text dark:text-dark-text">Просмотр: Акт сверки</h3>
               <div className="flex gap-2">
-                <button onClick={handlePrint} className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center">
+                <button onClick={handlePrint} className="px-4 py-2 bg-primary text-white rounded-lg hover:bg-[color:var(--iris)]/85 flex items-center">
                   <Icon name="document-text" className="w-4 h-4 mr-2" />
                   Печать
                 </button>
-                <button onClick={() => setIsPrintPreview(false)} className="p-2 text-gray-500 hover:text-gray-700 dark:hover:text-gray-300">
+                <button onClick={() => setIsPrintPreview(false)} className="p-2 text-light-textSec dark:text-dark-textSec hover:text-light-text dark:hover:text-dark-text">
                   <Icon name="close" className="w-6 h-6" />
                 </button>
               </div>
             </div>
-            <div className="flex-1 overflow-auto p-8 flex justify-center bg-gray-500/10">
+            <div className="flex-1 overflow-auto p-8 flex justify-center bg-[color:rgba(148,163,184,0.12)] dark:bg-[color:rgba(15,23,42,0.4)]">
               <div className="shadow-lg">
                 <ContactStatementPaper 
                   contact={contact} 

@@ -22,70 +22,70 @@ export const PayslipPaper: React.FC<PayslipPaperProps> = ({ employee, transactio
   // or store breakdown in transaction metadata. Here we assume amount is NET.
 
   return (
-    <div className="bg-white text-black p-8 max-w-[210mm] mx-auto min-h-[148mm] relative text-sm border-b-2 border-dashed border-gray-300" id="payslip-print-area">
+    <div className="bg-white text-black p-8 max-w-[210mm] mx-auto min-h-[148mm] relative text-sm border-b-2 border-dashed border-black/20" id="payslip-print-area">
       <div className="flex justify-between items-start mb-6">
         <div>
           <h1 className="text-xl font-bold uppercase tracking-wider">{settings.companyName}</h1>
-          <p className="text-xs text-gray-500">{settings.taxId}</p>
+          <p className="text-xs text-black/60">{settings.taxId}</p>
         </div>
         <div className="text-right">
           <h2 className="font-bold text-lg">РАСЧЕТНЫЙ ЛИСТ / PAYSLIP</h2>
-          <p className="text-gray-500 text-xs">Date: {new Date(transaction.date).toLocaleDateString()}</p>
+          <p className="text-black/60 text-xs">Date: {new Date(transaction.date).toLocaleDateString()}</p>
         </div>
       </div>
 
-      <div className="mb-6 p-3 bg-gray-50 border rounded-lg flex justify-between">
+      <div className="mb-6 p-3 bg-black/[0.03] border border-black/20 rounded-lg flex justify-between">
         <div>
-          <div className="text-xs text-gray-500 uppercase font-bold">Сотрудник</div>
+          <div className="text-xs text-black/60 uppercase font-bold">Сотрудник</div>
           <div className="font-bold">{employee.firstName} {employee.lastName}</div>
           <div className="text-xs">{employee.position} | {employee.department}</div>
         </div>
         <div className="text-right">
-          <div className="text-xs text-gray-500 uppercase font-bold">Период</div>
+          <div className="text-xs text-black/60 uppercase font-bold">Период</div>
           <div>{new Date(transaction.date).toLocaleString('default', { month: 'long', year: 'numeric' })}</div>
         </div>
       </div>
 
       <table className="w-full mb-6 border-collapse">
         <thead>
-          <tr className="bg-gray-100 border-b border-gray-300">
+          <tr className="bg-black/[0.06] border-b border-black/20">
             <th className="py-2 px-2 text-left w-1/2">Начисления / Earnings</th>
             <th className="py-2 px-2 text-right">Сумма</th>
-            <th className="py-2 px-2 text-left w-1/3 border-l border-gray-300 pl-4">Удержания / Deductions</th>
+            <th className="py-2 px-2 text-left w-1/3 border-l border-black/20 pl-4">Удержания / Deductions</th>
             <th className="py-2 px-2 text-right">Сумма</th>
           </tr>
         </thead>
         <tbody>
           <tr>
-            <td className="py-2 px-2 border-b border-gray-200">Оклад (Gross Salary)</td>
-            <td className="py-2 px-2 text-right border-b border-gray-200">{formatCurrency(grossPay)}</td>
-            <td className="py-2 px-2 border-b border-gray-200 border-l border-gray-300 pl-4">Подоходный налог ({taxRate}%)</td>
-            <td className="py-2 px-2 text-right border-b border-gray-200 text-red-600">-{formatCurrency(tax)}</td>
+            <td className="py-2 px-2 border-b border-black/15">Оклад (Gross Salary)</td>
+            <td className="py-2 px-2 text-right border-b border-black/15">{formatCurrency(grossPay)}</td>
+            <td className="py-2 px-2 border-b border-black/15 border-l border-black/20 pl-4">Подоходный налог ({taxRate}%)</td>
+            <td className="py-2 px-2 text-right border-b border-black/15 text-[var(--coral)]">-{formatCurrency(tax)}</td>
           </tr>
           <tr>
-            <td className="py-2 px-2 border-b border-gray-200">Бонусы</td>
-            <td className="py-2 px-2 text-right border-b border-gray-200">{formatCurrency(0)}</td>
-            <td className="py-2 px-2 border-b border-gray-200 border-l border-gray-300 pl-4">Пенсионный фонд ({pensionRate}%)</td>
-            <td className="py-2 px-2 text-right border-b border-gray-200 text-red-600">-{formatCurrency(pension)}</td>
+            <td className="py-2 px-2 border-b border-black/15">Бонусы</td>
+            <td className="py-2 px-2 text-right border-b border-black/15">{formatCurrency(0)}</td>
+            <td className="py-2 px-2 border-b border-black/15 border-l border-black/20 pl-4">Пенсионный фонд ({pensionRate}%)</td>
+            <td className="py-2 px-2 text-right border-b border-black/15 text-[var(--coral)]">-{formatCurrency(pension)}</td>
           </tr>
           <tr>
             <td className="py-2 px-2 h-10"></td>
             <td className="py-2 px-2"></td>
-            <td className="py-2 px-2 border-l border-gray-300"></td>
+            <td className="py-2 px-2 border-l border-black/20"></td>
             <td className="py-2 px-2"></td>
           </tr>
         </tbody>
         <tfoot>
-          <tr className="bg-gray-100 font-bold border-t-2 border-gray-400">
+          <tr className="bg-black/[0.06] font-bold border-t-2 border-black/40">
             <td className="py-2 px-2">Всего начислено</td>
             <td className="py-2 px-2 text-right">{formatCurrency(grossPay)}</td>
-            <td className="py-2 px-2 border-l border-gray-300 pl-4">К ВЫДАЧЕ (NET PAY)</td>
+            <td className="py-2 px-2 border-l border-black/20 pl-4">К ВЫДАЧЕ (NET PAY)</td>
             <td className="py-2 px-2 text-right text-lg">{formatCurrency(transaction.amount)}</td>
           </tr>
         </tfoot>
       </table>
 
-      <div className="mt-8 text-xs text-center text-gray-400">
+      <div className="mt-8 text-xs text-center text-black/40">
         Generated by GAS System. Confidential.
       </div>
     </div>

@@ -105,7 +105,7 @@ export const microInteractions = {
 /**
  * Loading skeleton animation
  */
-export const skeletonAnimation = 'animate-pulse bg-gradient-to-r from-gray-200 via-gray-300 to-gray-200 dark:from-gray-700 dark:via-gray-600 dark:to-gray-700';
+export const skeletonAnimation = 'animate-pulse bg-gradient-to-r from-light-hover via-light-border to-light-hover dark:from-dark-hover dark:via-dark-border dark:to-dark-hover';
 
 /**
  * Success/Error state animations

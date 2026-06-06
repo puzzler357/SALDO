@@ -4,6 +4,8 @@ import { globalSearch, SearchResult, SearchResultType, getSearchHistory, saveSea
 import { useAccounting } from '../context/AccountingContext';
 import { useHotkeys } from '../hooks/useHotkeys';
 import { useNavigate } from 'react-router-dom';
+import { KbdHint } from './KbdHint';
+import { Input } from './Input';
 
 export const GlobalSearch: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -21,7 +23,7 @@ export const GlobalSearch: React.FC = () => {
   useHotkeys([
     {
       key: 'k',
-      ctrlKey: true,
+      systemKey: true,
       action: () => {
         setIsOpen(true);
         setShowHistory(true);
@@ -173,30 +175,27 @@ export const GlobalSearch: React.FC = () => {
 
   return (
     <div
-      className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[100] flex items-start justify-center p-4 pt-20"
+      className="fixed inset-0 z-[100] flex items-start justify-center bg-[rgba(11,11,15,0.52)] p-4 pt-20 backdrop-blur-md"
       onClick={() => setIsOpen(false)}
     >
       <div
-        className="bg-white dark:bg-gray-800 rounded-xl shadow-2xl max-w-3xl w-full max-h-[70vh] flex flex-col border border-gray-200 dark:border-gray-700"
+        className="flex max-h-[70vh] w-full max-w-3xl flex-col overflow-hidden rounded-[20px] border border-[var(--border-hair)] bg-[var(--bg-elev)] shadow-glass ring-1 ring-white/10 backdrop-blur-xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Search Input */}
-        <div className="p-4 border-b border-gray-200 dark:border-gray-700">
-          <div className="flex items-center gap-3">
-            <Icon name="search" className="w-5 h-5 text-gray-400" />
-            <input
-              ref={inputRef}
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={handleKeyDown}
-              placeholder="Search accounts, transactions, inventory, contacts..."
-              className="flex-1 bg-transparent border-none outline-none text-lg text-gray-900 dark:text-white placeholder-gray-400"
-            />
-            <kbd className="hidden sm:block px-2 py-1 text-xs font-mono bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400 rounded">
-              ESC
-            </kbd>
-          </div>
+        <div className="border-b border-[var(--border-hair)] p-4">
+          <Input
+            ref={inputRef}
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={handleKeyDown}
+            placeholder="Search accounts, transactions, inventory, contacts..."
+            variant="toolbar"
+            leadingIcon="search"
+            trailingContent={<KbdHint value="Esc" className="hidden sm:inline-flex bg-[var(--bg-surface)]" />}
+            inputClassName="text-lg"
+          />
 
           {/* Type Filters */}
           <div className="flex flex-wrap gap-2 mt-3">
@@ -204,10 +203,10 @@ export const GlobalSearch: React.FC = () => {
               <button
                 key={type}
                 onClick={() => toggleType(type)}
-                className={`px-3 py-1 text-xs font-medium rounded-full transition-colors ${
+                className={`rounded-pill px-3 py-1 text-xs font-medium transition-colors ${
                   selectedTypes.includes(type)
-                    ? 'bg-primary text-white'
-                    : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-600'
+                    ? 'bg-[var(--iris)] text-white'
+                    : 'bg-[var(--bg-sunken)] text-[var(--text-2)] hover:bg-[var(--iris-soft)] hover:text-[var(--text-1)]'
                 }`}
               >
                 {getTypeLabel(type)}
@@ -216,7 +215,7 @@ export const GlobalSearch: React.FC = () => {
             {selectedTypes.length > 0 && (
               <button
                 onClick={() => setSelectedTypes([])}
-                className="px-3 py-1 text-xs font-medium text-red-600 dark:text-red-400 hover:underline"
+                className="px-3 py-1 text-xs font-medium text-[var(--coral)] hover:underline"
               >
                 Clear filters
               </button>
@@ -229,12 +228,12 @@ export const GlobalSearch: React.FC = () => {
           {showHistory && history.length > 0 && (
             <div className="p-4">
               <div className="flex items-center justify-between mb-3">
-                <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300">
+                <h3 className="text-sm font-semibold text-[var(--text-1)]">
                   Recent Searches
                 </h3>
                 <button
                   onClick={() => clearSearchHistory()}
-                  className="text-xs text-gray-500 hover:text-red-600 dark:hover:text-red-400"
+                  className="text-xs text-[var(--text-2)] hover:text-[var(--coral)]"
                 >
                   Clear
                 </button>
@@ -244,12 +243,12 @@ export const GlobalSearch: React.FC = () => {
                   <button
                     key={index}
                     onClick={() => setQuery(item.query)}
-                    className="w-full px-3 py-2 text-left text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors flex items-center gap-2"
+                    className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm text-[var(--text-1)] transition-colors hover:bg-[var(--bg-sunken)]"
                   >
-                    <Icon name="clock" className="w-4 h-4 text-gray-400" />
+                    <Icon name="clock" className="w-4 h-4 text-[var(--text-3)]" />
                     <span className="flex-1">{item.query}</span>
                     {item.type && (
-                      <span className="text-xs text-gray-500">{getTypeLabel(item.type)}</span>
+                      <span className="text-xs text-[var(--text-3)]">{getTypeLabel(item.type)}</span>
                     )}
                   </button>
                 ))}
@@ -259,9 +258,9 @@ export const GlobalSearch: React.FC = () => {
 
           {!showHistory && results.length === 0 && query.trim().length > 0 && (
             <div className="p-12 text-center">
-              <Icon name="search" className="w-12 h-12 text-gray-300 dark:text-gray-600 mx-auto mb-4" />
-              <p className="text-gray-500 dark:text-gray-400">No results found</p>
-              <p className="text-sm text-gray-400 dark:text-gray-500 mt-1">
+              <Icon name="search" className="mx-auto mb-4 h-12 w-12 text-[var(--text-3)]" />
+              <p className="text-[var(--text-2)]">No results found</p>
+              <p className="mt-1 text-sm text-[var(--text-3)]">
                 Try different keywords or remove filters
               </p>
             </div>
@@ -273,40 +272,38 @@ export const GlobalSearch: React.FC = () => {
                 <button
                   key={result.id}
                   onClick={() => handleSelectResult(result)}
-                  className={`w-full px-4 py-3 text-left hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors flex items-start gap-3 ${
-                    index === selectedIndex ? 'bg-gray-50 dark:bg-gray-700/50' : ''
+                  className={`flex w-full items-start gap-3 px-4 py-3 text-left transition-colors ${
+                    index === selectedIndex ? 'bg-[var(--iris-soft)]' : 'hover:bg-[var(--bg-sunken)]'
                   }`}
                 >
-                  <div className="flex-shrink-0 w-10 h-10 bg-gray-100 dark:bg-gray-700 rounded-lg flex items-center justify-center">
-                    <Icon name={getTypeIcon(result.type)} className="w-5 h-5 text-primary" />
+                  <div className={`flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg ${index === selectedIndex ? 'bg-[var(--iris)] text-white shadow-sm' : 'bg-[var(--bg-sunken)] text-[var(--iris)]'}`}>
+                    <Icon name={getTypeIcon(result.type)} className="w-5 h-5" />
                   </div>
 
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-1">
-                      <h4 className="font-medium text-gray-900 dark:text-white truncate">
+                      <h4 className="truncate font-medium text-[var(--text-1)]">
                         {result.title}
                       </h4>
-                      <span className="flex-shrink-0 px-2 py-0.5 text-xs font-medium bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400 rounded">
+                      <span className="flex-shrink-0 rounded-pill bg-[var(--bg-sunken)] px-2 py-0.5 text-xs font-medium text-[var(--text-2)]">
                         {getTypeLabel(result.type)}
                       </span>
                     </div>
 
                     {result.subtitle && (
-                      <p className="text-sm text-gray-600 dark:text-gray-400 truncate">
+                      <p className="truncate text-sm text-[var(--text-2)]">
                         {result.subtitle}
                       </p>
                     )}
 
                     {result.description && (
-                      <p className="text-xs text-gray-500 dark:text-gray-500 mt-1 truncate">
+                      <p className="mt-1 truncate text-xs text-[var(--text-3)]">
                         {result.description}
                       </p>
                     )}
                   </div>
 
-                  {index === selectedIndex && (
-                    <Icon name="chevronRight" className="w-5 h-5 text-gray-400 flex-shrink-0" />
-                  )}
+                  <Icon name="chevronRight" className={`w-5 h-5 flex-shrink-0 ${index === selectedIndex ? 'text-[var(--iris)] opacity-70' : 'text-[var(--text-3)] opacity-0'}`} />
                 </button>
               ))}
             </div>
@@ -314,23 +311,19 @@ export const GlobalSearch: React.FC = () => {
         </div>
 
         {/* Footer */}
-        <div className="p-3 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50">
-          <div className="flex items-center justify-between text-xs text-gray-500 dark:text-gray-400">
+        <div className="border-t border-[var(--border-hair)] bg-[var(--bg-sunken)]/60 p-3">
+          <div className="flex items-center justify-between text-xs text-[var(--text-2)]">
             <div className="flex items-center gap-4">
               <div className="flex items-center gap-1">
-                <kbd className="px-1.5 py-0.5 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded">
-                  ↑↓
-                </kbd>
+                <KbdHint value="↑↓" className="bg-[var(--bg-surface)]" />
                 <span>Navigate</span>
               </div>
               <div className="flex items-center gap-1">
-                <kbd className="px-1.5 py-0.5 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded">
-                  ↵
-                </kbd>
+                <KbdHint value="↵" className="bg-[var(--bg-surface)]" />
                 <span>Select</span>
               </div>
             </div>
-            <div>
+            <div className="text-[var(--text-1)]">
               {results.length} result{results.length !== 1 ? 's' : ''}
             </div>
           </div>

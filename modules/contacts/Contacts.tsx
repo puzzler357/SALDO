@@ -3,10 +3,19 @@ import { useAccounting } from '../../context/AccountingContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { Contact } from '../../types';
 import { Icon } from '../../components/Icons';
-import { Modal } from '../../components/Modal';
+import { Sheet } from '../../components/Sheet';
 import { ContactForm } from './components/ContactForm';
 import { ContactStatement } from './components/ContactStatement';
 import { useNotification } from '../../context/NotificationContext';
+import { BulkSelectionToolbar } from '../../components/BulkSelectionToolbar';
+import { useSelectableIds } from '../../hooks/useSelectableIds';
+import { AppShell } from '../../components/layout/AppShell';
+import { EntityList } from '../../components/layout/EntityList';
+import { DetailCanvas } from '../../components/layout/DetailCanvas';
+import { InspectorPanel } from '../../components/layout/InspectorPanel';
+import { NavRail } from '../../components/layout/NavRail';
+import { HeaderRail } from '../../components/layout/HeaderRail';
+import { TasksDock } from '../../components/layout/TasksDock';
 
 export const Contacts: React.FC = () => {
   const { contacts, addContact, updateContact, deleteContact, transactions, invoices, bills } = useAccounting();
@@ -16,6 +25,14 @@ export const Contacts: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedContact, setSelectedContact] = useState<Contact | null>(null);
+  const {
+    selectedIds: selectedContactIds,
+    selectedCount,
+    clearSelection,
+    toggleSelection,
+    removeSelection,
+    isSelected,
+  } = useSelectableIds();
 
   const filteredContacts = useMemo(() => {
     return contacts.filter(c => 
@@ -34,93 +51,92 @@ export const Contacts: React.FC = () => {
     e.stopPropagation();
     if (confirm(t('common.delete_confirm'))) {
       deleteContact(id);
+      removeSelection(id);
       notify('Contact deleted', 'success');
     }
   };
 
-  if (selectedContact) {
-    return (
-      <div className="p-4 md:p-6">
-        <ContactStatement 
-          contact={selectedContact} 
-          transactions={transactions}
-          invoices={invoices}
-          bills={bills}
-          onBack={() => setSelectedContact(null)} 
-        />
-      </div>
-    );
-  }
+  const handleBulkDelete = () => {
+    if (selectedContactIds.length === 0) return;
+
+    if (!confirm(t('common.delete_confirm'))) return;
+
+    selectedContactIds.forEach((id) => deleteContact(id));
+    clearSelection();
+    notify('Contacts deleted', 'success');
+  };
 
   return (
-    <div className="p-4 md:p-6 space-y-6">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-light-text dark:text-dark-text">{t('contacts.title')}</h1>
-          <p className="text-light-textSec dark:text-dark-textSec text-sm">{t('contacts.subtitle')}</p>
-        </div>
-        <div className="flex gap-2">
-          <div className="relative">
-             <input
-                type="text"
-                placeholder={t('common.search')}
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-9 pr-4 py-2 bg-light-card dark:bg-dark-card border border-light-border dark:border-dark-border rounded-lg text-sm text-light-text dark:text-dark-text outline-none focus:ring-2 focus:ring-primary w-full sm:w-64"
-              />
-              <div className="absolute left-3 top-2.5 text-gray-400">
-                <Icon name="search" className="w-4 h-4" />
-              </div>
-          </div>
-          <button 
-            onClick={() => setIsModalOpen(true)}
-            className="flex items-center px-4 py-2 rounded-lg font-medium transition-colors shadow-sm text-white bg-primary-500 hover:bg-primary-600"
-          >
-            <Icon name="plus" className="w-5 h-5 mr-2" />
-            <span className="hidden sm:inline">{t('contacts.add')}</span>
-          </button>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {filteredContacts.map(contact => (
-          <div 
-            key={contact.id}
-            onClick={() => setSelectedContact(contact)}
-            className="bg-white dark:bg-gray-800 p-4 rounded-xl border border-light-border dark:border-gray-700 shadow-sm hover:shadow-md transition-shadow cursor-pointer group"
-          >
-            <div className="flex justify-between items-start mb-2">
-              <div className="font-bold text-lg text-gray-900 dark:text-gray-100 truncate pr-2">{contact.name}</div>
-              <span className={`px-2 py-0.5 rounded text-[10px] uppercase font-bold tracking-wide ${contact.type === 'CUSTOMER' ? 'bg-blue-100 text-blue-700' : contact.type === 'SUPPLIER' ? 'bg-orange-100 text-orange-700' : 'bg-purple-100 text-purple-700'}`}>
-                {contact.type}
-              </span>
-            </div>
-            
-            <div className="space-y-1 text-sm text-gray-500 dark:text-gray-400">
-              {contact.phone && <div className="flex items-center"><Icon name="people" className="w-4 h-4 mr-2 opacity-70" /> {contact.phone}</div>}
-              {contact.email && <div className="flex items-center"><span className="w-4 h-4 mr-2 flex items-center justify-center opacity-70">@</span> {contact.email}</div>}
-            </div>
-
-            <div className="mt-4 pt-3 border-t border-gray-200 dark:border-gray-700 flex justify-between items-center">
-              <span className="text-xs text-gray-400">{t('contacts.analytics_hint')}</span>
-              <button 
-                onClick={(e) => handleDelete(e, contact.id)}
-                className="p-1.5 text-gray-400 hover:text-red-500 rounded-md hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors opacity-0 group-hover:opacity-100"
+    <AppShell
+      navRail={<NavRail isOpen={true} setIsOpen={() => {}} currentPage="contacts" onNavigate={() => {}} onOpenHelp={() => {}} />}
+      headerRail={<HeaderRail currentPath="/contacts" onOpenNav={() => {}} onOpenCopilot={() => {}} isCopilotOpen={false} />}
+      tasksDock={<TasksDock />}
+    >
+      <div className="flex flex-1 min-h-0">
+        <EntityList
+          title={t('contacts.title')}
+          count={filteredContacts.length}
+          onCreate={() => setIsModalOpen(true)}
+          searchQuery={searchQuery}
+          onSearch={setSearchQuery}
+          filters={null}
+        >
+          {filteredContacts.length === 0 ? (
+            <div className="py-12 text-center text-[var(--text-2)]">{t('contacts.empty')}</div>
+          ) : (
+            filteredContacts.map(contact => (
+              <div 
+                key={contact.id}
+                onClick={() => setSelectedContact(contact)}
+                className="flex flex-col gap-2 p-4 border-b border-[var(--border-hair)] cursor-pointer group hover:bg-[var(--bg-sunken)]"
               >
-                <Icon name="trash" className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-        ))}
-        
-        {filteredContacts.length === 0 && (
-          <div className="col-span-full py-12 text-center text-gray-500">
-            {t('contacts.empty')}
-          </div>
-        )}
+                <div className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={isSelected(contact.id)}
+                    onChange={e => { e.stopPropagation(); toggleSelection(contact.id, e.target.checked); }}
+                    className="h-4 w-4 rounded border-[var(--border-hair)] text-[var(--iris)] focus:ring-[var(--iris)]"
+                  />
+                  <span className="font-bold text-[var(--text-1)]">{contact.name}</span>
+                  <span className={`px-2 py-0.5 rounded text-[10px] uppercase font-bold tracking-wide ${contact.type === 'CUSTOMER' ? 'bg-[color:var(--iris)]/15 text-[var(--iris)]' : contact.type === 'SUPPLIER' ? 'bg-[color:var(--amber)]/15 text-[var(--amber)]' : 'bg-[color:var(--iris)]/15 text-[var(--iris)]'}`}>
+                    {contact.type}
+                  </span>
+                </div>
+                <div className="flex gap-4 text-sm text-[var(--text-2)]">
+                  {contact.phone && <div className="flex items-center"><Icon name="people" className="w-4 h-4 mr-2 opacity-70" /> {contact.phone}</div>}
+                  {contact.email && <div className="flex items-center"><span className="w-4 h-4 mr-2 flex items-center justify-center opacity-70">@</span> {contact.email}</div>}
+                </div>
+                <div className="flex justify-between items-center mt-2">
+                  <span className="text-xs text-[var(--text-3)]">{t('contacts.analytics_hint')}</span>
+                  <button 
+                    onClick={e => handleDelete(e, contact.id)}
+                    className="p-1.5 text-[var(--text-2)] hover:text-[var(--coral)] rounded-md hover:bg-[color:var(--coral)]/12 transition-colors opacity-0 group-hover:opacity-100"
+                  >
+                    <Icon name="trash" className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            ))
+          )}
+        </EntityList>
+        <DetailCanvas>
+          {selectedContact ? (
+            <ContactStatement 
+              contact={selectedContact} 
+              transactions={transactions}
+              invoices={invoices}
+              bills={bills}
+              onBack={() => setSelectedContact(null)} 
+            />
+          ) : (
+            <div className="flex flex-col items-center justify-center h-full text-[var(--text-2)]">{t('contacts.select_contact')}</div>
+          )}
+        </DetailCanvas>
+        <InspectorPanel>
+          {/* Метаданные, вложения, история изменений, CoPilotCard — TODO */}
+        </InspectorPanel>
       </div>
-
-      <Modal
+      <Sheet
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         title={t('contacts.add')}
@@ -129,7 +145,7 @@ export const Contacts: React.FC = () => {
           onSave={handleSaveContact} 
           onCancel={() => setIsModalOpen(false)} 
         />
-      </Modal>
-    </div>
+      </Sheet>
+    </AppShell>
   );
 };

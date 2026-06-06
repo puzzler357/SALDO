@@ -31,15 +31,15 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ project, transacti
         <div className="flex items-center gap-4">
           <button 
             onClick={onBack}
-            className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg transition-colors"
+            className="p-2 hover:bg-light-hover dark:hover:bg-dark-hover rounded-lg transition-colors"
           >
-            <Icon name="arrowRight" className="w-5 h-5 transform rotate-180 text-gray-500" />
+            <Icon name="arrowRight" className="w-5 h-5 transform rotate-180 text-light-textSec dark:text-dark-textSec" />
           </button>
           <div>
             <div className="flex items-center gap-3">
               <h1 className="text-2xl font-bold text-light-text dark:text-dark-text">{project.name}</h1>
               <span className={`px-2 py-0.5 rounded text-xs font-bold ${
-                project.status === 'ACTIVE' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600'
+                project.status === 'ACTIVE' ? 'bg-[color:var(--mint)]/15 text-[var(--mint)]' : 'bg-light-hover dark:bg-dark-hover text-light-textSec dark:text-dark-textSec'
               }`}>
                 {t(`projects.status.${project.status.toLowerCase()}` as any)}
               </span>
@@ -52,7 +52,7 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ project, transacti
         <div className="flex gap-2">
           <button 
             onClick={() => onEdit(project)}
-            className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 rounded-lg transition-colors"
+            className="px-4 py-2 text-sm font-medium text-light-text dark:text-dark-text bg-light-hover dark:bg-dark-hover hover:bg-light-border dark:hover:bg-dark-border rounded-lg transition-colors"
           >
             {t('projects.edit')}
           </button>
@@ -64,7 +64,7 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ project, transacti
         <button
           onClick={() => setActiveTab('analysis')}
           className={`px-4 py-3 rounded-t-lg text-sm font-medium border-b-2 transition-colors ${
-            activeTab === 'analysis' ? 'bg-blue-100 text-blue-700 border-b-2 border-blue-600' : 'text-gray-500 hover:text-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800'
+            activeTab === 'analysis' ? 'bg-[color:var(--iris)]/15 text-[var(--iris)] border-b-2 border-[color:var(--iris)]' : 'text-light-textSec dark:text-dark-textSec hover:text-light-text dark:hover:text-dark-text hover:bg-light-hover dark:hover:bg-dark-hover'
           }`}
         >
           {t('projects.tab.analytics')}
@@ -72,7 +72,7 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({ project, transacti
         <button
           onClick={() => setActiveTab('journal')}
           className={`px-4 py-3 rounded-t-lg text-sm font-medium border-b-2 transition-colors ${
-            activeTab === 'journal' ? 'bg-blue-100 text-blue-700 border-b-2 border-blue-600' : 'text-gray-500 hover:text-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800'
+            activeTab === 'journal' ? 'bg-[color:var(--iris)]/15 text-[var(--iris)] border-b-2 border-[color:var(--iris)]' : 'text-light-textSec dark:text-dark-textSec hover:text-light-text dark:hover:text-dark-text hover:bg-light-hover dark:hover:bg-dark-hover'
           }`}
         >
           {t('projects.tab.journal')} ({projectTx.length})

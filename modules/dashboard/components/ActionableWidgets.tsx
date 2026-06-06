@@ -78,24 +78,24 @@ export const ActionableWidgets: React.FC<WidgetProps> = ({ invoices, inventory, 
     <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
       {/* Overdue Invoices */}
       {overdueInvoices.length > 0 && (
-        <div className="bg-red-50 dark:bg-red-900/10 border border-red-200 dark:border-red-800 rounded-xl p-5 shadow-sm">
+        <div className="bg-[color:var(--coral)]/12 dark:bg-[color:var(--coral)]/10 border border-[color:var(--coral)]/35 dark:border-[color:var(--coral)]/40 rounded-xl p-5 shadow-sm">
           <div className="flex justify-between items-center mb-4">
-            <h3 className="font-bold text-red-800 dark:text-red-300 flex items-center">
+            <h3 className="font-bold text-[var(--coral)] dark:text-[var(--coral)] flex items-center">
               <Icon name="clock" className="w-5 h-5 mr-2" />
               {t('dashboard.alerts.overdue')}
             </h3>
-            <button onClick={() => navigate('/invoices')} className="text-xs text-red-600 dark:text-red-400 hover:underline">
+            <button onClick={() => navigate('/invoices')} className="text-xs text-[var(--coral)] dark:text-[var(--coral)] hover:underline">
               {t('common.view')}
             </button>
           </div>
           <div className="space-y-3">
             {overdueInvoices.map(inv => (
-              <div key={inv.id} className="flex justify-between items-center text-sm bg-white dark:bg-gray-800 p-2 rounded border border-red-100 dark:border-red-900/30">
+              <div key={inv.id} className="flex justify-between items-center text-sm bg-light-card dark:bg-dark-card p-2 rounded border border-[color:var(--coral)]/25 dark:border-[color:var(--coral)]/30">
                 <div className="truncate pr-2">
-                  <div className="font-medium text-gray-800 dark:text-gray-200">{inv.customerName}</div>
-                  <div className="text-xs text-red-500">Due: {new Date(inv.dueDate).toLocaleDateString()}</div>
+                  <div className="font-medium text-light-text dark:text-dark-text">{inv.customerName}</div>
+                  <div className="text-xs text-[var(--coral)]">Due: {new Date(inv.dueDate).toLocaleDateString()}</div>
                 </div>
-                <div className="font-mono font-bold text-red-700 dark:text-red-400 whitespace-nowrap">
+                <div className="font-mono font-bold text-[var(--coral)] dark:text-[var(--coral)] whitespace-nowrap">
                   {formatCurrency(inv.total)}
                 </div>
               </div>
@@ -106,24 +106,24 @@ export const ActionableWidgets: React.FC<WidgetProps> = ({ invoices, inventory, 
 
       {/* Low Stock */}
       {lowStockItems.length > 0 && (
-        <div className="bg-yellow-50 dark:bg-yellow-900/10 border border-yellow-200 dark:border-yellow-800 rounded-xl p-5 shadow-sm">
+        <div className="bg-[color:var(--amber)]/12 dark:bg-[color:var(--amber)]/10 border border-[color:var(--amber)]/35 dark:border-[color:var(--amber)]/40 rounded-xl p-5 shadow-sm">
           <div className="flex justify-between items-center mb-4">
-            <h3 className="font-bold text-yellow-800 dark:text-yellow-300 flex items-center">
+            <h3 className="font-bold text-[var(--amber)] dark:text-[var(--amber)] flex items-center">
               <Icon name="cube" className="w-5 h-5 mr-2" />
               {t('dashboard.alerts.low_stock')}
             </h3>
-            <button onClick={() => navigate('/inventory')} className="text-xs text-yellow-600 dark:text-yellow-400 hover:underline">
+            <button onClick={() => navigate('/inventory')} className="text-xs text-[var(--amber)] dark:text-[var(--amber)] hover:underline">
               {t('common.view')}
             </button>
           </div>
           <div className="space-y-3">
             {lowStockItems.map(item => (
-              <div key={item.id} className="flex justify-between items-center text-sm bg-white dark:bg-gray-800 p-2 rounded border border-yellow-100 dark:border-yellow-900/30">
+              <div key={item.id} className="flex justify-between items-center text-sm bg-light-card dark:bg-dark-card p-2 rounded border border-[color:var(--amber)]/25 dark:border-[color:var(--amber)]/30">
                 <div className="truncate pr-2">
-                  <div className="font-medium text-gray-800 dark:text-gray-200">{item.name}</div>
-                  <div className="text-xs text-gray-500">{item.sku}</div>
+                  <div className="font-medium text-light-text dark:text-dark-text">{item.name}</div>
+                  <div className="text-xs text-light-textSec dark:text-dark-textSec">{item.sku}</div>
                 </div>
-                <div className="font-bold text-yellow-700 dark:text-yellow-400 whitespace-nowrap bg-yellow-100 dark:bg-yellow-900/50 px-2 py-0.5 rounded text-xs">
+                <div className="font-bold text-[var(--amber)] dark:text-[var(--amber)] whitespace-nowrap bg-[color:var(--amber)]/15 dark:bg-[color:var(--amber)]/25 px-2 py-0.5 rounded text-xs">
                   {item.quantity} {item.unit}
                 </div>
               </div>
@@ -134,30 +134,30 @@ export const ActionableWidgets: React.FC<WidgetProps> = ({ invoices, inventory, 
 
       {/* Budget Alerts */}
       {budgetAlerts.length > 0 && (
-        <div className="bg-orange-50 dark:bg-orange-900/10 border border-orange-200 dark:border-orange-800 rounded-xl p-5 shadow-sm">
+        <div className="bg-[color:var(--amber)]/12 dark:bg-[color:var(--amber)]/10 border border-[color:var(--amber)]/35 dark:border-[color:var(--amber)]/40 rounded-xl p-5 shadow-sm">
           <div className="flex justify-between items-center mb-4">
-            <h3 className="font-bold text-orange-800 dark:text-orange-300 flex items-center">
+            <h3 className="font-bold text-[var(--amber)] dark:text-[var(--amber)] flex items-center">
               <Icon name="target" className="w-5 h-5 mr-2" />
               {t('dashboard.alerts.budget')}
             </h3>
-            <button onClick={() => navigate('/planning')} className="text-xs text-orange-600 dark:text-orange-400 hover:underline">
+            <button onClick={() => navigate('/planning')} className="text-xs text-[var(--amber)] dark:text-[var(--amber)] hover:underline">
               {t('common.view')}
             </button>
           </div>
           <div className="space-y-3">
             {budgetAlerts.map((alert, idx) => (
-              <div key={idx} className="bg-white dark:bg-gray-800 p-2 rounded border border-orange-100 dark:border-orange-900/30">
+              <div key={idx} className="bg-light-card dark:bg-dark-card p-2 rounded border border-[color:var(--amber)]/25 dark:border-[color:var(--amber)]/30">
                 <div className="flex justify-between text-sm mb-1">
-                  <span className="font-medium text-gray-800 dark:text-gray-200">{alert.name}</span>
-                  <span className="text-orange-600 font-bold">{alert.percent.toFixed(0)}%</span>
+                  <span className="font-medium text-light-text dark:text-dark-text">{alert.name}</span>
+                  <span className="text-[var(--amber)] font-bold">{alert.percent.toFixed(0)}%</span>
                 </div>
-                <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-1.5">
+                <div className="w-full bg-light-hover dark:bg-dark-hover rounded-full h-1.5">
                   <div 
-                    className="h-1.5 rounded-full bg-red-500" 
+                    className="h-1.5 rounded-full bg-[color:var(--coral)]" 
                     style={{ width: `${Math.min(alert.percent, 100)}%` }} 
                   />
                 </div>
-                <div className="text-xs text-right text-gray-500 mt-1">
+                <div className="text-xs text-right text-light-textSec dark:text-dark-textSec mt-1">
                   Rem: {formatCurrency(alert.remaining)}
                 </div>
               </div>

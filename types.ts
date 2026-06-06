@@ -320,6 +320,8 @@ export interface Notification {
   message: string;
   type: NotificationType;
   duration?: number;
+  actionLabel?: string;
+  onAction?: () => void;
 }
 
 export type Dictionary = Record<string, string>;

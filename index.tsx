@@ -1,5 +1,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
+import './theme/fonts.css';
+import './index.css';
 import App from './App';
 import { AccountingProvider } from './context/AccountingContext';
 import { LanguageProvider } from './context/LanguageContext';

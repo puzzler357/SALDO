@@ -147,14 +147,14 @@ export const AIAssistant: React.FC = () => {
       <button
         onClick={() => setIsOpen(!isOpen)}
         className={`fixed bottom-20 right-4 p-4 rounded-full shadow-lg transition-transform hover:scale-110 z-50 ${
-          isOpen ? 'bg-red-500 rotate-45' : 'bg-gradient-to-r from-purple-600 to-indigo-600'
+          isOpen ? 'bg-[color:var(--coral)] rotate-45' : 'bg-gradient-to-r from-[color:var(--iris)] to-[color:var(--iris)]/80'
         } text-white`}
         title="AI Assistant"
       >
         {isOpen ? <Icon name="plus" className="w-6 h-6" /> : (
           <div className="relative">
              <Icon name="search" className="w-6 h-6" />
-             <span className="absolute -top-2 -right-2 w-3 h-3 bg-red-500 rounded-full animate-ping"></span>
+             <span className="absolute -top-2 -right-2 w-3 h-3 bg-[color:var(--coral)] rounded-full animate-ping"></span>
           </div>
         )}
       </button>
@@ -163,14 +163,14 @@ export const AIAssistant: React.FC = () => {
       {isOpen && (
         <div className="fixed bottom-36 right-4 w-full max-w-[350px] sm:w-96 h-[500px] bg-light-card dark:bg-dark-card rounded-2xl shadow-2xl border border-light-border dark:border-dark-border flex flex-col z-40 overflow-hidden animate-fade-in-up">
           {/* Header */}
-          <div className="bg-gradient-to-r from-purple-600 to-indigo-600 p-4 flex items-center justify-between">
+          <div className="bg-gradient-to-r from-[color:var(--iris)] to-[color:var(--iris)]/80 p-4 flex items-center justify-between">
             <div className="flex items-center space-x-2">
               <div className="w-8 h-8 bg-white/20 rounded-full flex items-center justify-center">
                 <Icon name="cube" className="w-5 h-5 text-white" />
               </div>
               <div>
                 <h3 className="text-white font-bold text-sm">Gemini FinOps (AI)</h3>
-                <p className="text-purple-200 text-xs">Virtual Accountant</p>
+                <p className="text-[color:rgba(225,230,255,0.85)] text-xs">Virtual Accountant</p>
               </div>
             </div>
             <button onClick={() => setMessages([])} className="text-white/70 hover:text-white text-xs">
@@ -179,7 +179,7 @@ export const AIAssistant: React.FC = () => {
           </div>
 
           {/* Messages */}
-          <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-gray-50 dark:bg-[#121212]">
+          <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-light-hover dark:bg-dark-hover">
             {messages.map((msg) => (
               <div
                 key={msg.id}
@@ -190,8 +190,8 @@ export const AIAssistant: React.FC = () => {
                     msg.role === 'user'
                       ? 'bg-primary text-white rounded-br-none'
                       : msg.isAction 
-                        ? 'bg-green-50 dark:bg-green-900/20 text-green-800 dark:text-green-300 border border-green-200 dark:border-green-800 rounded-bl-none'
-                        : 'bg-white dark:bg-[#1E1E1E] text-light-text dark:text-dark-text border border-light-border dark:border-dark-border rounded-bl-none'
+                        ? 'bg-[color:var(--mint)]/12 dark:bg-[color:var(--mint)]/20 text-[var(--mint)] dark:text-[var(--mint)] border border-[color:var(--mint)]/35 dark:border-[color:var(--mint)]/35 rounded-bl-none'
+                        : 'bg-white dark:bg-dark-card text-light-text dark:text-dark-text border border-light-border dark:border-dark-border rounded-bl-none'
                   }`}
                 >
                   {msg.text}
@@ -200,10 +200,10 @@ export const AIAssistant: React.FC = () => {
             ))}
             {isLoading && (
               <div className="flex justify-start">
-                <div className="bg-white dark:bg-[#1E1E1E] p-3 rounded-2xl rounded-bl-none border border-light-border dark:border-dark-border flex space-x-1">
-                  <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
-                  <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
-                  <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
+                <div className="bg-white dark:bg-dark-card p-3 rounded-2xl rounded-bl-none border border-light-border dark:border-dark-border flex space-x-1">
+                  <div className="w-2 h-2 bg-light-textSec dark:bg-dark-textSec rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
+                  <div className="w-2 h-2 bg-light-textSec dark:bg-dark-textSec rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
+                  <div className="w-2 h-2 bg-light-textSec dark:bg-dark-textSec rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
                 </div>
               </div>
             )}
@@ -212,7 +212,7 @@ export const AIAssistant: React.FC = () => {
 
           {/* Input */}
           <form onSubmit={handleSend} className="p-3 bg-light-card dark:bg-dark-card border-t border-light-border dark:border-dark-border">
-            <div className="flex items-center bg-gray-100 dark:bg-gray-800 rounded-full px-4 py-2 border border-transparent focus-within:border-primary transition-colors">
+            <div className="flex items-center bg-light-hover dark:bg-dark-hover rounded-full px-4 py-2 border border-transparent focus-within:border-primary transition-colors">
               <input
                 type="text"
                 value={input}
@@ -224,7 +224,7 @@ export const AIAssistant: React.FC = () => {
               <button
                 type="submit"
                 disabled={!input.trim() || isLoading}
-                className="ml-2 p-1.5 bg-primary text-white rounded-full disabled:opacity-50 disabled:cursor-not-allowed hover:bg-blue-600 transition-colors"
+                className="ml-2 p-1.5 bg-primary text-white rounded-full disabled:opacity-50 disabled:cursor-not-allowed hover:bg-[color:var(--iris)]/85 transition-colors"
               >
                 <Icon name="arrowRight" className="w-4 h-4" />
               </button>

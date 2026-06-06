@@ -3,21 +3,69 @@ import { Transaction } from '../../../types';
 import { formatCurrency } from '../../../utils/formatters';
 import { Icon } from '../../../components/Icons';
 import { useLanguage } from '../../../context/LanguageContext';
+import { BulkSelectionToolbar } from '../../../components/BulkSelectionToolbar';
+import { useSelectableIds } from '../../../hooks/useSelectableIds';
 
 interface JournalTableProps {
   transactions: Transaction[];
   onVoid: (id: string) => void;
+  onBulkVoid?: (ids: string[]) => void;
   onView?: (transaction: Transaction) => void;
 }
 
-export const JournalTable: React.FC<JournalTableProps> = ({ transactions, onVoid, onView }) => {
+export const JournalTable: React.FC<JournalTableProps> = ({ transactions, onVoid, onBulkVoid, onView }) => {
   const { t } = useLanguage();
+  const {
+    selectedIds: selectedTransactionIds,
+    selectedCount,
+    clearSelection,
+    selectAll,
+    toggleSelection,
+    isSelected,
+    areAllSelected,
+  } = useSelectableIds();
+
+  const selectableTransactions = transactions.filter(
+    (tx) => tx.status !== 'VOID' && tx.status !== 'VOIDED'
+  );
+
+  const handleBulkVoid = () => {
+    if (selectedTransactionIds.length === 0) return;
+
+    if (onBulkVoid) {
+      onBulkVoid(selectedTransactionIds);
+    } else {
+      selectedTransactionIds.forEach((id) => onVoid(id));
+    }
+
+    clearSelection();
+  };
 
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-left border-collapse">
+    <div className="space-y-3">
+      <BulkSelectionToolbar
+        selectedCount={selectedCount}
+        primaryActionLabel={t('common.void_selected')}
+        onPrimaryAction={handleBulkVoid}
+        secondaryActionLabel={t('common.clear')}
+        onSecondaryAction={clearSelection}
+        selectedLabel={t('common.selected')}
+        showInput={false}
+      />
+
+      <div className="overflow-x-auto">
+        <table className="w-full text-left border-collapse">
         <thead>
-          <tr className="border-b border-gray-300 dark:border-gray-600 text-gray-500 dark:text-gray-400 text-sm">
+          <tr className="border-b border-light-border dark:border-dark-border text-light-textSec dark:text-dark-textSec text-sm">
+            <th className="py-3 px-4 font-semibold w-10 text-center">
+              <input
+                type="checkbox"
+                checked={areAllSelected(selectableTransactions.map((tx) => tx.id))}
+                onChange={(event) => selectAll(selectableTransactions.map((tx) => tx.id), event.target.checked)}
+                className="h-4 w-4 rounded border-light-border text-[var(--iris)] focus:ring-[var(--iris)]"
+                aria-label={t('common.select_all')}
+              />
+            </th>
             <th className="py-3 px-4 font-semibold w-28">{t('common.date')}</th>
             <th className="py-3 px-4 font-semibold">{t('common.description')}</th>
             <th className="py-3 px-4 font-semibold">{t('accounting.form.debit')} / {t('accounting.form.credit')}</th>
@@ -35,22 +83,35 @@ export const JournalTable: React.FC<JournalTableProps> = ({ transactions, onVoid
             return (
               <tr 
                 key={tx.id} 
-                className={`border-b border-gray-300 dark:border-gray-600 last:border-0 transition-colors group cursor-pointer ${
-                  isVoided ? 'bg-gray-50 dark:bg-gray-900 opacity-60' : 'hover:bg-gray-50 dark:hover:bg-gray-800/50'
+                className={`border-b border-light-border dark:border-dark-border last:border-0 transition-colors group cursor-pointer ${
+                  isVoided ? 'bg-light-bg dark:bg-dark-bg opacity-60' : 'hover:bg-light-bg dark:hover:bg-dark-bg'
                 }`}
                 onClick={() => onView && onView(tx)}
               >
-                <td className="py-3 px-4 text-gray-900 dark:text-gray-100 text-sm whitespace-nowrap">
+                <td className="py-3 px-4 text-center" onClick={(event) => event.stopPropagation()}>
+                  {!isVoided && !isVoidEntry ? (
+                    <input
+                      type="checkbox"
+                      checked={isSelected(tx.id)}
+                      onChange={(event) => toggleSelection(tx.id, event.target.checked)}
+                      className="h-4 w-4 rounded border-light-border text-[var(--iris)] focus:ring-[var(--iris)]"
+                      aria-label={`Select transaction ${tx.reference || tx.id}`}
+                    />
+                  ) : (
+                    <span className="inline-block h-4 w-4" />
+                  )}
+                </td>
+                <td className="py-3 px-4 text-light-text dark:text-dark-text text-sm whitespace-nowrap">
                   {new Date(tx.date).toLocaleDateString()}
                 </td>
-                <td className="py-3 px-4 text-gray-900 dark:text-gray-100">
+                <td className="py-3 px-4 text-light-text dark:text-dark-text">
                   <div className={`font-medium ${isVoided ? 'line-through' : ''}`}>{tx.description}</div>
                   <div className="flex items-center gap-2">
                     {tx.reference && (
-                      <div className="text-xs text-gray-500 dark:text-gray-400">#{tx.reference}</div>
+                      <div className="text-xs text-light-textSec dark:text-dark-textSec">#{tx.reference}</div>
                     )}
                     {isForeign && (
-                      <span className="text-xs bg-yellow-100 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-400 px-1.5 rounded font-mono">
+                      <span className="text-xs bg-[color:var(--amber)]/15 dark:bg-[color:var(--amber)]/30 text-[var(--amber)] dark:text-[var(--amber)] px-1.5 rounded font-mono">
                         {formatCurrency(tx.amount / (tx.exchangeRate || 1), tx.currency)} @ {tx.exchangeRate}
                       </span>
                     )}
@@ -58,26 +119,26 @@ export const JournalTable: React.FC<JournalTableProps> = ({ transactions, onVoid
                 </td>
                 <td className="py-3 px-4">
                   <div className="flex items-center text-sm">
-                    <span className="font-mono text-gray-900 dark:text-gray-100 bg-gray-100 dark:bg-gray-700 px-1 rounded" title={t('accounting.debit')}>
+                    <span className="font-mono text-light-text dark:text-dark-text bg-light-bg dark:bg-dark-bg px-1 rounded" title={t('accounting.debit')}>
                       {tx.debitAccountName}
                     </span>
                     <Icon name="arrowRight" className="w-4 h-4 mx-2 text-light-textSec" />
-                    <span className="font-mono text-gray-900 dark:text-gray-100 bg-gray-100 dark:bg-gray-700 px-1 rounded" title={t('accounting.credit')}>
+                    <span className="font-mono text-light-text dark:text-dark-text bg-light-bg dark:bg-dark-bg px-1 rounded" title={t('accounting.credit')}>
                       {tx.creditAccountName}
                     </span>
                   </div>
                 </td>
-                <td className={`py-3 px-4 text-right font-bold ${isVoidEntry ? 'text-red-500' : 'text-gray-900 dark:text-gray-100'}`}>
+                <td className={`py-3 px-4 text-right font-bold ${isVoidEntry ? 'text-[var(--coral)]' : 'text-light-text dark:text-dark-text'}`}>
                   {formatCurrency(tx.amount)}
                 </td>
                 <td className="py-3 px-4 text-center">
                    {isVoided && (
-                     <span className="px-2 py-0.5 rounded text-xs font-bold bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300">
+                     <span className="px-2 py-0.5 rounded text-xs font-bold bg-[color:var(--coral)]/15 text-[var(--coral)] dark:bg-[color:var(--coral)]/40 dark:text-[var(--coral)]">
                        VOIDED
                      </span>
                    )}
                    {isVoidEntry && (
-                     <span className="px-2 py-0.5 rounded text-xs font-bold bg-gray-200 text-gray-800 dark:bg-gray-700 dark:text-gray-300">
+                     <span className="px-2 py-0.5 rounded text-xs font-bold bg-light-bg text-light-text dark:bg-dark-bg dark:text-dark-textSec">
                        REFUND
                      </span>
                    )}
@@ -86,7 +147,7 @@ export const JournalTable: React.FC<JournalTableProps> = ({ transactions, onVoid
                   <div className="flex justify-center items-center space-x-2" onClick={(e) => e.stopPropagation()}>
                     <button 
                       onClick={() => onView && onView(tx)}
-                      className="p-1.5 rounded-md text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-all"
+                      className="p-1.5 rounded-md text-[var(--iris)] hover:bg-[color:var(--iris)]/12 dark:hover:bg-[color:var(--iris)]/20 transition-all"
                       title={t('common.view')}
                     >
                       <Icon name="document-text" className="w-4 h-4" />
@@ -94,7 +155,7 @@ export const JournalTable: React.FC<JournalTableProps> = ({ transactions, onVoid
                     {!isVoided && !isVoidEntry && (
                       <button 
                         onClick={() => onVoid(tx.id)}
-                        className="p-1.5 rounded-md text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 opacity-0 group-hover:opacity-100 transition-all"
+                        className="p-1.5 rounded-md text-[var(--coral)] hover:bg-[color:var(--coral)]/12 dark:hover:bg-[color:var(--coral)]/20 opacity-0 group-hover:opacity-100 transition-all"
                         title={t('accounting.void')}
                       >
                         <Icon name="close" className="w-4 h-4" />
@@ -107,13 +168,14 @@ export const JournalTable: React.FC<JournalTableProps> = ({ transactions, onVoid
           })}
           {transactions.length === 0 && (
             <tr>
-              <td colSpan={6} className="py-8 text-center text-gray-500 dark:text-gray-400">
+              <td colSpan={7} className="py-8 text-center text-light-textSec dark:text-dark-textSec">
                 {t('journal.empty')}
               </td>
             </tr>
           )}
         </tbody>
-      </table>
+        </table>
+      </div>
     </div>
   );
 };

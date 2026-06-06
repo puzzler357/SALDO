@@ -76,9 +76,9 @@ export const ABCAnalysis: React.FC<ABCAnalysisProps> = ({ inventory, transaction
   return (
     <div className="space-y-8 animate-fade-in-up">
       {/* Описание методики */}
-      <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-xl border border-blue-100 dark:border-blue-800">
-        <h3 className="text-lg font-bold text-blue-800 dark:text-blue-300 mb-2">{t('reports.abc.title')}</h3>
-        <p className="text-sm text-blue-700 dark:text-blue-400">
+      <div className="bg-[color:var(--iris)]/12 dark:bg-[color:var(--iris)]/20 p-4 rounded-xl border border-[color:var(--iris)]/35 dark:border-[color:var(--iris)]/35">
+        <h3 className="text-lg font-bold text-[var(--iris)] dark:text-[var(--iris)] mb-2">{t('reports.abc.title')}</h3>
+        <p className="text-sm text-[var(--iris)] dark:text-[var(--iris)]">
           {t('reports.abc.method_desc')}
           <br/>
           <span className="font-bold">{t('reports.abc.cat_a')}</span>: ~80% / ~20%. {t('reports.abc.cat_a_desc').split('.').pop()}
@@ -91,59 +91,59 @@ export const ABCAnalysis: React.FC<ABCAnalysisProps> = ({ inventory, transaction
 
       {/* KPI Карточки */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="bg-white dark:bg-gray-800 p-6 rounded-xl border border-gray-300 dark:border-gray-600 shadow-sm border-l-4 border-l-green-500">
+        <div className="bg-light-card dark:bg-dark-card p-6 rounded-xl border border-light-border dark:border-dark-border shadow-sm border-l-4 border-l-[color:var(--mint)]">
           <div className="flex justify-between items-center">
-            <h4 className="text-lg font-bold text-gray-800 dark:text-white">{t('reports.abc.cat_a')}</h4>
-            <span className="bg-green-100 text-green-800 text-xs px-2 py-1 rounded-full font-bold">{t('reports.abc.badge_high')}</span>
+            <h4 className="text-lg font-bold text-light-text dark:text-dark-text">{t('reports.abc.cat_a')}</h4>
+            <span className="bg-[color:var(--mint)]/15 text-[var(--mint)] text-xs px-2 py-1 rounded-full font-bold">{t('reports.abc.badge_high')}</span>
           </div>
-          <div className="mt-4 text-3xl font-mono font-bold text-green-600 dark:text-green-400">
-            {stats.A.length} <span className="text-sm text-gray-500 font-sans">{t('reports.abc.items_count')}</span>
+          <div className="mt-4 text-3xl font-mono font-bold text-[var(--mint)] dark:text-[var(--mint)]">
+            {stats.A.length} <span className="text-sm text-light-textSec dark:text-dark-textSec font-sans">{t('reports.abc.items_count')}</span>
           </div>
-          <p className="text-xs text-gray-500 mt-2">
+          <p className="text-xs text-light-textSec dark:text-dark-textSec mt-2">
             {t('reports.abc.advice_a')}
           </p>
         </div>
 
-        <div className="bg-white dark:bg-gray-800 p-6 rounded-xl border border-gray-300 dark:border-gray-600 shadow-sm border-l-4 border-l-yellow-500">
+        <div className="bg-light-card dark:bg-dark-card p-6 rounded-xl border border-light-border dark:border-dark-border shadow-sm border-l-4 border-l-[color:var(--amber)]">
           <div className="flex justify-between items-center">
-            <h4 className="text-lg font-bold text-gray-800 dark:text-white">{t('reports.abc.cat_b')}</h4>
-            <span className="bg-yellow-100 text-yellow-800 text-xs px-2 py-1 rounded-full font-bold">{t('reports.abc.badge_med')}</span>
+            <h4 className="text-lg font-bold text-light-text dark:text-dark-text">{t('reports.abc.cat_b')}</h4>
+            <span className="bg-[color:var(--amber)]/15 text-[var(--amber)] text-xs px-2 py-1 rounded-full font-bold">{t('reports.abc.badge_med')}</span>
           </div>
-          <div className="mt-4 text-3xl font-mono font-bold text-yellow-600 dark:text-yellow-400">
-            {stats.B.length} <span className="text-sm text-gray-500 font-sans">{t('reports.abc.items_count')}</span>
+          <div className="mt-4 text-3xl font-mono font-bold text-[var(--amber)] dark:text-[var(--amber)]">
+            {stats.B.length} <span className="text-sm text-light-textSec dark:text-dark-textSec font-sans">{t('reports.abc.items_count')}</span>
           </div>
-          <p className="text-xs text-gray-500 mt-2">
+          <p className="text-xs text-light-textSec dark:text-dark-textSec mt-2">
             {t('reports.abc.advice_b')}
           </p>
         </div>
 
-        <div className="bg-white dark:bg-gray-800 p-6 rounded-xl border border-gray-300 dark:border-gray-600 shadow-sm border-l-4 border-l-red-500">
+        <div className="bg-light-card dark:bg-dark-card p-6 rounded-xl border border-light-border dark:border-dark-border shadow-sm border-l-4 border-l-[color:var(--coral)]">
           <div className="flex justify-between items-center">
-            <h4 className="text-lg font-bold text-gray-800 dark:text-white">{t('reports.abc.cat_c')}</h4>
-            <span className="bg-red-100 text-red-800 text-xs px-2 py-1 rounded-full font-bold">{t('reports.abc.badge_low')}</span>
+            <h4 className="text-lg font-bold text-light-text dark:text-dark-text">{t('reports.abc.cat_c')}</h4>
+            <span className="bg-[color:var(--coral)]/15 text-[var(--coral)] text-xs px-2 py-1 rounded-full font-bold">{t('reports.abc.badge_low')}</span>
           </div>
-          <div className="mt-4 text-3xl font-mono font-bold text-red-600 dark:text-red-400">
-            {stats.C.length} <span className="text-sm text-gray-500 font-sans">{t('reports.abc.items_count')}</span>
+          <div className="mt-4 text-3xl font-mono font-bold text-[var(--coral)] dark:text-[var(--coral)]">
+            {stats.C.length} <span className="text-sm text-light-textSec dark:text-dark-textSec font-sans">{t('reports.abc.items_count')}</span>
           </div>
-          <p className="text-xs text-gray-500 mt-2">
+          <p className="text-xs text-light-textSec dark:text-dark-textSec mt-2">
             {t('reports.abc.advice_c')}
           </p>
         </div>
       </div>
 
       {/* График Парето */}
-      <div className="bg-white dark:bg-gray-800 p-6 rounded-xl border border-gray-300 dark:border-gray-600 shadow-sm h-96">
-        <h4 className="text-lg font-bold text-gray-800 dark:text-white mb-6">{t('reports.abc.chart_top20')}</h4>
+      <div className="bg-light-card dark:bg-dark-card p-6 rounded-xl border border-light-border dark:border-dark-border shadow-sm h-96">
+        <h4 className="text-lg font-bold text-light-text dark:text-dark-text mb-6">{t('reports.abc.chart_top20')}</h4>
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart data={chartData} margin={{top: 0, right: 0, left: 20, bottom: 20}}>
             <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
-            <XAxis dataKey="name" fontSize={10} angle={-45} textAnchor="end" interval={0} stroke="#888" />
-            <YAxis yAxisId="left" stroke="#888" fontSize={12} tickFormatter={(val) => `${val/1000}k`} />
+            <XAxis dataKey="name" fontSize={10} angle={-45} textAnchor="end" interval={0} stroke="var(--text-secondary)" />
+            <YAxis yAxisId="left" stroke="var(--text-secondary)" fontSize={12} tickFormatter={(val) => `${val/1000}k`} />
             <YAxis yAxisId="right" orientation="right" stroke="#82ca9d" unit="%" domain={[0, 100]} fontSize={12} />
             <Tooltip 
-              contentStyle={{ backgroundColor: '#1E1E1E', border: 'none', borderRadius: '8px', color: '#fff' }}
+              contentStyle={{ backgroundColor: 'var(--surface)', border: 'none', borderRadius: '8px', color: 'var(--text-primary)' }}
               formatter={(val: number, name: string) => name === 'cumulativePercent' ? [`${val.toFixed(1)}%`, t('reports.abc.cum_percent')] : [formatCurrency(val), t('reports.abc.turnover_val')]}
-              labelStyle={{ color: '#ccc' }}
+              labelStyle={{ color: 'var(--text-secondary)' }}
             />
             <Legend />
             <Bar yAxisId="left" dataKey="consumptionValue" name={t('reports.abc.turnover_val')} fill="#4F46E5" radius={[4, 4, 0, 0]}>
@@ -157,13 +157,13 @@ export const ABCAnalysis: React.FC<ABCAnalysisProps> = ({ inventory, transaction
       </div>
 
       {/* Детальная таблица */}
-      <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-300 dark:border-gray-600 shadow-sm overflow-hidden">
-        <div className="p-4 border-b border-gray-300 dark:border-gray-600">
-          <h4 className="font-bold text-gray-800 dark:text-white">{t('reports.abc.table')}</h4>
+      <div className="bg-light-card dark:bg-dark-card rounded-xl border border-light-border dark:border-dark-border shadow-sm overflow-hidden">
+        <div className="p-4 border-b border-light-border dark:border-dark-border">
+          <h4 className="font-bold text-light-text dark:text-dark-text">{t('reports.abc.table')}</h4>
         </div>
         <div className="overflow-x-auto max-h-96">
           <table className="w-full text-left border-collapse text-sm">
-            <thead className="bg-gray-50 dark:bg-gray-800 text-xs uppercase text-gray-500 sticky top-0 z-10">
+            <thead className="bg-light-hover dark:bg-dark-hover text-xs uppercase text-light-textSec dark:text-dark-textSec sticky top-0 z-10">
               <tr>
                 <th className="py-3 px-4">{t('reports.abc.rank')}</th>
                 <th className="py-3 px-4">{t('inventory.form.category')}</th>
@@ -175,23 +175,23 @@ export const ABCAnalysis: React.FC<ABCAnalysisProps> = ({ inventory, transaction
             </thead>
             <tbody className="divide-y divide-light-border dark:divide-dark-border">
               {analysisData.map((item, idx) => (
-                <tr key={item.id} className="hover:bg-gray-50 dark:hover:bg-gray-800/30">
-                  <td className="py-2 px-4 text-gray-500 font-mono">{idx + 1}</td>
+                <tr key={item.id} className="hover:bg-light-hover dark:hover:bg-dark-hover">
+                  <td className="py-2 px-4 text-light-textSec dark:text-dark-textSec font-mono">{idx + 1}</td>
                   <td className="py-2 px-4">
                     <span className={`inline-block w-6 h-6 rounded text-center leading-6 font-bold text-xs ${
-                      item.category === 'A' ? 'bg-green-100 text-green-800' : 
-                      item.category === 'B' ? 'bg-yellow-100 text-yellow-800' : 'bg-red-100 text-red-800'
+                      item.category === 'A' ? 'bg-[color:var(--mint)]/15 text-[var(--mint)]' : 
+                      item.category === 'B' ? 'bg-[color:var(--amber)]/15 text-[var(--amber)]' : 'bg-[color:var(--coral)]/15 text-[var(--coral)]'
                     }`}>
                       {item.category}
                     </span>
                   </td>
-                  <td className="py-2 px-4 font-medium text-gray-800 dark:text-gray-200">
-                    {item.name} <span className="text-xs text-gray-500 font-normal">({item.sku})</span>
+                  <td className="py-2 px-4 font-medium text-light-text dark:text-dark-text">
+                    {item.name} <span className="text-xs text-light-textSec dark:text-dark-textSec font-normal">({item.sku})</span>
                   </td>
                   <td className="py-2 px-4 text-right font-mono">
                     {formatCurrency(item.consumptionValue)}
                   </td>
-                  <td className="py-2 px-4 text-right font-mono text-gray-500">
+                  <td className="py-2 px-4 text-right font-mono text-light-textSec dark:text-dark-textSec">
                     {item.cumulativePercent.toFixed(1)}%
                   </td>
                   <td className="py-2 px-4 text-right font-mono">

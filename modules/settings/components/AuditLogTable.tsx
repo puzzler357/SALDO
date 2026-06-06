@@ -11,13 +11,13 @@ export const AuditLogTable: React.FC<AuditLogTableProps> = ({ logs }) => {
   
   const getActionColor = (action: AuditAction) => {
     switch (action) {
-      case 'CREATE_TRANSACTION': return 'text-green-600 bg-green-100 dark:bg-green-900/30 dark:text-green-400';
-      case 'VOID_TRANSACTION': return 'text-red-600 bg-red-100 dark:bg-red-900/30 dark:text-red-400';
-      case 'RESET_DATA': return 'text-red-800 bg-red-200 dark:bg-red-800 dark:text-white font-bold';
-      case 'IMPORT_DATA': return 'text-blue-600 bg-blue-100 dark:bg-blue-900/30 dark:text-blue-400';
-      case 'UPDATE_SETTINGS': return 'text-orange-600 bg-orange-100 dark:bg-orange-900/30 dark:text-orange-400';
-      case 'BACKUP_RESTORE': return 'text-purple-600 bg-purple-100 dark:bg-purple-900/30 dark:text-purple-400';
-      default: return 'text-gray-600 bg-gray-100 dark:bg-gray-800 dark:text-gray-400';
+      case 'CREATE_TRANSACTION': return 'text-[var(--mint)] bg-[color:var(--mint)]/15 dark:bg-[color:var(--mint)]/30 dark:text-[var(--mint)]';
+      case 'VOID_TRANSACTION': return 'text-[var(--coral)] bg-[color:var(--coral)]/15 dark:bg-[color:var(--coral)]/30 dark:text-[var(--coral)]';
+      case 'RESET_DATA': return 'text-[var(--coral)] bg-[color:var(--coral)]/25 dark:bg-[color:var(--coral)]/45 dark:text-white font-bold';
+      case 'IMPORT_DATA': return 'text-[var(--iris)] bg-[color:var(--iris)]/15 dark:bg-[color:var(--iris)]/30 dark:text-[var(--iris)]';
+      case 'UPDATE_SETTINGS': return 'text-[var(--amber)] bg-[color:var(--amber)]/15 dark:bg-[color:var(--amber)]/30 dark:text-[var(--amber)]';
+      case 'BACKUP_RESTORE': return 'text-[var(--iris)] bg-[color:var(--iris)]/15 dark:bg-[color:var(--iris)]/25 dark:text-[var(--iris)]';
+      default: return 'text-light-textSec bg-light-bg dark:bg-dark-bg dark:text-dark-textSec';
     }
   };
 
@@ -30,7 +30,7 @@ export const AuditLogTable: React.FC<AuditLogTableProps> = ({ logs }) => {
     <div className="overflow-x-auto">
       <table className="w-full text-left border-collapse">
         <thead>
-          <tr className="bg-gray-50 dark:bg-gray-800/50 text-xs uppercase text-light-textSec dark:text-dark-textSec border-b border-light-border dark:border-dark-border">
+          <tr className="bg-light-bg dark:bg-dark-bg/50 text-xs uppercase text-light-textSec dark:text-dark-textSec border-b border-light-border dark:border-dark-border">
             <th className="py-3 px-4 w-40">{t('audit.time')}</th>
             <th className="py-3 px-4 w-32">{t('audit.user')}</th>
             <th className="py-3 px-4 w-48">{t('audit.action')}</th>
@@ -40,11 +40,11 @@ export const AuditLogTable: React.FC<AuditLogTableProps> = ({ logs }) => {
         <tbody className="divide-y divide-light-border dark:divide-dark-border text-sm">
           {logs.length === 0 ? (
             <tr>
-              <td colSpan={4} className="py-8 text-center text-gray-500">{t('audit.empty')}</td>
+              <td colSpan={4} className="py-8 text-center text-light-textSec dark:text-dark-textSec">{t('audit.empty')}</td>
             </tr>
           ) : (
             logs.map((entry) => (
-              <tr key={entry.id} className="hover:bg-gray-50 dark:hover:bg-gray-800/30">
+              <tr key={entry.id} className="hover:bg-light-bg dark:hover:bg-dark-bg/30 transition-colors">
                 <td className="py-2 px-4 text-light-textSec dark:text-dark-textSec whitespace-nowrap">
                   {new Date(entry.timestamp).toLocaleString()}
                 </td>

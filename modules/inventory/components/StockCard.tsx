@@ -3,6 +3,7 @@ import { InventoryItem, Invoice, Bill, AuditLogEntry, Warehouse } from '../../..
 import { formatCurrency } from '../../../utils/formatters';
 import { Icon } from '../../../components/Icons';
 import { useLanguage } from '../../../context/LanguageContext';
+import { Button, IconButton } from '../../../components/Button';
 import { 
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, 
   ReferenceLine, ComposedChart, Line 
@@ -216,52 +217,49 @@ export const StockCard: React.FC<StockCardProps> = ({ item, invoices, bills, aud
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="bg-white dark:bg-dark-card p-6 rounded-xl border border-light-border dark:border-dark-border shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center no-print">
+      <div className="no-print flex flex-col items-start justify-between gap-4 rounded-xl border border-[var(--border-hair)] bg-[var(--bg-surface)] p-6 shadow-sm md:flex-row md:items-center">
         <div className="flex items-center space-x-4">
-          <button onClick={onBack} className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg transition-colors">
-            <Icon name="arrowRight" className="w-5 h-5 transform rotate-180" />
-          </button>
+          <IconButton onClick={onBack} icon="arrowRight" variant="ghost" className="rotate-180" />
           <div>
             <div className="flex items-center space-x-2">
-              <h1 className="text-2xl font-bold text-light-text dark:text-dark-text">{item.name}</h1>
-              <span className="px-2 py-0.5 bg-gray-100 dark:bg-gray-800 rounded text-xs font-mono text-gray-600 dark:text-gray-400">{item.sku}</span>
+              <h1 className="text-2xl font-semibold text-[var(--text-1)]">{item.name}</h1>
+              <span className="rounded-md border border-[var(--border-hair)] bg-[var(--bg-sunken)] px-2 py-0.5 text-xs font-mono text-[var(--text-3)]">{item.sku}</span>
             </div>
-            <div className="text-sm text-light-textSec dark:text-dark-textSec mt-1">
+            <div className="mt-1 text-sm text-[var(--text-2)]">
               {item.category} • {item.unit}
             </div>
           </div>
         </div>
         
         <div className="flex gap-2 mt-4 md:mt-0">
-           <button onClick={handlePrint} className="flex items-center px-4 py-2 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 rounded-lg text-sm font-medium transition-colors">
-             <Icon name="document-text" className="w-4 h-4 mr-2" />
-             {t('stock.print')}
-           </button>
+          <Button onClick={handlePrint} variant="ghost" icon="document-text">
+            {t('stock.print')}
+          </Button>
         </div>
       </div>
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 no-print">
-        <div className="bg-light-card dark:bg-dark-card p-4 rounded-xl border border-light-border dark:border-dark-border shadow-sm">
-          <div className="text-xs text-light-textSec dark:text-dark-textSec uppercase font-bold mb-1">{t('stock.total_qty')}</div>
-          <div className="text-2xl font-bold text-light-text dark:text-dark-text">{item.quantity} <span className="text-sm font-normal text-gray-500">{item.unit}</span></div>
+        <div className="rounded-xl border border-[var(--border-hair)] bg-[var(--bg-surface)] p-4 shadow-sm">
+          <div className="mb-1 text-xs font-bold uppercase text-[var(--text-3)]">{t('stock.total_qty')}</div>
+          <div className="text-2xl font-bold text-[var(--text-1)]">{item.quantity} <span className="text-sm font-normal text-[var(--text-3)]">{item.unit}</span></div>
         </div>
-        <div className="bg-light-card dark:bg-dark-card p-4 rounded-xl border border-light-border dark:border-dark-border shadow-sm">
-          <div className="text-xs text-light-textSec dark:text-dark-textSec uppercase font-bold mb-1">{t('stock.avg_cost')}</div>
-          <div className="text-2xl font-bold text-light-text dark:text-dark-text">{formatCurrency(item.averageCost)}</div>
+        <div className="rounded-xl border border-[var(--border-hair)] bg-[var(--bg-surface)] p-4 shadow-sm">
+          <div className="mb-1 text-xs font-bold uppercase text-[var(--text-3)]">{t('stock.avg_cost')}</div>
+          <div className="text-2xl font-bold text-[var(--text-1)]">{formatCurrency(item.averageCost)}</div>
         </div>
-        <div className="bg-light-card dark:bg-dark-card p-4 rounded-xl border border-light-border dark:border-dark-border shadow-sm">
-          <div className="text-xs text-light-textSec dark:text-dark-textSec uppercase font-bold mb-1">{t('stock.total_val')}</div>
-          <div className="text-2xl font-bold text-blue-600">{formatCurrency(item.quantity * item.averageCost)}</div>
+        <div className="rounded-xl border border-[var(--border-hair)] bg-[var(--bg-surface)] p-4 shadow-sm">
+          <div className="mb-1 text-xs font-bold uppercase text-[var(--text-3)]">{t('stock.total_val')}</div>
+          <div className="text-2xl font-bold text-[var(--iris)]">{formatCurrency(item.quantity * item.averageCost)}</div>
         </div>
       </div>
 
       {/* Tabs */}
-      <div className="flex space-x-2 border-b border-light-border dark:border-dark-border no-print">
+      <div className="no-print flex space-x-2 border-b border-[var(--border-hair)]">
         <button
           onClick={() => setActiveTab('history')}
-          className={`px-4 py-3 rounded-t-lg text-sm font-medium border-b-2 transition-colors flex items-center ${
-            activeTab === 'history' ? 'bg-blue-100 text-blue-700 border-b-2 border-blue-600' : 'text-gray-500 hover:text-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800'
+          className={`flex items-center rounded-t-lg border-b-2 px-4 py-3 text-sm font-medium transition-colors ${
+            activeTab === 'history' ? 'border-[var(--iris)] bg-[color:rgba(91,107,255,0.14)] text-[var(--iris)]' : 'border-transparent text-[var(--text-2)] hover:bg-[var(--bg-sunken)] hover:text-[var(--text-1)]'
           }`}
         >
           <Icon name="clipboard" className="w-4 h-4 mr-2" />
@@ -269,8 +267,8 @@ export const StockCard: React.FC<StockCardProps> = ({ item, invoices, bills, aud
         </button>
         <button
           onClick={() => setActiveTab('forecast')}
-          className={`px-4 py-3 rounded-t-lg text-sm font-medium border-b-2 transition-colors flex items-center ${
-            activeTab === 'forecast' ? 'bg-blue-100 text-blue-700 border-b-2 border-blue-600' : 'text-gray-500 hover:text-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800'
+          className={`flex items-center rounded-t-lg border-b-2 px-4 py-3 text-sm font-medium transition-colors ${
+            activeTab === 'forecast' ? 'border-[var(--mint)] bg-[color:rgba(50,178,130,0.14)] text-[var(--mint)]' : 'border-transparent text-[var(--text-2)] hover:bg-[var(--bg-sunken)] hover:text-[var(--text-1)]'
           }`}
         >
           <Icon name="target" className="w-4 h-4 mr-2" />
@@ -282,12 +280,12 @@ export const StockCard: React.FC<StockCardProps> = ({ item, invoices, bills, aud
       {activeTab === 'history' && (
         <div className="space-y-6 animate-fade-in-up">
           {/* Warehouse Filter */}
-          <div className="bg-light-card dark:bg-dark-card rounded-xl border border-light-border dark:border-dark-border shadow-sm p-4 no-print">
-            <h3 className="text-sm font-bold text-light-text dark:text-dark-text mb-3">{t('stock.filter')}</h3>
+          <div className="no-print rounded-xl border border-[var(--border-hair)] bg-[var(--bg-surface)] p-4 shadow-sm">
+            <h3 className="mb-3 text-sm font-bold text-[var(--text-1)]">{t('stock.filter')}</h3>
             <div className="flex flex-wrap gap-2">
               <button 
                 onClick={() => setFilterWh('ALL')}
-                className={`px-3 py-1.5 rounded-lg border text-sm transition-all ${filterWh === 'ALL' ? 'bg-primary-500 text-white border-primary' : 'bg-gray-100 dark:bg-gray-800 border-transparent hover:bg-gray-200'}`}
+                className={`rounded-lg border px-3 py-1.5 text-sm transition-all ${filterWh === 'ALL' ? 'border-[var(--iris)] bg-[var(--iris)] text-white' : 'border-[var(--border-hair)] bg-[var(--bg-surface)] text-[var(--text-2)] hover:bg-[var(--bg-sunken)]'}`}
               >
                 {t('common.all')}
               </button>
@@ -297,8 +295,8 @@ export const StockCard: React.FC<StockCardProps> = ({ item, invoices, bills, aud
                   onClick={() => setFilterWh(w.name)}
                   className={`px-3 py-1.5 rounded-lg border text-sm transition-all ${
                     filterWh === w.name 
-                      ? 'bg-primary-500 text-white border-primary' 
-                      : 'bg-gray-100 dark:bg-gray-800 border-transparent hover:bg-gray-200'
+                      ? 'border-[var(--iris)] bg-[var(--iris)] text-white'
+                      : 'border-[var(--border-hair)] bg-[var(--bg-surface)] text-[var(--text-2)] hover:bg-[var(--bg-sunken)]'
                   }`}
                 >
                   {w.name} ({item.stockByLocation?.[w.id] || 0})
@@ -308,14 +306,14 @@ export const StockCard: React.FC<StockCardProps> = ({ item, invoices, bills, aud
           </div>
 
           {/* Table */}
-          <div className="bg-light-card dark:bg-dark-card rounded-xl border border-light-border dark:border-dark-border shadow-sm min-h-[400px] overflow-hidden" id="stock-card-print">
-            <div className="hidden print:block p-4 border-b border-gray-300">
+          <div className="min-h-[400px] overflow-hidden rounded-xl border border-[var(--border-hair)] bg-[var(--bg-surface)] shadow-sm" id="stock-card-print">
+            <div className="hidden print:block p-4 border-b border-[var(--border-hair)]">
               <h1 className="text-xl font-bold">{t('stock.card_title')}: {item.name}</h1>
               <p className="text-sm">SKU: {item.sku} | {t('common.unit')}: {item.unit} | {t('stock.printed')}: {new Date().toLocaleDateString()}</p>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-sm">
-                <thead className="bg-gray-50 dark:bg-gray-800/50 border-b border-light-border dark:border-dark-border text-light-textSec dark:text-dark-textSec font-medium">
+                <thead className="border-b border-[var(--border-hair)] bg-[var(--bg-sunken)] font-medium text-[var(--text-3)]">
                   <tr>
                     <th className="py-3 px-4 w-32">{t('stock.table.date')}</th>
                     <th className="py-3 px-4 w-24">{t('stock.table.type')}</th>
@@ -326,31 +324,31 @@ export const StockCard: React.FC<StockCardProps> = ({ item, invoices, bills, aud
                     <th className="py-3 px-4 text-right font-bold">{t('stock.table.balance')}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-light-border dark:divide-dark-border">
+                <tbody className="divide-y divide-[var(--border-hair)]">
                   {filteredMoves.map((move, idx) => (
-                    <tr key={move.id + idx} className="hover:bg-gray-50 dark:hover:bg-gray-800/30 transition-colors">
+                    <tr key={move.id + idx} className="transition-colors hover:bg-[var(--bg-sunken)]">
                       <td className="py-2 px-4 whitespace-nowrap">{new Date(move.date).toLocaleDateString()}</td>
                       <td className="py-2 px-4">
                         <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${
-                          move.type === 'IN' ? 'bg-green-100 text-green-700' : 
-                          move.type === 'OUT' ? 'bg-red-100 text-red-700' : 'bg-blue-100 text-blue-700'
+                          move.type === 'IN' ? 'bg-[color:rgba(50,178,130,0.16)] text-[var(--mint)]' : 
+                          move.type === 'OUT' ? 'bg-[color:rgba(255,111,97,0.16)] text-[var(--coral)]' : 'bg-[color:rgba(91,107,255,0.16)] text-[var(--iris)]'
                         }`}>
                           {move.type}
                         </span>
                       </td>
-                      <td className="py-2 px-4 font-mono text-xs text-light-textSec dark:text-dark-textSec">{move.docNumber}</td>
-                      <td className="py-2 px-4 max-w-xs truncate text-light-text dark:text-dark-text">{move.description}</td>
-                      <td className="py-2 px-4 text-xs text-gray-500">{move.warehouseName}</td>
-                      <td className={`py-2 px-4 text-right font-bold ${move.quantity > 0 ? 'text-green-600' : 'text-red-600'}`}>
+                      <td className="py-2 px-4 font-mono text-xs text-[var(--text-3)]">{move.docNumber}</td>
+                      <td className="max-w-xs truncate py-2 px-4 text-[var(--text-1)]">{move.description}</td>
+                      <td className="py-2 px-4 text-xs text-[var(--text-3)]">{move.warehouseName}</td>
+                      <td className={`py-2 px-4 text-right font-bold ${move.quantity > 0 ? 'text-[var(--mint)]' : 'text-[var(--coral)]'}`}>
                         {move.quantity > 0 ? `+${move.quantity}` : move.quantity}
                       </td>
-                      <td className="py-2 px-4 text-right font-mono font-bold text-light-text dark:text-dark-text">
+                      <td className="py-2 px-4 text-right font-mono font-bold text-[var(--text-1)]">
                         {move.runningBalance}
                       </td>
                     </tr>
                   ))}
                   {filteredMoves.length === 0 && (
-                    <tr><td colSpan={7} className="py-8 text-center text-gray-500">{t('stock.no_movements')}</td></tr>
+                    <tr><td colSpan={7} className="py-8 text-center text-[var(--text-3)]">{t('stock.no_movements')}</td></tr>
                   )}
                 </tbody>
               </table>
@@ -364,36 +362,36 @@ export const StockCard: React.FC<StockCardProps> = ({ item, invoices, bills, aud
         <div className="space-y-6 animate-fade-in-up">
           {/* Prediction Stats */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="bg-light-card dark:bg-dark-card p-5 rounded-xl border border-light-border dark:border-dark-border shadow-sm">
-              <div className="text-xs text-light-textSec dark:text-dark-textSec uppercase font-bold mb-1">{t('stock.burn_rate')} (30d)</div>
-              <div className="text-2xl font-bold text-light-text dark:text-dark-text">
-                {predictionData.burnRate.toFixed(2)} <span className="text-sm font-normal text-gray-500">/ day</span>
+            <div className="rounded-xl border border-[var(--border-hair)] bg-[var(--bg-surface)] p-5 shadow-sm">
+              <div className="mb-1 text-xs font-bold uppercase text-[var(--text-3)]">{t('stock.burn_rate')} (30d)</div>
+              <div className="text-2xl font-bold text-[var(--text-1)]">
+                {predictionData.burnRate.toFixed(2)} <span className="text-sm font-normal text-[var(--text-3)]">{t('stock.per_day')}</span>
               </div>
-              <div className="text-xs text-gray-500 mt-2">Avg. Consumption</div>
+              <div className="mt-2 text-xs text-[var(--text-3)]">{t('stock.avg_consumption')}</div>
             </div>
             
-            <div className={`p-5 rounded-xl border shadow-sm ${predictionData.daysToZero < 7 ? 'bg-red-50 dark:bg-red-900/10 border-red-200 dark:border-red-800' : 'bg-green-50 dark:bg-green-900/10 border-green-200 dark:border-green-800'}`}>
-              <div className="text-xs uppercase font-bold mb-1 opacity-70">{t('stock.days_to_zero')}</div>
+            <div className={`rounded-xl border p-5 shadow-sm ${predictionData.daysToZero < 7 ? 'border-[color:rgba(255,111,97,0.35)] bg-[color:rgba(255,111,97,0.12)] text-[var(--coral)]' : 'border-[color:rgba(50,178,130,0.35)] bg-[color:rgba(50,178,130,0.12)] text-[var(--mint)]'}`}>
+              <div className="mb-1 text-xs font-bold uppercase opacity-80">{t('stock.days_to_zero')}</div>
               <div className="text-2xl font-bold">
-                {isFinite(predictionData.daysToZero) ? Math.floor(predictionData.daysToZero) : '∞'} <span className="text-sm font-normal">days</span>
+                {isFinite(predictionData.daysToZero) ? Math.floor(predictionData.daysToZero) : '∞'} <span className="text-sm font-normal">{t('stock.days_unit')}</span>
               </div>
-              <div className="text-xs mt-2 opacity-80">Until stockout</div>
+              <div className="text-xs mt-2 opacity-80">{t('stock.until_stockout')}</div>
             </div>
 
-            <div className="bg-blue-50 dark:bg-blue-900/10 p-5 rounded-xl border border-blue-200 dark:border-blue-800 shadow-sm">
-              <div className="text-xs uppercase font-bold mb-1 opacity-70 text-blue-800 dark:text-blue-300">{t('stock.recommend')}</div>
-              <div className="text-2xl font-bold text-blue-800 dark:text-blue-300">
+            <div className="rounded-xl border border-[color:rgba(91,107,255,0.35)] bg-[color:rgba(91,107,255,0.12)] p-5 shadow-sm text-[var(--iris)]">
+              <div className="mb-1 text-xs font-bold uppercase opacity-80">{t('stock.recommend')}</div>
+              <div className="text-2xl font-bold">
                 {Math.ceil(predictionData.burnRate * 30)} <span className="text-sm font-normal">{item.unit}</span>
               </div>
-              <div className="text-xs mt-2 opacity-80 text-blue-700 dark:text-blue-400">To cover 30 days</div>
+              <div className="mt-2 text-xs opacity-80">{t('stock.cover_30_days')}</div>
             </div>
           </div>
 
           {/* Chart */}
-          <div className="bg-light-card dark:bg-dark-card p-6 rounded-xl border border-light-border dark:border-dark-border shadow-sm h-96">
-            <h3 className="font-bold text-lg mb-6 text-light-text dark:text-dark-text flex items-center">
-              <Icon name="target" className="w-5 h-5 mr-2 text-primary" />
-              Inventory Depletion Forecast
+          <div className="h-96 rounded-xl border border-[var(--border-hair)] bg-[var(--bg-surface)] p-6 shadow-sm">
+            <h3 className="mb-6 flex items-center text-lg font-bold text-[var(--text-1)]">
+              <Icon name="target" className="mr-2 h-5 w-5 text-[var(--iris)]" />
+              {t('stock.depletion_forecast')}
             </h3>
             <ResponsiveContainer width="100%" height="100%">
               <ComposedChart>
@@ -408,13 +406,13 @@ export const StockCard: React.FC<StockCardProps> = ({ item, invoices, bills, aud
                   dataKey="date" 
                   type="category" 
                   allowDuplicatedCategory={false}
-                  stroke="#888" 
+                  stroke="var(--text-secondary)" 
                   fontSize={12}
                 />
-                <YAxis stroke="#888" fontSize={12} />
+                <YAxis stroke="var(--text-secondary)" fontSize={12} />
                 <Tooltip 
-                  contentStyle={{ backgroundColor: '#1E1E1E', border: 'none', borderRadius: '8px', color: '#fff' }}
-                  labelStyle={{ color: '#aaa' }}
+                  contentStyle={{ backgroundColor: 'var(--surface)', border: 'none', borderRadius: '8px', color: 'var(--text-primary)' }}
+                  labelStyle={{ color: 'var(--text-secondary)' }}
                 />
                 <Area 
                   data={predictionData.historyData} 
@@ -422,7 +420,7 @@ export const StockCard: React.FC<StockCardProps> = ({ item, invoices, bills, aud
                   dataKey="stock" 
                   stroke="#10B981" 
                   fill="url(#colorStock)" 
-                  name="History"
+                  name={t('stock.history')}
                   strokeWidth={2}
                 />
                 <Line 
@@ -431,7 +429,7 @@ export const StockCard: React.FC<StockCardProps> = ({ item, invoices, bills, aud
                   dataKey="stock" 
                   stroke="#F59E0B" 
                   strokeDasharray="5 5" 
-                  name="Forecast"
+                  name={t('stock.forecast')}
                   strokeWidth={2}
                   dot={{ r: 4 }}
                 />
@@ -443,10 +441,10 @@ export const StockCard: React.FC<StockCardProps> = ({ item, invoices, bills, aud
       )}
       
       {activeTab === 'forecast' && !predictionData && (
-        <div className="p-12 text-center text-gray-500 bg-light-card dark:bg-dark-card rounded-xl border border-light-border dark:border-dark-border">
+        <div className="rounded-xl border border-[var(--border-hair)] bg-[var(--bg-surface)] p-12 text-center text-[var(--text-3)]">
           <Icon name="clock" className="w-12 h-12 mx-auto mb-4 opacity-30" />
           <p>{t('stock.insufficient_data')}</p>
-          <p className="text-sm mt-2">Need at least 2 consumption events (Sales/Production) in the last 30 days.</p>
+          <p className="text-sm mt-2">{t('stock.need_events')}</p>
         </div>
       )}
 

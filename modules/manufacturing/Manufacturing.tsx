@@ -10,6 +10,8 @@ import { BillOfMaterials, InventoryItem, WorkOrder, WorkOrderStatus } from '../.
 import { useNotification } from '../../context/NotificationContext';
 import { InventoryDB } from '../../db/helpers';
 import { TableSkeleton } from '../../components/Skeletons';
+import { BulkSelectionToolbar } from '../../components/BulkSelectionToolbar';
+import { useSelectableIds } from '../../hooks/useSelectableIds';
 
 export const Manufacturing: React.FC = () => {
   const { boms, addBOM, deleteBOM, produceItem, accounts, workOrders, addWorkOrder, updateWorkOrder, deleteWorkOrder } = useAccounting();
@@ -24,6 +26,24 @@ export const Manufacturing: React.FC = () => {
   const [activeWO, setActiveWO] = useState<WorkOrder | null>(null);
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const {
+    selectedIds: selectedWorkOrderIds,
+    selectedCount: selectedWorkOrderCount,
+    clearSelection: clearWorkOrderSelection,
+    selectAll: selectAllWorkOrders,
+    toggleSelection: toggleWorkOrderSelection,
+    removeSelection: removeWorkOrderSelection,
+    isSelected: isWorkOrderSelected,
+    areAllSelected: areAllWorkOrdersSelected,
+  } = useSelectableIds();
+  const {
+    selectedIds: selectedBomIds,
+    selectedCount: selectedBomCount,
+    clearSelection: clearBomSelection,
+    toggleSelection: toggleBomSelection,
+    removeSelection: removeBomSelection,
+    isSelected: isBomSelected,
+  } = useSelectableIds();
 
   useEffect(() => {
     const loadInventory = async () => {
@@ -81,15 +101,33 @@ export const Manufacturing: React.FC = () => {
     }
   };
 
+  const handleBulkDeleteWorkOrders = () => {
+    if (selectedWorkOrderIds.length === 0) return;
+    if (!confirm(t('common.delete_confirm'))) return;
+
+    selectedWorkOrderIds.forEach((id) => deleteWorkOrder(id));
+    clearWorkOrderSelection();
+    notify(t('common.delete_success'), 'success');
+  };
+
+  const handleBulkDeleteBoms = () => {
+    if (selectedBomIds.length === 0) return;
+    if (!confirm(t('common.delete_confirm'))) return;
+
+    selectedBomIds.forEach((id) => deleteBOM(id));
+    clearBomSelection();
+    notify(t('common.delete_success'), 'success');
+  };
+
   const getProductName = (id: string) => inventory.find(i => i.id === id)?.name || 'Unknown Item';
 
   const getStatusColor = (status: WorkOrderStatus) => {
     switch (status) {
-      case 'PLANNED': return 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400';
-      case 'IN_PROGRESS': return 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300';
-      case 'COMPLETED': return 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300';
-      case 'CANCELLED': return 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300';
-      default: return 'bg-gray-100';
+      case 'PLANNED': return 'bg-light-bg text-light-textSec dark:bg-dark-bg dark:text-dark-textSec';
+      case 'IN_PROGRESS': return 'bg-[color:var(--iris)]/15 text-[var(--iris)] dark:bg-[color:var(--iris)]/30 dark:text-[var(--iris)]';
+      case 'COMPLETED': return 'bg-[color:var(--mint)]/15 text-[var(--mint)] dark:bg-[color:var(--mint)]/30 dark:text-[var(--mint)]';
+      case 'CANCELLED': return 'bg-[color:var(--coral)]/15 text-[var(--coral)] dark:bg-[color:var(--coral)]/30 dark:text-[var(--coral)]';
+      default: return 'bg-light-bg dark:bg-dark-bg';
     }
   };
 
@@ -98,8 +136,8 @@ export const Manufacturing: React.FC = () => {
       <div className="p-4 md:p-6 space-y-6">
         <div className="flex justify-between items-center">
           <div className="space-y-2">
-            <div className="h-8 w-48 bg-gray-200 dark:bg-gray-700 rounded animate-pulse" />
-            <div className="h-4 w-64 bg-gray-200 dark:bg-gray-700 rounded animate-pulse" />
+            <div className="h-8 w-48 bg-light-border dark:bg-dark-border rounded animate-pulse" />
+            <div className="h-4 w-64 bg-light-border dark:bg-dark-border rounded animate-pulse" />
           </div>
         </div>
         <TableSkeleton rows={8} columns={6} />
@@ -118,7 +156,7 @@ export const Manufacturing: React.FC = () => {
           {activeTab === 'bom' && (
             <button 
               onClick={() => setIsBOMModalOpen(true)}
-              className="flex items-center px-4 py-2 rounded-lg font-medium transition-colors shadow-sm text-white bg-primary-500 hover:bg-primary-600"
+              className="flex items-center px-4 py-2 rounded-lg font-medium transition-colors shadow-sm text-white bg-primary hover:bg-[color:var(--iris)]/85"
             >
               <Icon name="plus" className="w-5 h-5 mr-2" />
               <span className="hidden sm:inline">{t('mfg.new_bom')}</span>
@@ -127,7 +165,7 @@ export const Manufacturing: React.FC = () => {
           {activeTab === 'wo' && (
             <button 
               onClick={() => setIsWOModalOpen(true)}
-              className="flex items-center px-4 py-2 rounded-lg font-medium transition-colors shadow-sm text-white bg-primary-500 hover:bg-primary-600"
+              className="flex items-center px-4 py-2 rounded-lg font-medium transition-colors shadow-sm text-white bg-primary hover:bg-[color:var(--iris)]/85"
             >
               <Icon name="plus" className="w-5 h-5 mr-2" />
               <span className="hidden sm:inline">{t('mfg.new_wo')}</span>
@@ -140,7 +178,7 @@ export const Manufacturing: React.FC = () => {
         <button
           onClick={() => setActiveTab('wo')}
           className={`px-4 py-3 rounded-t-lg text-sm font-medium border-b-2 transition-colors ${
-            activeTab === 'wo' ? 'bg-blue-100 text-blue-700 border-b-2 border-blue-600' : 'text-gray-500 hover:text-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800'
+            activeTab === 'wo' ? 'bg-[color:var(--iris)]/15 text-[var(--iris)] border-b-2 border-[color:var(--iris)]' : 'text-light-textSec dark:text-dark-textSec hover:text-light-text dark:hover:text-dark-text hover:bg-light-bg dark:hover:bg-dark-bg'
           }`}
         >
           {t('mfg.tab.wo')}
@@ -148,7 +186,7 @@ export const Manufacturing: React.FC = () => {
         <button
           onClick={() => setActiveTab('run')}
           className={`px-4 py-3 rounded-t-lg text-sm font-medium border-b-2 transition-colors ${
-            activeTab === 'run' ? 'bg-blue-100 text-blue-700 border-b-2 border-blue-600' : 'text-gray-500 hover:text-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800'
+            activeTab === 'run' ? 'bg-[color:var(--iris)]/15 text-[var(--iris)] border-b-2 border-[color:var(--iris)]' : 'text-light-textSec dark:text-dark-textSec hover:text-light-text dark:hover:text-dark-text hover:bg-light-bg dark:hover:bg-dark-bg'
           }`}
         >
           {t('mfg.tab.run')}
@@ -156,7 +194,7 @@ export const Manufacturing: React.FC = () => {
         <button
           onClick={() => setActiveTab('bom')}
           className={`px-4 py-3 rounded-t-lg text-sm font-medium border-b-2 transition-colors ${
-            activeTab === 'bom' ? 'bg-blue-100 text-blue-700 border-b-2 border-blue-600' : 'text-gray-500 hover:text-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800'
+            activeTab === 'bom' ? 'bg-[color:var(--iris)]/15 text-[var(--iris)] border-b-2 border-[color:var(--iris)]' : 'text-light-textSec dark:text-dark-textSec hover:text-light-text dark:hover:text-dark-text hover:bg-light-bg dark:hover:bg-dark-bg'
           }`}
         >
           {t('mfg.tab.bom')}
@@ -164,10 +202,30 @@ export const Manufacturing: React.FC = () => {
       </div>
 
       {activeTab === 'wo' && (
-        <div className="bg-light-card dark:bg-dark-card rounded-xl border border-light-border dark:border-dark-border shadow-sm overflow-hidden">
+        <div className="space-y-3">
+          <BulkSelectionToolbar
+            selectedCount={selectedWorkOrderCount}
+            primaryActionLabel={t('common.delete_selected')}
+            onPrimaryAction={handleBulkDeleteWorkOrders}
+            secondaryActionLabel={t('common.clear')}
+            onSecondaryAction={clearWorkOrderSelection}
+            selectedLabel={t('common.selected')}
+            showInput={false}
+          />
+
+          <div className="bg-light-card dark:bg-dark-card rounded-xl border border-light-border dark:border-dark-border shadow-sm overflow-hidden">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-gray-50 dark:bg-gray-800/50 text-xs uppercase text-light-textSec dark:text-dark-textSec border-b border-light-border dark:border-dark-border">
+              <tr className="bg-light-bg dark:bg-dark-bg/50 text-xs uppercase text-light-textSec dark:text-dark-textSec border-b border-light-border dark:border-dark-border">
+                <th className="py-3 px-4 text-center w-10">
+                  <input
+                    type="checkbox"
+                    checked={areAllWorkOrdersSelected(workOrders.map((wo) => wo.id))}
+                    onChange={(event) => selectAllWorkOrders(workOrders.map((wo) => wo.id), event.target.checked)}
+                    className="h-4 w-4 rounded border-light-border text-[var(--iris)] focus:ring-[var(--iris)]"
+                    aria-label={t('common.select_all')}
+                  />
+                </th>
                 <th className="py-3 px-4">{t('invoices.table.number')}</th>
                 <th className="py-3 px-4">{t('mfg.table.product_recipe')}</th>
                 <th className="py-3 px-4 text-center">{t('common.quantity')}</th>
@@ -178,7 +236,16 @@ export const Manufacturing: React.FC = () => {
             </thead>
             <tbody className="divide-y divide-light-border dark:divide-dark-border text-sm">
               {workOrders.map(wo => (
-                <tr key={wo.id} className="hover:bg-gray-50 dark:hover:bg-gray-800/30">
+                <tr key={wo.id} className="hover:bg-light-bg dark:hover:bg-dark-bg/30 transition-colors">
+                  <td className="py-3 px-4 text-center align-top">
+                    <input
+                      type="checkbox"
+                      checked={isWorkOrderSelected(wo.id)}
+                      onChange={(event) => toggleWorkOrderSelection(wo.id, event.target.checked)}
+                      className="h-4 w-4 rounded border-light-border text-[var(--iris)] focus:ring-[var(--iris)]"
+                      aria-label={`Select work order ${wo.number}`}
+                    />
+                  </td>
                   <td className="py-3 px-4 font-mono text-light-text dark:text-dark-text font-bold">{wo.number}</td>
                   <td className="py-3 px-4 text-light-text dark:text-dark-text">{wo.bomName}</td>
                   <td className="py-3 px-4 text-center">{wo.quantity}</td>
@@ -191,33 +258,65 @@ export const Manufacturing: React.FC = () => {
                   <td className="py-3 px-4 text-center">
                     <div className="flex justify-center gap-2">
                       {wo.status === 'PLANNED' && (
-                        <button onClick={() => handleWorkOrderAction(wo)} className="text-blue-600 hover:underline">{t('mfg.wo.start')}</button>
+                        <button onClick={() => handleWorkOrderAction(wo)} className="text-[var(--iris)] hover:underline">{t('mfg.wo.start')}</button>
                       )}
                       {wo.status === 'IN_PROGRESS' && (
-                        <button onClick={() => handleWorkOrderAction(wo)} className="text-green-600 hover:underline font-bold">{t('mfg.produce')}</button>
+                        <button onClick={() => handleWorkOrderAction(wo)} className="text-[var(--mint)] hover:underline font-bold">{t('mfg.produce')}</button>
                       )}
                       {wo.status === 'COMPLETED' && (
-                        <span className="text-green-500 text-xs">Done {wo.producedDate}</span>
+                        <span className="text-[var(--mint)] text-xs">Done {wo.producedDate}</span>
                       )}
                       {(wo.status === 'PLANNED' || wo.status === 'IN_PROGRESS') && (
-                        <button onClick={() => deleteWorkOrder(wo.id)} className="text-red-500 hover:text-red-700 ml-2" title={t('common.delete')}><Icon name="trash" className="w-4 h-4" /></button>
+                        <button
+                          onClick={() => {
+                            deleteWorkOrder(wo.id);
+                            removeWorkOrderSelection(wo.id);
+                          }}
+                          className="text-[var(--coral)] hover:text-[color:var(--coral)]/80 ml-2"
+                          title={t('common.delete')}
+                        >
+                          <Icon name="trash" className="w-4 h-4" />
+                        </button>
                       )}
                     </div>
                   </td>
                 </tr>
               ))}
               {workOrders.length === 0 && (
-                <tr><td colSpan={6} className="py-8 text-center text-gray-500">{t('mfg.no_active_orders')}</td></tr>
+                <tr><td colSpan={7} className="py-8 text-center text-light-textSec dark:text-dark-textSec">{t('mfg.no_active_orders')}</td></tr>
               )}
             </tbody>
           </table>
+          </div>
         </div>
       )}
 
       {activeTab === 'bom' && (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="space-y-3">
+          <BulkSelectionToolbar
+            selectedCount={selectedBomCount}
+            primaryActionLabel={t('common.delete_selected')}
+            onPrimaryAction={handleBulkDeleteBoms}
+            secondaryActionLabel={t('common.clear')}
+            onSecondaryAction={clearBomSelection}
+            selectedLabel={t('common.selected')}
+            showInput={false}
+          />
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {boms.map(bom => (
             <div key={bom.id} className="bg-light-card dark:bg-dark-card p-6 rounded-xl border border-light-border dark:border-dark-border shadow-sm flex flex-col">
+              <label className="mb-3 inline-flex items-center gap-2 text-xs font-medium text-light-textSec dark:text-dark-textSec">
+                <input
+                  type="checkbox"
+                  checked={isBomSelected(bom.id)}
+                  onChange={(event) => toggleBomSelection(bom.id, event.target.checked)}
+                  className="h-4 w-4 rounded border-light-border text-[var(--iris)] focus:ring-[var(--iris)]"
+                  aria-label={`Select BOM ${bom.name}`}
+                />
+                <span>{t('common.select')}</span>
+              </label>
+
               <div className="flex justify-between items-start mb-4">
                 <div>
                   <h3 className="text-lg font-bold text-light-text dark:text-dark-text">{bom.name}</h3>
@@ -225,17 +324,17 @@ export const Manufacturing: React.FC = () => {
                     Product: {getProductName(bom.finishedGoodId)}
                   </div>
                 </div>
-                <div className="bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300 px-2 py-1 rounded text-xs font-bold">
+                <div className="bg-[color:var(--iris)]/12 dark:bg-[color:var(--iris)]/20 text-[var(--iris)] dark:text-[var(--iris)] px-2 py-1 rounded text-xs font-bold">
                   {bom.components.length} {t('mfg.bom.components').toLowerCase().slice(0, 4)}.
                 </div>
               </div>
 
               <div className="flex-1 space-y-2 mb-4">
-                <div className="text-xs font-bold uppercase text-gray-500">{t('mfg.bom.components')}:</div>
+                <div className="text-xs font-bold uppercase text-light-textSec dark:text-dark-textSec">{t('mfg.bom.components')}:</div>
                 {bom.components.map((c, i) => (
-                  <div key={i} className="flex justify-between text-sm border-b border-dashed border-gray-200 dark:border-gray-700 py-1 last:border-0">
+                  <div key={i} className="flex justify-between text-sm border-b border-dashed border-light-border dark:border-dark-border py-1 last:border-0">
                     <span className="text-light-text dark:text-dark-text">{getProductName(c.inventoryItemId)}</span>
-                    <span className="font-mono text-gray-600 dark:text-gray-400">{c.quantity}</span>
+                    <span className="font-mono text-light-textSec dark:text-dark-textSec">{c.quantity}</span>
                   </div>
                 ))}
               </div>
@@ -243,14 +342,19 @@ export const Manufacturing: React.FC = () => {
               <div className="flex justify-end gap-2 mt-auto pt-4 border-t border-light-border dark:border-dark-border">
                 <button
                   onClick={() => setProductionBOM(bom)}
-                  className="w-full py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg font-medium transition-colors flex items-center justify-center"
+                  className="w-full py-2 bg-[color:var(--mint)] hover:bg-[color:var(--mint)]/85 text-white rounded-lg font-medium transition-colors flex items-center justify-center"
                 >
                   <Icon name="hammer" className="w-4 h-4 mr-2" />
                   {t('mfg.produce')}
                 </button>
                 <button
-                  onClick={() => { if(confirm(t('common.delete_confirm'))) deleteBOM(bom.id); }}
-                  className="p-2 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors"
+                  onClick={() => {
+                    if (confirm(t('common.delete_confirm'))) {
+                      deleteBOM(bom.id);
+                      removeBomSelection(bom.id);
+                    }
+                  }}
+                  className="p-2 text-[var(--coral)] hover:bg-[color:var(--coral)]/12 dark:hover:bg-[color:var(--coral)]/20 rounded-lg transition-colors"
                 >
                   <Icon name="trash" className="w-5 h-5" />
                 </button>
@@ -258,15 +362,16 @@ export const Manufacturing: React.FC = () => {
             </div>
           ))}
           {boms.length === 0 && (
-            <div className="col-span-full py-12 text-center text-gray-500">
+            <div className="col-span-full py-12 text-center text-light-textSec dark:text-dark-textSec">
               {t('mfg.empty.bom')}
             </div>
           )}
+          </div>
         </div>
       )}
 
       {activeTab === 'run' && (
-        <div className="text-center py-12 text-gray-500">
+        <div className="text-center py-12 text-light-textSec dark:text-dark-textSec">
           {t('mfg.empty.instruction')}
         </div>
       )}

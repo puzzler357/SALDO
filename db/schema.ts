@@ -6,6 +6,8 @@ import {
   AuditLogEntry, SystemSettings 
 } from '../types';
 
+const DB_NAME = 'GAS_DB';
+
 export class GASDatabase extends Dexie {
   // Declare tables
   accounts!: Table<Account, string>;
@@ -27,7 +29,7 @@ export class GASDatabase extends Dexie {
   settings!: Table<SystemSettings, string>;
 
   constructor() {
-    super('GAS_DB');
+    super(DB_NAME);
 
     // Version 1 - Initial schema (no compound indexes)
     this.version(1).stores({
@@ -94,9 +96,9 @@ export class GASDatabase extends Dexie {
       settings: 'id, companyName'
     });
 
-    // Version 4 - Drop any leftover rogue multi-entry indexes (*name, *sku, *email)
-    // that may have been created by the original v2-only schema on browsers that
-    // ran successfully before version 1 was introduced.
+    // Version 4 - Drop any leftover rogue multi-entry indexes for scalar fields.
+    // Important: only remove an index when it is actually multiEntry, otherwise
+    // we would delete valid scalar indexes and create a schema mismatch loop.
     this.version(4).stores({
       accounts: 'id, code, type, parentId, balance, currency, [type+balance], [currency+type]',
       transactions: 'id, date, debitAccountId, creditAccountId, amount, status, reference, [date+status], [debitAccountId+date], [creditAccountId+date]',
@@ -116,21 +118,105 @@ export class GASDatabase extends Dexie {
       auditLog: 'id, timestamp, action, user, entityId, [timestamp+action], [entityId+timestamp]',
       settings: 'id, companyName'
     }).upgrade(tx => {
-      // Explicitly drop multi-entry indexes that the original schema v2 created
-      // but are no longer defined. Dexie won't auto-drop them because our corrected
-      // v2/v3 definitions never listed them, so Dexie has no diff baseline for them.
-      const dropIndex = (storeName: string, indexName: string) => {
+      // Drop only rogue multiEntry indexes left by older schemas.
+      const dropMultiEntryIndex = (storeName: string, indexName: string) => {
         try {
           const store = tx.idbtrans.objectStore(storeName);
-          if (Array.from(store.indexNames).includes(indexName)) {
+          if (!Array.from(store.indexNames).includes(indexName)) {
+            return;
+          }
+
+          const index = store.index(indexName);
+          if (index.multiEntry) {
             store.deleteIndex(indexName);
           }
         } catch (_) { /* ignore if already absent */ }
       };
-      dropIndex('inventoryItems', 'name');   // will be re-created as simple below
-      dropIndex('inventoryItems', 'sku');
-      dropIndex('contacts', 'name');
-      dropIndex('contacts', 'email');
+      dropMultiEntryIndex('inventoryItems', 'name');
+      dropMultiEntryIndex('inventoryItems', 'sku');
+      dropMultiEntryIndex('contacts', 'name');
+      dropMultiEntryIndex('contacts', 'email');
+    });
+
+    // Version 5 - Reassert schema for clients affected by previous v4 index removal.
+    // This non-destructive bump lets Dexie recreate any missing indexes via stores().
+    this.version(5).stores({
+      accounts: 'id, code, type, parentId, balance, currency, [type+balance], [currency+type]',
+      transactions: 'id, date, debitAccountId, creditAccountId, amount, status, reference, [date+status], [debitAccountId+date], [creditAccountId+date]',
+      employees: 'id, employeeNumber, fullName, position, department, status, [department+status], [status+fullName]',
+      payrollRecords: 'id, employeeId, period, date, netSalary, [employeeId+period], [period+date]',
+      inventoryItems: 'id, sku, name, category, quantity, averageCost, [category+name], [quantity+category]',
+      assets: 'id, name, category, purchaseDate, cost, status, [category+status], [purchaseDate+status]',
+      contacts: 'id, name, type, email, taxId, [type+name]',
+      invoices: 'id, invoiceNumber, contactId, date, dueDate, status, total, [contactId+status], [date+status], [dueDate+status]',
+      bills: 'id, billNumber, contactId, date, dueDate, status, total, [contactId+status], [date+status]',
+      projects: 'id, name, status, startDate, endDate, [status+startDate]',
+      boms: 'id, productId, name',
+      warehouses: 'id, name, isDefault',
+      workOrders: 'id, bomId, status, plannedDate, [status+plannedDate]',
+      purchaseOrders: 'id, poNumber, contactId, date, status, total, [contactId+status], [date+status]',
+      recurringTemplates: 'id, name, frequency, isActive, [frequency+isActive]',
+      auditLog: 'id, timestamp, action, user, entityId, [timestamp+action], [entityId+timestamp]',
+      settings: 'id, companyName'
+    });
+
+    // Version 6 - Normalize indexes to current domain fields and migrate legacy keys.
+    // This keeps upgrades stable across old datasets that still contain legacy props
+    // like invoiceNumber / billNumber / poNumber / isActive.
+    this.version(6).stores({
+      accounts: 'id, code, type, parentId, balance, currency, [type+balance], [currency+type]',
+      transactions: 'id, date, debitAccountId, creditAccountId, amount, status, reference, [date+status], [debitAccountId+date], [creditAccountId+date]',
+      employees: 'id, employeeNumber, fullName, position, department, status, [department+status], [status+fullName]',
+      payrollRecords: 'id, employeeId, period, date, netSalary, [employeeId+period], [period+date]',
+      inventoryItems: 'id, sku, name, category, quantity, averageCost, [category+name], [quantity+category]',
+      assets: 'id, name, serialNumber, purchaseDate, cost, isFullyDepreciated, [purchaseDate+isFullyDepreciated]',
+      contacts: 'id, name, type, email, taxId, [type+name]',
+      invoices: 'id, number, contactId, customerName, date, dueDate, status, total, [contactId+status], [date+status], [dueDate+status]',
+      bills: 'id, number, contactId, supplierName, date, dueDate, status, total, [contactId+status], [date+status]',
+      projects: 'id, name, status, startDate, endDate, [status+startDate]',
+      boms: 'id, finishedGoodId, name',
+      warehouses: 'id, name, isDefault',
+      workOrders: 'id, number, bomId, status, dueDate, [status+dueDate]',
+      purchaseOrders: 'id, number, contactId, supplierName, expectedDate, status, total, [contactId+status], [expectedDate+status]',
+      recurringTemplates: 'id, description, frequency, active, nextRunDate, [frequency+active]',
+      auditLog: 'id, timestamp, action, user, entityId, [timestamp+action], [entityId+timestamp]',
+      settings: 'id, companyName'
+    }).upgrade(async (tx) => {
+      const mapLegacyKeys = async (tableName: string, mapFn: (row: any) => any | null) => {
+        const table = tx.table(tableName);
+        const rows = await table.toArray();
+        for (const row of rows) {
+          const patch = mapFn(row);
+          if (patch && Object.keys(patch).length > 0) {
+            await table.update(row.id, patch);
+          }
+        }
+      };
+
+      await mapLegacyKeys('invoices', (row) => {
+        const patch: Record<string, any> = {};
+        if (!row.number && row.invoiceNumber) patch.number = row.invoiceNumber;
+        return Object.keys(patch).length > 0 ? patch : null;
+      });
+
+      await mapLegacyKeys('bills', (row) => {
+        const patch: Record<string, any> = {};
+        if (!row.number && row.billNumber) patch.number = row.billNumber;
+        return Object.keys(patch).length > 0 ? patch : null;
+      });
+
+      await mapLegacyKeys('purchaseOrders', (row) => {
+        const patch: Record<string, any> = {};
+        if (!row.number && row.poNumber) patch.number = row.poNumber;
+        return Object.keys(patch).length > 0 ? patch : null;
+      });
+
+      await mapLegacyKeys('recurringTemplates', (row) => {
+        const patch: Record<string, any> = {};
+        if (!row.description && row.name) patch.description = row.name;
+        if (typeof row.active !== 'boolean' && typeof row.isActive === 'boolean') patch.active = row.isActive;
+        return Object.keys(patch).length > 0 ? patch : null;
+      });
     });
   }
 }
@@ -159,7 +245,7 @@ db.open()
       console.warn(`[DB] Schema conflict detected (attempt ${attempts + 1}/3), resetting database…`, err.message);
       sessionStorage.setItem('db_recovery_attempts', String(attempts + 1));
       try {
-        await Dexie.delete('GAS_DB');
+        await Dexie.delete(DB_NAME);
       } catch (deleteErr) {
         console.error('[DB] Failed to delete database:', deleteErr);
       }

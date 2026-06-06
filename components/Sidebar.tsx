@@ -6,6 +6,41 @@ import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
 import { SentinelStatus } from './SentinelStatus';
 import { useNavigate } from 'react-router-dom';
+import { getRecommendedPrefetchBudgets, hasRouteBeenPrefetched, recordPrefetchSkip, recordRoutePrefetch } from '../utils/performance';
+
+const routePrefetchers: Record<string, () => Promise<unknown>> = {
+  '/': () => import('../modules/dashboard/Cockpit'),
+  '/invoices': () => import('../modules/invoices/Invoices'),
+  '/purchases': () => import('../modules/purchases/Purchases'),
+  '/contacts': () => import('../modules/contacts/Contacts'),
+  '/projects': () => import('../modules/projects/Projects'),
+  '/accounting': () => import('../modules/accounting/Accounting'),
+  '/reports': () => import('../modules/reports/Reports'),
+  '/payroll': () => import('../modules/payroll/Payroll'),
+  '/inventory': () => import('../modules/inventory/Inventory'),
+  '/manufacturing': () => import('../modules/manufacturing/Manufacturing'),
+  '/assets': () => import('../modules/assets/Assets'),
+  '/planning': () => import('../modules/planning/Planning'),
+  '/treasury': () => import('../modules/treasury/Treasury'),
+  '/compliance': () => import('../modules/compliance/Compliance'),
+  '/pos': () => import('../modules/pos/POS'),
+  '/settings': () => import('../modules/settings/Settings'),
+};
+
+const prefetchedRoutes = new Set<string>();
+let lastSidebarPrefetchAt = 0;
+
+const prefetchRoute = (path: string, source: 'sidebar-hover' | 'sidebar-focus') => {
+  if (prefetchedRoutes.has(path) || hasRouteBeenPrefetched(path)) return;
+
+  const loader = routePrefetchers[path];
+  if (!loader) return;
+
+  prefetchedRoutes.add(path);
+  lastSidebarPrefetchAt = Date.now();
+  recordRoutePrefetch(path, source);
+  void loader();
+};
 
 interface SidebarProps {
   isOpen: boolean;
@@ -20,6 +55,64 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen, currentPage
   const { t } = useLanguage();
   const { logout, user } = useAuth();
   const navigate = useNavigate();
+
+  const canPrefetch = (() => {
+    const connection = (navigator as Navigator & {
+      connection?: { saveData?: boolean; effectiveType?: string };
+    }).connection;
+
+    return (
+      navigator.onLine &&
+      connection?.saveData !== true &&
+      connection?.effectiveType !== 'slow-2g' &&
+      connection?.effectiveType !== '2g'
+    );
+  })();
+
+  const userRole = (user?.role || '').toLowerCase();
+  const isAdmin = userRole.includes('admin');
+  const connection = (navigator as Navigator & {
+    connection?: { effectiveType?: string };
+  }).connection;
+  const effectiveType = connection?.effectiveType;
+
+  const hoverPrefetchBudget = getRecommendedPrefetchBudgets(user?.role).sidebar;
+
+  let prefetchCooldownMs = 350;
+  if (effectiveType === '3g') prefetchCooldownMs = 600;
+  if (!effectiveType) prefetchCooldownMs = 500;
+
+  const isRouteRelevantForRole = (path: string) => {
+    if (isAdmin) return true;
+    // Non-admin users don't need aggressive prefetch for admin-heavy sections.
+    return path !== '/settings' && path !== '/compliance';
+  };
+
+  const shouldPrefetchRoute = (path: string) => {
+    if (!canPrefetch) {
+      recordPrefetchSkip('constrained-network');
+      return false;
+    }
+
+    if (!isRouteRelevantForRole(path)) {
+      recordPrefetchSkip('role-filtered');
+      return false;
+    }
+
+    if (prefetchedRoutes.has(path) || hasRouteBeenPrefetched(path)) return false;
+
+    if (Date.now() - lastSidebarPrefetchAt < prefetchCooldownMs) {
+      recordPrefetchSkip('cooldown-active');
+      return false;
+    }
+
+    if (prefetchedRoutes.size >= hoverPrefetchBudget) {
+      recordPrefetchSkip('budget-exceeded');
+      return false;
+    }
+
+    return true;
+  };
 
   // Extended menu items
   const extendedMenu = [
@@ -41,39 +134,39 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen, currentPage
       {/* Sidebar Container */}
       <aside className={`
         fixed lg:static inset-y-0 left-0 z-50 no-print
-        w-72 bg-light-card dark:bg-dark-bg border-r border-light-border dark:border-dark-border
+        w-72 bg-[var(--bg-surface)] border-r border-[var(--border-hair)]
         transform transition-transform duration-300 ease-in-out flex flex-col
-        ${isOpen ? 'translate-x-0 shadow-2xl shadow-neon-blue/20' : '-translate-x-full lg:translate-x-0'}
+        ${isOpen ? 'translate-x-0 shadow-[0_24px_64px_rgba(91,107,255,0.14)]' : '-translate-x-full lg:translate-x-0'}
       `}>
         
-        {/* Logo Area - Cyberpunk Style */}
-        <div className="h-20 flex items-center px-6 border-b border-light-border dark:border-dark-border bg-gradient-to-r from-transparent via-primary/5 to-transparent relative overflow-hidden">
+        {/* Logo Area */}
+        <div className="relative flex h-20 items-center overflow-hidden border-b border-[var(--border-hair)] bg-gradient-to-r from-transparent via-[color:rgba(91,107,255,0.05)] to-transparent px-6">
           <div className="absolute inset-0 bg-grid-pattern opacity-10 pointer-events-none"></div>
           <div className="flex items-center space-x-3 z-10">
-            <div className="w-10 h-10 bg-primary/10 dark:bg-neon-blue/10 border border-primary dark:border-neon-blue rounded-lg flex items-center justify-center relative group overflow-hidden">
-              <div className="absolute inset-0 bg-neon-blue/20 blur-md group-hover:bg-neon-blue/40 transition-all duration-500"></div>
-              <span className="text-xl font-bold text-primary dark:text-neon-blue relative z-10 font-mono">G</span>
+            <div className="relative flex h-10 w-10 items-center justify-center overflow-hidden rounded-lg border border-[var(--border-hair)] bg-[color:rgba(91,107,255,0.1)] group">
+              <div className="absolute inset-0 bg-[color:rgba(91,107,255,0.18)] blur-md transition-all duration-500 group-hover:bg-[color:rgba(91,107,255,0.28)]"></div>
+              <span className="relative z-10 font-mono text-xl font-bold text-[var(--iris)]">G</span>
             </div>
             <div>
-              <span className="text-lg font-bold tracking-tight text-light-text dark:text-dark-text block">GAS</span>
-              <span className="text-[10px] text-light-textSec dark:text-neon-blue uppercase tracking-widest font-mono">Enterprise</span>
+              <span className="block text-lg font-bold tracking-tight text-[var(--text-1)]">GAS</span>
+              <span className="font-mono text-[10px] uppercase tracking-widest text-[var(--text-3)]">Enterprise</span>
             </div>
           </div>
         </div>
 
         {/* User Profile Summary */}
         {user && (
-          <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-500">
+          <div className="border-b border-[var(--border-hair)] bg-[var(--bg-sunken)] px-6 py-4">
             <div className="flex items-center space-x-3">
-              <div className="w-9 h-9 rounded-full bg-gradient-to-br from-primary to-secondary p-[1px]">
-                <div className="w-full h-full rounded-full bg-white dark:bg-gray-900 flex items-center justify-center text-xs font-bold text-gray-800 dark:text-white">
+              <div className="rounded-full bg-gradient-to-br from-[var(--iris)] to-[var(--mint)] p-[1px] h-9 w-9">
+                <div className="flex h-full w-full items-center justify-center rounded-full bg-[var(--bg-surface)] text-xs font-bold text-[var(--text-1)]">
                   {user.name.charAt(0)}
                 </div>
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-bold text-gray-900 dark:text-white truncate">{user.name}</p>
-                <div className="flex items-center text-xs text-gray-500 dark:text-gray-300">
-                  <span className="w-2 h-2 rounded-full bg-green-500 mr-1.5 animate-pulse"></span>
+                <p className="truncate text-sm font-bold text-[var(--text-1)]">{user.name}</p>
+                <div className="flex items-center text-xs text-[var(--text-2)]">
+                  <span className="mr-1.5 h-2 w-2 animate-pulse rounded-full bg-[var(--mint)]"></span>
                   {user.role}
                 </div>
               </div>
@@ -88,6 +181,16 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen, currentPage
             return (
               <button
                 key={item.id}
+                onMouseEnter={() => {
+                  if (shouldPrefetchRoute(item.path)) {
+                    prefetchRoute(item.path, 'sidebar-hover');
+                  }
+                }}
+                onFocus={() => {
+                  if (shouldPrefetchRoute(item.path)) {
+                    prefetchRoute(item.path, 'sidebar-focus');
+                  }
+                }}
                 onClick={() => {
                   if (item.path === '/treasury' || item.path === '/compliance') {
                     navigate(item.path);
@@ -99,17 +202,17 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen, currentPage
                 className={`
                   w-full flex items-center px-3 py-3 rounded-lg transition-all duration-300 group relative overflow-hidden
                   ${isActive 
-                    ? 'bg-blue-200 dark:bg-neon-blue/10 text-blue-700 dark:text-neon-blue border-l-4 border-blue-600 dark:border-neon-blue' 
-                    : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 hover:text-gray-900 dark:hover:text-white'}
+                    ? 'border-l-4 border-[var(--iris)] bg-[color:rgba(91,107,255,0.12)] text-[var(--iris)]' 
+                    : 'text-[var(--text-2)] hover:bg-[var(--bg-sunken)] hover:text-[var(--text-1)]'}
                 `}
               >
-                <Icon name={item.icon} className={`w-5 h-5 mr-3 transition-colors ${isActive ? 'text-blue-700 dark:text-cyan-400' : 'group-hover:text-blue-600 dark:group-hover:text-cyan-400'}`} />
+                <Icon name={item.icon} className={`mr-3 h-5 w-5 transition-colors ${isActive ? 'text-[var(--iris)]' : 'group-hover:text-[var(--iris)]'}`} />
                 {/* Use t() for label */}
                 <span className="font-medium text-sm relative z-10">{t(`nav.${item.id}`)}</span>
                 
                 {/* Tech decoration on hover */}
                 <div className="absolute right-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                  <div className="w-1 h-1 bg-blue-600 dark:bg-cyan-400 rounded-full shadow-[0_0_5px_currentColor]"></div>
+                  <div className="h-1 w-1 rounded-full bg-[var(--iris)] shadow-[0_0_5px_currentColor]"></div>
                 </div>
               </button>
             );
@@ -120,20 +223,20 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen, currentPage
         <SentinelStatus />
 
         {/* Settings / Theme Toggle Area */}
-        <div className="p-4 border-t border-light-border dark:border-dark-border space-y-3 bg-light-card dark:bg-dark-bg">
+        <div className="space-y-3 border-t border-[var(--border-hair)] bg-[var(--bg-surface)] p-4">
           <div className="flex items-center justify-between gap-2">
-             <div className="flex-1 flex items-center justify-between px-3 py-2 bg-light-bg dark:bg-dark-surface rounded-lg border border-transparent dark:border-dark-border">
+             <div className="flex flex-1 items-center justify-between rounded-lg border border-[var(--border-hair)] bg-[var(--bg-sunken)] px-3 py-2">
                 <button
                   onClick={() => changeTheme(effectiveTheme === 'dark' ? 'light' : 'dark')}
-                  className="p-1.5 rounded-md hover:bg-gray-200 dark:hover:bg-white/10 transition-colors text-gray-500 dark:text-gray-400"
+                  className="rounded-md p-1.5 text-[var(--text-2)] transition-colors hover:bg-[var(--bg-elev)] hover:text-[var(--text-1)]"
                   title="Toggle Theme"
                 >
                   <Icon name={effectiveTheme === 'dark' ? 'sunny' : 'moon'} className="w-4 h-4" />
                 </button>
-                <div className="w-px h-4 bg-gray-300 dark:bg-dark-border mx-1"></div>
+                <div className="mx-1 h-4 w-px bg-[var(--border-hair)]"></div>
                 <button 
                   onClick={onOpenHelp}
-                  className="text-xs font-mono font-medium text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-cyan-400 transition-colors flex items-center"
+                  className="flex items-center text-xs font-mono font-medium text-[var(--text-2)] transition-colors hover:text-[var(--iris)]"
                 >
                   SYS.HELP
                 </button>
@@ -142,13 +245,13 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen, currentPage
           
           <button
             onClick={logout}
-            className="w-full flex items-center justify-center px-3 py-2 text-red-600 dark:text-neon-red hover:bg-red-50 dark:hover:bg-red-900/10 rounded-lg transition-colors text-sm font-medium border border-transparent dark:hover:border-red-900/50"
+            className="flex w-full items-center justify-center rounded-lg border border-transparent px-3 py-2 text-sm font-medium text-[var(--coral)] transition-colors hover:bg-[var(--coral-soft)] hover:border-[color:rgba(229,86,75,0.2)]"
           >
             <Icon name="close" className="w-4 h-4 mr-2" />
             {t('auth.logout')}
           </button>
 
-          <div className="text-[10px] text-center text-light-textSec dark:text-dark-textSec/50 font-mono tracking-widest">
+          <div className="text-center font-mono text-[10px] tracking-widest text-[var(--text-3)]/80">
             GAS v2.0 // SENTINEL
           </div>
         </div>

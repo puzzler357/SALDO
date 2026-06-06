@@ -152,7 +152,7 @@ export const NetworkStatus: React.FC = () => {
             </div>
             <button
               onClick={() => setShowDetails(false)}
-              className="text-gray-400 hover:text-gray-600"
+              className="text-light-textSec dark:text-dark-textSec hover:text-light-text dark:hover:text-dark-text"
             >
               ×
             </button>
@@ -161,7 +161,7 @@ export const NetworkStatus: React.FC = () => {
           {/* Connection Status */}
           <div className="px-4 py-3 border-b" style={{ borderColor: '#E0E0E0' }}>
             <div className="flex items-center justify-between mb-2">
-              <span className="text-sm text-gray-600">Connection</span>
+              <span className="text-sm text-light-textSec dark:text-dark-textSec">Connection</span>
               <span 
                 className="text-sm font-medium"
                 style={{ color: isOnline ? '#2E7D32' : '#C62828' }}
@@ -171,7 +171,7 @@ export const NetworkStatus: React.FC = () => {
             </div>
 
             {lastSync && (
-              <div className="flex items-center justify-between text-xs text-gray-500">
+              <div className="flex items-center justify-between text-xs text-light-textSec dark:text-dark-textSec">
                 <span>Last Sync</span>
                 <span>{lastSync.toLocaleTimeString()}</span>
               </div>
@@ -182,8 +182,8 @@ export const NetworkStatus: React.FC = () => {
           {queueCount > 0 && (
             <div className="px-4 py-3 border-b" style={{ borderColor: '#E0E0E0' }}>
               <div className="flex items-center justify-between mb-2">
-                <span className="text-sm text-gray-600">Pending Operations</span>
-                <span className="text-sm font-bold" style={{ color: '#FF6F00' }}>
+                <span className="text-sm text-light-textSec dark:text-dark-textSec">Pending Operations</span>
+                <span className="text-sm font-bold text-[var(--amber)]">
                   {queueCount}
                 </span>
               </div>
@@ -191,14 +191,14 @@ export const NetworkStatus: React.FC = () => {
               {!stats && (
                 <button
                   onClick={loadStats}
-                  className="text-xs text-blue-600 hover:underline"
+                  className="text-xs text-[var(--iris)] hover:underline"
                 >
                   View details
                 </button>
               )}
 
               {stats && (
-                <div className="mt-2 space-y-1 text-xs text-gray-600">
+                <div className="mt-2 space-y-1 text-xs text-light-textSec dark:text-dark-textSec">
                   <div className="flex justify-between">
                     <span>Pending:</span>
                     <span>{stats.pending}</span>
@@ -210,7 +210,7 @@ export const NetworkStatus: React.FC = () => {
                     </div>
                   )}
                   {stats.failed > 0 && (
-                    <div className="flex justify-between text-red-600">
+                    <div className="flex justify-between text-[var(--coral)]">
                       <span>Failed:</span>
                       <span>{stats.failed}</span>
                     </div>
@@ -227,8 +227,8 @@ export const NetworkStatus: React.FC = () => {
               disabled={!isOnline || syncing || queueCount === 0}
               className="w-full flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all disabled:opacity-50 disabled:cursor-not-allowed"
               style={{
-                backgroundColor: isOnline && queueCount > 0 ? '#1E88E5' : '#E0E0E0',
-                color: isOnline && queueCount > 0 ? 'white' : '#9E9E9E'
+                backgroundColor: isOnline && queueCount > 0 ? 'var(--iris)' : 'var(--bg-sunken)',
+                color: isOnline && queueCount > 0 ? 'white' : 'var(--text-3)'
               }}
             >
               {syncing ? (
@@ -245,7 +245,7 @@ export const NetworkStatus: React.FC = () => {
             </button>
 
             {!isOnline && queueCount > 0 && (
-              <div className="mt-2 flex items-start gap-2 text-xs text-amber-600 bg-amber-50 p-2 rounded">
+              <div className="mt-2 flex items-start gap-2 text-xs text-[var(--amber)] bg-[color:var(--amber)]/12 p-2 rounded">
                 <Icon name="alert" className="w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
                 <span>
                   Changes will sync automatically when connection is restored
@@ -256,8 +256,7 @@ export const NetworkStatus: React.FC = () => {
 
           {/* Info */}
           <div 
-            className="px-4 py-2 text-xs text-gray-500 border-t"
-            style={{ borderColor: '#E0E0E0', backgroundColor: '#FAFAFA' }}
+            className="px-4 py-2 text-xs text-light-textSec dark:text-dark-textSec border-t border-[var(--border-hair)] bg-[var(--bg-sunken)]"
           >
             {isOnline ? (
               'All changes are being synced automatically'

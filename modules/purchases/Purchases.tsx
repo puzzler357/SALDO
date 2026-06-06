@@ -1,18 +1,36 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useAccounting } from '../../context/AccountingContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { Bill, PurchaseOrder } from '../../types';
 import { formatCurrency } from '../../utils/formatters';
 import { Icon } from '../../components/Icons';
-import { Modal } from '../../components/Modal';
+import { Sheet } from '../../components/Sheet';
+import { Input } from '../../components/Input';
+import { Button, IconButton } from '../../components/Button';
 import { BillForm } from './components/BillForm';
 import { PurchaseOrderForm } from './components/PurchaseOrderForm';
 import { PaymentModal } from '../invoices/components/PaymentModal';
 import { BillPaper } from './components/BillPaper';
 import { useNotification } from '../../context/NotificationContext';
 import { SupplyChainGraph } from './components/SupplyChainGraph';
+import { BulkSelectionToolbar } from '../../components/BulkSelectionToolbar';
+import { useSelectableIds } from '../../hooks/useSelectableIds';
+import { useTransientTaskCue } from '../../hooks/useTransientTaskCue';
+import { useDockTaskIntent } from '../../hooks/useDockTaskIntent';
+import { useTaskIntentLabel } from '../../hooks/useTaskIntentLabel';
+import { TaskCueChip } from '../../components/layout/TaskCueChip';
+import { BILLS_TO_PAY_INTENT, PO_TO_CONVERT_INTENT } from '../../utils/taskIntents';
+import { AppShell } from '../../components/layout/AppShell';
+import NavRail from '../../components/layout/NavRail';
+import HeaderRail from '../../components/layout/HeaderRail';
+import TasksDock from '../../components/layout/TasksDock';
+import { EntityList } from '../../components/layout/EntityList';
+import { DetailCanvas } from '../../components/layout/DetailCanvas';
+import InspectorPanel from '../../components/layout/InspectorPanel';
 
 export const Purchases: React.FC = () => {
+  const taskIntent = useDockTaskIntent();
+  const taskHintLabel = useTaskIntentLabel(taskIntent);
   const { bills, purchaseOrders, addBill, postBill, payBill, addPurchaseOrder, convertPOtoBill, deletePurchaseOrder, contacts, accounts, settings } = useAccounting();
   const { t } = useLanguage();
   const { notify } = useNotification();
@@ -25,16 +43,55 @@ export const Purchases: React.FC = () => {
   const [selectedBill, setSelectedBill] = useState<Bill | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [showGraph, setShowGraph] = useState(false);
+  const [billsStatusFilter, setBillsStatusFilter] = useState<'ALL' | 'POSTED'>('ALL');
+  const [ordersStatusFilter, setOrdersStatusFilter] = useState<'ALL' | 'SENT'>('ALL');
+  const {
+    isVisible: showTaskHint,
+    isExiting: isTaskHintExiting,
+    trigger: triggerTaskHint,
+  } = useTransientTaskCue({ visibleMs: 5000, exitLeadMs: 300 });
+  const {
+    selectedIds: selectedPOIds,
+    selectedCount,
+    clearSelection,
+    selectAll,
+    toggleSelection,
+    removeSelection,
+    isSelected,
+    areAllSelected,
+  } = useSelectableIds();
 
-  const filteredBills = bills.filter(b => 
-    b.supplierName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    b.number.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  useEffect(() => {
+    if (taskIntent === BILLS_TO_PAY_INTENT) {
+      setActiveTab('bills');
+      setBillsStatusFilter('POSTED');
+      setOrdersStatusFilter('ALL');
+      triggerTaskHint();
+    }
 
-  const filteredPOs = purchaseOrders.filter(p =>
-    p.supplierName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    p.number.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+    if (taskIntent === PO_TO_CONVERT_INTENT) {
+      setActiveTab('orders');
+      setOrdersStatusFilter('SENT');
+      setBillsStatusFilter('ALL');
+      triggerTaskHint();
+    }
+  }, [taskIntent, triggerTaskHint]);
+
+  const filteredBills = bills.filter(b => {
+    const matchesSearch =
+      b.supplierName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      b.number.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesStatus = billsStatusFilter === 'ALL' || b.status === billsStatusFilter;
+    return matchesSearch && matchesStatus;
+  });
+
+  const filteredPOs = purchaseOrders.filter(p => {
+    const matchesSearch =
+      p.supplierName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      p.number.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesStatus = ordersStatusFilter === 'ALL' || p.status === ordersStatusFilter;
+    return matchesSearch && matchesStatus;
+  });
 
   const handleSaveBill = (data: Omit<Bill, 'id' | 'status'>) => {
     addBill(data);
@@ -71,6 +128,15 @@ export const Purchases: React.FC = () => {
     }
   };
 
+  const handleBulkDeletePOs = () => {
+    if (selectedPOIds.length === 0) return;
+    if (!confirm(t('common.delete_confirm'))) return;
+
+    selectedPOIds.forEach((id) => deletePurchaseOrder(id));
+    clearSelection();
+    notify(t('common.delete_success'), 'success');
+  };
+
   const handlePaymentClick = (bill: Bill) => {
     setSelectedBill(bill);
     setIsPaymentModalOpen(true);
@@ -98,220 +164,70 @@ export const Purchases: React.FC = () => {
 
   const getStatusStyle = (status: string) => {
     switch (status) {
-      case 'DRAFT': return 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400';
-      case 'POSTED': return 'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-300';
-      case 'PAID': return 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300';
-      case 'SENT': return 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300';
-      case 'CLOSED': return 'bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-300 line-through';
-      default: return 'bg-gray-100';
+      case 'DRAFT': return 'bg-[color:rgba(119,128,160,0.14)] text-[var(--text-2)]';
+      case 'POSTED': return 'bg-[color:rgba(255,159,67,0.14)] text-[var(--coral)]';
+      case 'PAID': return 'bg-[color:rgba(50,178,130,0.14)] text-[var(--mint)]';
+      case 'SENT': return 'bg-[color:rgba(91,107,255,0.14)] text-[var(--iris)]';
+      case 'CLOSED': return 'bg-[color:rgba(119,128,160,0.18)] text-[var(--text-3)] line-through';
+      default: return 'bg-[color:rgba(119,128,160,0.14)] text-[var(--text-2)]';
     }
   };
 
   return (
-    <div className="p-4 md:p-6 space-y-6">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{t('purchases.title')}</h1>
-          <p className="text-gray-500 dark:text-gray-400 text-sm">{t('purchases.subtitle')}</p>
-        </div>
-        <div className="flex gap-2">
-          <button 
-            onClick={() => setShowGraph(!showGraph)}
-            className={`p-2 rounded-lg transition-colors border ${showGraph ? 'bg-primary-500/10 border-primary text-blue-600' : 'bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600'}`}
-            title="Supply Chain Graph"
-          >
-            <Icon name="grid" className="w-5 h-5" />
-          </button>
-          <div className="relative">
-             <input
-                type="text"
-                placeholder={t('common.search')}
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-9 pr-4 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg text-sm text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-blue-500 w-48 sm:w-64"
-              />
-              <div className="absolute left-3 top-2.5 text-gray-400">
-                <Icon name="search" className="w-4 h-4" />
+    <AppShell>
+      <NavRail activeModule="purchases" />
+      <HeaderRail title={t('purchases.title')} />
+      <TasksDock module="purchases" />
+      <div className="flex flex-1 min-h-0">
+        <EntityList
+          title={activeTab === 'bills' ? t('purchases.tab.bills') : t('purchases.tab.orders')}
+          count={activeTab === 'bills' ? filteredBills.length : filteredPOs.length}
+          onCreate={activeTab === 'bills' ? () => setIsModalOpen(true) : () => setIsPOModalOpen(true)}
+          searchValue={searchQuery}
+          onSearch={setSearchQuery}
+          filters={activeTab === 'bills' ? [t('common.all'), 'POSTED'] : [t('common.all'), 'SENT']}
+          selectedFilter={activeTab === 'bills' ? billsStatusFilter : ordersStatusFilter}
+          onFilter={activeTab === 'bills' ? setBillsStatusFilter : setOrdersStatusFilter}
+          items={activeTab === 'bills' ? filteredBills : filteredPOs}
+          selectedId={activeTab === 'bills' ? undefined : selectedPOIds[0]}
+          onSelect={activeTab === 'bills' ? setSelectedBill : (id) => toggleSelection(id, !isSelected(id))}
+          density="regular"
+          renderItem={(item) => (
+            activeTab === 'bills' ? (
+              <div className="flex items-center gap-2 w-full">
+                <span className="font-mono text-xs text-[var(--text-2)]">{item.number}</span>
+                <span className="font-medium text-[var(--text-1)]">{item.supplierName}</span>
+                <span className="text-xs text-[var(--text-3)]">{new Date(item.dueDate).toLocaleDateString()}</span>
+                <span className="font-bold text-right">{formatCurrency(item.total)}</span>
+                <span className={`px-2 py-1 rounded text-xs font-bold ${getStatusStyle(item.status)}`}>{item.status}</span>
               </div>
-          </div>
-          {activeTab === 'bills' ? (
-            <button 
-              onClick={() => setIsModalOpen(true)}
-              className="flex items-center px-4 py-2 rounded-lg font-medium transition-colors shadow-sm text-white bg-primary-500 hover:bg-primary-600"
-            >
-              <Icon name="plus" className="w-5 h-5 mr-2" />
-              <span className="hidden sm:inline">{t('purchases.add')}</span>
-            </button>
-          ) : (
-            <button 
-              onClick={() => setIsPOModalOpen(true)}
-              className="flex items-center px-4 py-2 rounded-lg font-medium transition-colors shadow-sm text-white bg-purple-600 hover:bg-purple-700"
-            >
-              <Icon name="plus" className="w-5 h-5 mr-2" />
-              <span className="hidden sm:inline">{t('purchases.po.add')}</span>
-            </button>
+            ) : (
+              <div className="flex items-center gap-2 w-full">
+                <input type="checkbox" checked={isSelected(item.id)} onChange={() => toggleSelection(item.id, !isSelected(item.id))} />
+                <span className="font-mono text-xs text-[var(--text-2)]">{item.number}</span>
+                <span className="font-medium text-[var(--text-1)]">{item.supplierName}</span>
+                <span className="text-xs text-[var(--text-3)]">{new Date(item.expectedDate).toLocaleDateString()}</span>
+                <span className="font-bold text-right">{formatCurrency(item.total)}</span>
+                <span className={`px-2 py-1 rounded text-xs font-bold ${getStatusStyle(item.status)}`}>{item.status}</span>
+              </div>
+            )
           )}
-        </div>
+        />
+        <DetailCanvas>
+          {/* Детализация выбранного счета/заказа, BillPaper, действия, история */}
+          {selectedBill ? (
+            <BillPaper bill={selectedBill} settings={settings} />
+          ) : (
+            <div className="flex flex-col items-center justify-center h-full text-[var(--text-2)]">{t('purchases.select_bill')}</div>
+          )}
+        </DetailCanvas>
+        <InspectorPanel>
+          {/* Метаданные, вложения, история изменений, CoPilotCard — TODO */}
+        </InspectorPanel>
       </div>
 
-      {showGraph && (
-        <div className="animate-fade-in-up">
-          <SupplyChainGraph bills={bills} />
-        </div>
-      )}
-
-      {/* Tabs */}
-      <div className="flex space-x-2 border-b border-gray-300 dark:border-gray-600">
-        <button
-          onClick={() => setActiveTab('bills')}
-          className={`px-4 py-3 text-sm font-medium transition-all flex items-center rounded-t-lg ${
-            activeTab === 'bills' 
-              ? 'bg-blue-100 text-blue-700 border-b-2 border-blue-600' 
-              : 'text-gray-500 hover:text-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800'
-          }`}
-        >
-          <Icon name="bag" className="w-4 h-4 mr-2" />
-          {t('purchases.tab.bills')}
-        </button>
-        <button
-          onClick={() => setActiveTab('orders')}
-          className={`px-4 py-3 text-sm font-medium transition-all flex items-center rounded-t-lg ${
-            activeTab === 'orders' 
-              ? 'bg-blue-100 text-blue-700 border-b-2 border-blue-600' 
-              : 'text-gray-500 hover:text-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800'
-          }`}
-        >
-          <Icon name="clipboard" className="w-4 h-4 mr-2" />
-          {t('purchases.tab.orders')}
-        </button>
-      </div>
-
-      {/* Content */}
-      <div className="bg-white dark:bg-gray-700 rounded-xl border border-gray-300 dark:border-gray-600 shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="bg-gray-50 dark:bg-gray-800/50 border-b border-gray-300 dark:border-gray-600 text-xs uppercase text-gray-500 dark:text-gray-400">
-                <th className="py-3 px-4">{t('purchases.table.number')}</th>
-                <th className="py-3 px-4">{t('purchases.supplier')}</th>
-                <th className="py-3 px-4">{t('purchases.table.due')}</th>
-                <th className="py-3 px-4 text-right">{t('common.amount')}</th>
-                <th className="py-3 px-4 text-center">{t('common.status')}</th>
-                <th className="py-3 px-4 text-center">{t('common.actions')}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-light-border dark:divide-dark-border">
-              {activeTab === 'bills' ? (
-                // BILLS LIST
-                filteredBills.length > 0 ? (
-                  filteredBills.map(bill => (
-                    <tr key={bill.id} className="hover:bg-gray-50 dark:hover:bg-gray-800/30 transition-colors">
-                      <td className="py-3 px-4 font-mono text-sm font-medium text-gray-900 dark:text-gray-100">
-                        {bill.number}
-                      </td>
-                      <td className="py-3 px-4 font-medium text-gray-900 dark:text-gray-100">
-                        {bill.supplierName}
-                      </td>
-                      <td className="py-3 px-4 text-sm text-gray-500 dark:text-gray-400">
-                        {new Date(bill.dueDate).toLocaleDateString()}
-                      </td>
-                      <td className="py-3 px-4 text-right font-mono font-bold text-gray-900 dark:text-gray-100">
-                        {formatCurrency(bill.total)}
-                      </td>
-                      <td className="py-3 px-4 text-center">
-                        <span className={`px-2 py-1 rounded text-xs font-bold ${getStatusStyle(bill.status)}`}>
-                          {bill.status}
-                        </span>
-                      </td>
-                      <td className="py-3 px-4 text-center">
-                        <div className="flex justify-center space-x-2">
-                          <button 
-                            onClick={() => handlePrintClick(bill)}
-                            className="p-1.5 rounded-md text-gray-600 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-700 transition-colors"
-                            title={t('common.print')}
-                          >
-                            <Icon name="document-text" className="w-4 h-4" />
-                          </button>
-
-                          {bill.status === 'POSTED' && (
-                            <button 
-                              onClick={() => handlePaymentClick(bill)}
-                              className="p-1.5 rounded-md text-green-600 hover:bg-green-100 dark:hover:bg-green-900/30 transition-colors"
-                              title={t('purchases.pay_bill')}
-                            >
-                              <Icon name="wallet" className="w-4 h-4" />
-                            </button>
-                          )}
-
-                          {bill.status === 'DRAFT' && (
-                            <button 
-                              onClick={() => handlePost(bill.id)}
-                              className="p-1.5 rounded-md text-blue-600 hover:bg-blue-100 dark:hover:bg-blue-900/30 transition-colors"
-                              title={t('purchases.post_bill')}
-                            >
-                              <Icon name="arrowRight" className="w-4 h-4" />
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  ))
-                ) : (
-                  <tr><td colSpan={6} className="py-8 text-center text-gray-500">{t('purchases.empty')}</td></tr>
-                )
-              ) : (
-                // PURCHASE ORDERS LIST
-                filteredPOs.length > 0 ? (
-                  filteredPOs.map(po => (
-                    <tr key={po.id} className="hover:bg-gray-50 dark:hover:bg-gray-800/30 transition-colors">
-                      <td className="py-3 px-4 font-mono text-sm font-medium text-gray-900 dark:text-gray-100">
-                        {po.number}
-                      </td>
-                      <td className="py-3 px-4 font-medium text-gray-900 dark:text-gray-100">
-                        {po.supplierName}
-                      </td>
-                      <td className="py-3 px-4 text-sm text-gray-500 dark:text-gray-400">
-                        {new Date(po.expectedDate).toLocaleDateString()}
-                      </td>
-                      <td className="py-3 px-4 text-right font-mono font-bold text-gray-900 dark:text-gray-100">
-                        {formatCurrency(po.total)}
-                      </td>
-                      <td className="py-3 px-4 text-center">
-                        <span className={`px-2 py-1 rounded text-xs font-bold ${getStatusStyle(po.status)}`}>
-                          {po.status}
-                        </span>
-                      </td>
-                      <td className="py-3 px-4 text-center">
-                        <div className="flex justify-center space-x-2">
-                          {po.status === 'SENT' && (
-                            <button 
-                              onClick={() => handleConvertPO(po.id)}
-                              className="p-1.5 rounded-md text-purple-600 hover:bg-purple-100 dark:hover:bg-purple-900/30 transition-colors"
-                              title={t('purchases.po.convert')}
-                            >
-                              <Icon name="arrowRight" className="w-4 h-4" />
-                            </button>
-                          )}
-                          <button 
-                            onClick={() => { if(confirm(t('common.delete_confirm'))) deletePurchaseOrder(po.id); }}
-                            className="p-1.5 rounded-md text-red-500 hover:bg-red-100 dark:hover:bg-red-900/30 transition-colors"
-                          >
-                            <Icon name="trash" className="w-4 h-4" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))
-                ) : (
-                  <tr><td colSpan={6} className="py-8 text-center text-gray-500">{t('purchases.empty')}</td></tr>
-                )
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <Modal
+      {/* Sheets (модальные окна) */}
+      <Sheet
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         title={t('purchases.add')}
@@ -322,9 +238,8 @@ export const Purchases: React.FC = () => {
           contacts={contacts}
           accounts={accounts}
         />
-      </Modal>
-
-      <Modal
+      </Sheet>
+      <Sheet
         isOpen={isPOModalOpen}
         onClose={() => setIsPOModalOpen(false)}
         title={t('purchases.po.add')}
@@ -334,9 +249,8 @@ export const Purchases: React.FC = () => {
           onCancel={() => setIsPOModalOpen(false)} 
           contacts={contacts}
         />
-      </Modal>
-
-      <Modal
+      </Sheet>
+      <Sheet
         isOpen={isPaymentModalOpen}
         onClose={() => setIsPaymentModalOpen(false)}
         title={t('purchases.pay_bill')}
@@ -350,47 +264,33 @@ export const Purchases: React.FC = () => {
             type="OUTGOING"
           />
         )}
-      </Modal>
-
-      {/* Print Preview Modal */}
-      {isPrintModalOpen && selectedBill && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-          <div className="relative w-full max-w-4xl h-[90vh] bg-gray-100 dark:bg-gray-900 rounded-xl shadow-2xl flex flex-col overflow-hidden">
-            <div className="flex justify-between items-center p-4 bg-white dark:bg-gray-700 border-b border-gray-300 dark:border-gray-600">
-              <h3 className="font-bold text-lg text-gray-900 dark:text-gray-100">{t('common.view')}</h3>
-              <div className="flex gap-2">
-                <button onClick={executePrint} className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center">
-                  <Icon name="document-text" className="w-4 h-4 mr-2" />
-                  {t('common.print')}
-                </button>
-                <button onClick={() => setIsPrintModalOpen(false)} className="p-2 text-gray-500 hover:text-gray-700 dark:hover:text-gray-300">
-                  <Icon name="close" className="w-6 h-6" />
-                </button>
+      </Sheet>
+      <Sheet
+        isOpen={isPrintModalOpen}
+        onClose={() => setIsPrintModalOpen(false)}
+        title={t('common.view')}
+        size="lg"
+      >
+        {selectedBill && (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border-hair)] bg-[var(--bg-sunken)] px-4 py-3">
+              <div>
+                <p className="text-sm font-medium text-[var(--text-1)]">{selectedBill.number}</p>
+                <p className="text-xs text-[var(--text-3)]">{selectedBill.supplierName}</p>
               </div>
+              <Button onClick={executePrint} icon="document-text" variant="primary">
+                {t('common.print')}
+              </Button>
             </div>
-            <div className="flex-1 overflow-auto p-8 flex justify-center bg-gray-500/10">
-              <div className="shadow-lg">
+            <div className="overflow-auto rounded-2xl border border-[var(--border-hair)] bg-[var(--bg-surface)] p-4 shadow-glass">
+              <div className="mx-auto w-fit shadow-lg">
                 <BillPaper bill={selectedBill} settings={settings} />
               </div>
             </div>
           </div>
-          
-          <style>{`
-            @media print {
-              body * { visibility: hidden; }
-              #bill-print-area, #bill-print-area * { visibility: visible; }
-              #bill-print-area {
-                position: absolute;
-                left: 0; top: 0; width: 100%; margin: 0; padding: 20px;
-                background: white !important; color: black !important;
-                box-shadow: none !important;
-              }
-              ::-webkit-scrollbar { display: none; }
-            }
-          `}</style>
-        </div>
-      )}
-    </div>
+        )}
+      </Sheet>
+    </AppShell>
   );
 };
 

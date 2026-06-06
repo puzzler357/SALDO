@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { BillOfMaterials, WorkOrder } from '../../../types';
 import { useLanguage } from '../../../context/LanguageContext';
+import { Select } from '../../../components/primitives';
 
 interface WorkOrderFormProps {
   boms: BillOfMaterials[];
@@ -52,17 +53,15 @@ export const WorkOrderForm: React.FC<WorkOrderFormProps> = ({ boms, onSave, onCa
         <label className="block text-sm font-medium text-light-textSec dark:text-dark-textSec mb-1">
           {t('mfg.form.select_bom')} *
         </label>
-        <select
-          required
-          value={formData.bomId}
-          onChange={e => setFormData({ ...formData, bomId: e.target.value })}
-          className="w-full bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg px-3 py-2 text-light-text dark:text-dark-text outline-none focus:ring-2 focus:ring-primary"
-        >
-          <option value="">-- {t('cmd.footer.select')} --</option>
-          {boms.map(b => (
-            <option key={b.id} value={b.id}>{b.name}</option>
-          ))}
-        </select>
+        <Select
+          value={formData.bomId || '__none'}
+          onValueChange={(value) => setFormData({ ...formData, bomId: value === '__none' ? '' : value })}
+          options={[
+            { value: '__none', label: `-- ${t('cmd.footer.select')} --` },
+            ...boms.map((b) => ({ value: b.id, label: b.name })),
+          ]}
+          triggerClassName="w-full bg-light-bg dark:bg-dark-bg border-light-border dark:border-dark-border text-light-text dark:text-dark-text"
+        />
       </div>
 
       <div className="grid grid-cols-2 gap-4">
@@ -109,13 +108,13 @@ export const WorkOrderForm: React.FC<WorkOrderFormProps> = ({ boms, onSave, onCa
         <button
           type="button"
           onClick={onCancel}
-          className="px-4 py-2 rounded-lg text-sm font-medium text-light-textSec dark:text-dark-textSec hover:text-light-text dark:hover:text-dark-text hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+          className="px-4 py-2 rounded-lg text-sm font-medium text-light-textSec dark:text-dark-textSec hover:text-light-text dark:hover:text-dark-text hover:bg-light-bg dark:hover:bg-dark-bg transition-colors"
         >
           {t('common.cancel')}
         </button>
         <button
           type="submit"
-          className="px-4 py-2 rounded-lg text-sm font-medium bg-primary-500 text-white hover:bg-primary-600 transition-colors shadow-sm"
+          className="px-4 py-2 rounded-lg text-sm font-medium bg-primary text-white hover:bg-[color:var(--iris)]/85 transition-colors shadow-sm"
         >
           {t('mfg.form.create_btn')}
         </button>

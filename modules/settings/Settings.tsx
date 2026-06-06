@@ -220,7 +220,7 @@ export const Settings: React.FC = () => {
       {/* Exchange Rates */}
       <section className="bg-light-card dark:bg-dark-card rounded-xl border border-light-border dark:border-dark-border p-6 shadow-sm">
         <h2 className="text-lg font-semibold text-light-text dark:text-dark-text mb-4 flex items-center">
-          <Icon name="wallet" className="w-5 h-5 mr-2 text-yellow-500" />
+          <Icon name="wallet" className="w-5 h-5 mr-2 text-[var(--amber)]" />
           {t('settings.rates.title')}
         </h2>
         <p className="text-sm text-light-textSec dark:text-dark-textSec mb-4">
@@ -229,7 +229,7 @@ export const Settings: React.FC = () => {
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
           {['USD', 'EUR', 'RUB', 'CNY'].map(curr => (
             <div key={curr}>
-              <label className="block text-xs font-bold text-gray-500 uppercase mb-1">
+              <label className="block text-xs font-bold text-light-textSec dark:text-dark-textSec uppercase mb-1">
                 {curr}
               </label>
               <input
@@ -238,7 +238,7 @@ export const Settings: React.FC = () => {
                 min="0"
                 value={localSettings.exchangeRates?.[curr] || 1}
                 onChange={(e) => handleRateChange(curr, e.target.value)}
-                className="w-full bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg px-3 py-2 text-light-text dark:text-dark-text font-mono focus:ring-2 focus:ring-yellow-500 outline-none"
+                className="w-full bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg px-3 py-2 text-light-text dark:text-dark-text font-mono focus:ring-2 focus:ring-[var(--amber)] outline-none"
               />
             </div>
           ))}
@@ -246,7 +246,7 @@ export const Settings: React.FC = () => {
         <div className="mt-4 flex justify-end">
           <button
             onClick={handleSaveSettings}
-            className="px-4 py-2 bg-primary-500 text-white rounded-lg font-medium hover:bg-primary-600 transition-colors shadow-sm"
+            className="px-4 py-2 bg-primary text-white rounded-lg font-medium hover:bg-[color:var(--iris)]/85 transition-colors shadow-sm"
           >
             {t('settings.save')}
           </button>
@@ -256,7 +256,7 @@ export const Settings: React.FC = () => {
       {/* Warehouse Settings */}
       <section className="bg-light-card dark:bg-dark-card rounded-xl border border-light-border dark:border-dark-border p-6 shadow-sm">
         <h2 className="text-lg font-semibold text-light-text dark:text-dark-text mb-4 flex items-center">
-          <Icon name="cube" className="w-5 h-5 mr-2 text-green-500" />
+          <Icon name="cube" className="w-5 h-5 mr-2 text-[var(--mint)]" />
           {t('settings.warehouses')}
         </h2>
         
@@ -271,7 +271,7 @@ export const Settings: React.FC = () => {
             />
             <button
               onClick={handleAddWarehouse}
-              className="px-4 py-2 bg-primary-500 text-white rounded-lg font-medium hover:bg-primary-600 transition-colors"
+              className="px-4 py-2 bg-primary text-white rounded-lg font-medium hover:bg-[color:var(--iris)]/85 transition-colors"
             >
               {t('settings.warehouses.add')}
             </button>
@@ -279,7 +279,7 @@ export const Settings: React.FC = () => {
 
           <div className="border border-light-border dark:border-dark-border rounded-lg overflow-hidden">
             <table className="w-full text-left text-sm">
-              <thead className="bg-gray-50 dark:bg-gray-800">
+              <thead className="bg-light-bg dark:bg-dark-bg">
                 <tr>
                   <th className="px-4 py-2">{t('inventory.table.name')}</th>
                   <th className="px-4 py-2 w-20"></th>
@@ -290,11 +290,11 @@ export const Settings: React.FC = () => {
                   <tr key={w.id}>
                     <td className="px-4 py-2 text-light-text dark:text-dark-text flex items-center">
                       {w.name}
-                      {w.isDefault && <span className="ml-2 px-2 py-0.5 bg-blue-100 text-blue-700 rounded-full text-xs font-bold">{t('settings.warehouses.default')}</span>}
+                      {w.isDefault && <span className="ml-2 px-2 py-0.5 bg-[color:var(--iris)]/15 text-[var(--iris)] rounded-full text-xs font-bold">{t('settings.warehouses.default')}</span>}
                     </td>
                     <td className="px-4 py-2 text-right">
                       {!w.isDefault && (
-                        <button onClick={() => deleteWarehouse(w.id)} className="text-red-500 hover:text-red-700">
+                        <button onClick={() => deleteWarehouse(w.id)} className="text-[var(--coral)] hover:text-[color:var(--coral)]/80">
                           <Icon name="trash" className="w-4 h-4" />
                         </button>
                       )}
@@ -327,7 +327,7 @@ export const Settings: React.FC = () => {
             </div>
             <button
               onClick={() => setDevMode(!isDevMode)}
-              className={`w-12 h-6 rounded-full p-1 transition-colors duration-200 ease-in-out ${isDevMode ? 'bg-green-500' : 'bg-gray-300 dark:bg-gray-600'}`}
+              className={`w-12 h-6 rounded-full p-1 transition-colors duration-200 ease-in-out ${isDevMode ? 'bg-[color:var(--mint)]' : 'bg-light-border dark:bg-dark-border'}`}
             >
               <div className={`w-4 h-4 bg-white rounded-full shadow-md transform transition-transform duration-200 ease-in-out ${isDevMode ? 'translate-x-6' : 'translate-x-0'}`} />
             </button>
@@ -349,7 +349,7 @@ export const Settings: React.FC = () => {
                <button
                  onClick={handleChangePin}
                  disabled={newPin.length !== 4}
-                 className="px-4 py-2 bg-primary-500 text-white rounded-lg font-medium hover:bg-primary-600 disabled:opacity-50 transition-colors"
+                 className="px-4 py-2 bg-primary text-white rounded-lg font-medium hover:bg-[color:var(--iris)]/85 disabled:opacity-50 transition-colors"
                >
                  OK
                </button>
@@ -362,14 +362,14 @@ export const Settings: React.FC = () => {
       <section className="bg-light-card dark:bg-dark-card rounded-xl border border-light-border dark:border-dark-border p-6 shadow-sm">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-semibold text-light-text dark:text-dark-text flex items-center">
-            <div className="w-5 h-5 mr-2 flex items-center justify-center text-blue-500">
+            <div className="w-5 h-5 mr-2 flex items-center justify-center text-[var(--iris)]">
                <Icon name="document-text" className="w-5 h-5" />
             </div>
             {t('settings.audit')}
           </h2>
           <button 
             onClick={clearAuditLog}
-            className="text-xs text-red-500 hover:underline"
+            className="text-xs text-[var(--coral)] hover:underline"
           >
             {t('common.clear')}
           </button>
@@ -385,7 +385,7 @@ export const Settings: React.FC = () => {
       {/* Diagnostics */}
       <section className="bg-light-card dark:bg-dark-card rounded-xl border border-light-border dark:border-dark-border p-6 shadow-sm">
         <h2 className="text-lg font-semibold text-light-text dark:text-dark-text mb-4 flex items-center">
-          <Icon name="search" className="w-5 h-5 mr-2 text-blue-500" />
+          <Icon name="search" className="w-5 h-5 mr-2 text-[var(--iris)]" />
           {t('settings.integrity.check')}
         </h2>
         <div className="flex items-center justify-between">
@@ -397,7 +397,7 @@ export const Settings: React.FC = () => {
           </div>
           <button
             onClick={handleIntegrityCheck}
-            className="px-4 py-2 bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 rounded-lg font-medium hover:bg-blue-200 dark:hover:bg-blue-900/50 transition-colors"
+            className="px-4 py-2 bg-[color:var(--iris)]/15 text-[var(--iris)] dark:bg-[color:var(--iris)]/30 dark:text-[var(--iris)] rounded-lg font-medium hover:bg-[color:var(--iris)]/25 dark:hover:bg-[color:var(--iris)]/45 transition-colors"
           >
             {t('settings.integrity.run')}
           </button>
@@ -407,7 +407,7 @@ export const Settings: React.FC = () => {
       {/* Controls & Policy */}
       <section className="bg-light-card dark:bg-dark-card rounded-xl border border-light-border dark:border-dark-border p-6 shadow-sm">
         <h2 className="text-lg font-semibold text-light-text dark:text-dark-text mb-4 flex items-center">
-          <Icon name="calculator" className="w-5 h-5 mr-2 text-purple-500" />
+          <Icon name="calculator" className="w-5 h-5 mr-2 text-[var(--iris)]" />
           {t('settings.controls')}
         </h2>
         
@@ -422,7 +422,7 @@ export const Settings: React.FC = () => {
                 type="date"
                 value={localSettings.lockDate || ''}
                 onChange={(e) => setLocalSettings({...localSettings, lockDate: e.target.value})}
-                className="w-full bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg px-3 py-2 text-light-text dark:text-dark-text focus:ring-2 focus:ring-purple-500 outline-none"
+                className="w-full bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg px-3 py-2 text-light-text dark:text-dark-text focus:ring-2 focus:ring-[var(--iris)] outline-none"
               />
               <p className="text-xs text-light-textSec dark:text-dark-textSec mt-1">
                 {t('settings.lock_desc')}
@@ -439,7 +439,7 @@ export const Settings: React.FC = () => {
                 max="100"
                 value={localSettings.defaultTaxRate}
                 onChange={(e) => setLocalSettings({...localSettings, defaultTaxRate: Number(e.target.value)})}
-                className="w-full bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg px-3 py-2 text-light-text dark:text-dark-text focus:ring-2 focus:ring-purple-500 outline-none"
+                className="w-full bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg px-3 py-2 text-light-text dark:text-dark-text focus:ring-2 focus:ring-[var(--iris)] outline-none"
               />
             </div>
           </div>
@@ -456,7 +456,7 @@ export const Settings: React.FC = () => {
             {renderAccountSelect(t('settings.map.cogs'), 'defaultCOGS', 'EXPENSE')}
             {renderAccountSelect(t('settings.map.payroll'), 'defaultPayrollExpense', 'EXPENSE')}
             {renderAccountSelect(t('settings.map.depr'), 'defaultDepreciationExpense', 'EXPENSE')}
-            <div className="my-2 border-t border-dashed border-gray-300 dark:border-gray-600"></div>
+            <div className="my-2 border-t border-dashed border-light-border dark:border-dark-border"></div>
             {renderAccountSelect('Tax Payable (Liability)', 'defaultTaxPayable', 'LIABILITY')}
             {renderAccountSelect(t('settings.map.tax_receivable'), 'defaultTaxReceivable', 'ASSET')}
           </div>
@@ -465,7 +465,7 @@ export const Settings: React.FC = () => {
         <div className="mt-6 flex justify-end">
           <button
             onClick={handleSaveSettings}
-            className="px-4 py-2 bg-purple-600 text-white rounded-lg font-medium hover:bg-purple-700 transition-colors shadow-sm"
+            className="px-4 py-2 bg-[color:var(--iris)] text-white rounded-lg font-medium hover:bg-[color:var(--iris)]/85 transition-colors shadow-sm"
           >
             {t('settings.save')}
           </button>
@@ -496,8 +496,8 @@ export const Settings: React.FC = () => {
                   onClick={() => setLanguage(lang.code)}
                   className={`px-3 py-2 rounded-lg text-sm font-medium border transition-all ${
                     language === lang.code
-                      ? 'bg-primary-500 text-white border-primary'
-                      : 'bg-transparent text-light-text dark:text-dark-text border-light-border dark:border-dark-border hover:bg-gray-100 dark:hover:bg-gray-800'
+                      ? 'bg-primary text-white border-primary'
+                      : 'bg-transparent text-light-text dark:text-dark-text border-light-border dark:border-dark-border hover:bg-light-bg dark:hover:bg-dark-bg'
                   }`}
                 >
                   {lang.label}
@@ -561,7 +561,7 @@ export const Settings: React.FC = () => {
         <div className="mt-6 flex justify-end">
           <button
             onClick={handleSaveSettings}
-            className="px-4 py-2 bg-secondary text-white rounded-lg font-medium hover:bg-green-600 transition-colors shadow-sm"
+            className="px-4 py-2 bg-secondary text-white rounded-lg font-medium hover:bg-[color:var(--mint)]/85 transition-colors shadow-sm"
           >
             {t('settings.save')}
           </button>
@@ -571,7 +571,7 @@ export const Settings: React.FC = () => {
       {/* Backup & Restore */}
       <section className="bg-light-card dark:bg-dark-card rounded-xl border border-light-border dark:border-dark-border p-6 shadow-sm">
         <h2 className="text-lg font-semibold text-light-text dark:text-dark-text mb-4 flex items-center">
-          <Icon name="cube" className="w-5 h-5 mr-2 text-orange-500" />
+          <Icon name="cube" className="w-5 h-5 mr-2 text-[var(--amber)]" />
           {t('settings.backup')}
         </h2>
         <p className="text-sm text-light-textSec dark:text-dark-textSec mb-4">
@@ -581,13 +581,13 @@ export const Settings: React.FC = () => {
         <div className="flex flex-col sm:flex-row gap-4">
            <button
              onClick={handleBackupDownload}
-             className="px-4 py-2 bg-primary-500 text-white rounded-lg font-medium hover:bg-primary-600 transition-colors shadow-sm flex items-center justify-center"
+             className="px-4 py-2 bg-primary text-white rounded-lg font-medium hover:bg-[color:var(--iris)]/85 transition-colors shadow-sm flex items-center justify-center"
            >
              <Icon name="plus" className="w-4 h-4 mr-2" />
              {t('settings.backup.create')}
            </button>
 
-           <label className="px-4 py-2 bg-gray-100 dark:bg-gray-800 text-light-text dark:text-dark-text border border-light-border dark:border-dark-border rounded-lg font-medium hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors cursor-pointer flex items-center justify-center">
+           <label className="px-4 py-2 bg-light-bg dark:bg-dark-bg text-light-text dark:text-dark-text border border-light-border dark:border-dark-border rounded-lg font-medium hover:bg-light-border dark:hover:bg-dark-border transition-colors cursor-pointer flex items-center justify-center">
              <Icon name="document-text" className="w-4 h-4 mr-2" />
              {t('settings.backup.restore')}
              <input 
@@ -609,36 +609,36 @@ export const Settings: React.FC = () => {
       {/* Initial Excel Import */}
       <section className="bg-light-card dark:bg-dark-card rounded-xl border border-light-border dark:border-dark-border p-6 shadow-sm opacity-80">
         <h2 className="text-lg font-semibold text-light-text dark:text-dark-text mb-4 flex items-center">
-          <Icon name="document-text" className="w-5 h-5 mr-2 text-blue-500" />
+          <Icon name="document-text" className="w-5 h-5 mr-2 text-[var(--iris)]" />
           {t('common.import_excel')}
         </h2>
         <div className="flex flex-col sm:flex-row items-center gap-4">
-          <label className="flex flex-col items-center justify-center w-full h-24 border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">
+          <label className="flex flex-col items-center justify-center w-full h-24 border-2 border-dashed border-light-border dark:border-dark-border rounded-lg cursor-pointer hover:bg-light-bg dark:hover:bg-dark-bg transition-colors">
             <div className="flex flex-col items-center justify-center pt-5 pb-6">
-              <p className="text-sm text-gray-500 dark:text-gray-400">Click to upload .xlsx</p>
+              <p className="text-sm text-light-textSec dark:text-dark-textSec">Click to upload .xlsx</p>
             </div>
             <input type="file" accept=".xlsx, .xls" className="hidden" onChange={handleExcelImport} />
           </label>
         </div>
         {importStatus && (
-          <div className="mt-4 p-3 bg-gray-100 dark:bg-gray-800 text-sm font-mono text-light-text dark:text-dark-text rounded">
+          <div className="mt-4 p-3 bg-light-bg dark:bg-dark-bg text-sm font-mono text-light-text dark:text-dark-text rounded border border-light-border dark:border-dark-border">
             {importStatus}
           </div>
         )}
       </section>
 
       {/* Danger Zone */}
-      <section className="bg-red-50 dark:bg-red-900/10 rounded-xl border border-red-200 dark:border-red-900/30 p-6 shadow-sm">
-        <h2 className="text-lg font-semibold text-red-700 dark:text-red-400 mb-2 flex items-center">
+      <section className="bg-[color:var(--coral)]/10 dark:bg-[color:var(--coral)]/10 rounded-xl border border-[color:var(--coral)]/35 dark:border-[color:var(--coral)]/30 p-6 shadow-sm">
+        <h2 className="text-lg font-semibold text-[var(--coral)] dark:text-[var(--coral)] mb-2 flex items-center">
           <Icon name="trash" className="w-5 h-5 mr-2" />
           {t('settings.data')}
         </h2>
-        <p className="text-sm text-red-600 dark:text-red-300 mb-4">
+        <p className="text-sm text-[var(--coral)] dark:text-[var(--coral)] mb-4">
           {t('settings.reset.desc')}
         </p>
         <button
           onClick={handleResetData}
-          className="px-4 py-2 bg-white dark:bg-red-900/20 border border-red-300 dark:border-red-800 text-red-600 dark:text-red-300 rounded-lg font-medium hover:bg-red-50 dark:hover:bg-red-900/40 transition-colors text-sm"
+          className="px-4 py-2 bg-white dark:bg-[color:var(--coral)]/20 border border-[color:var(--coral)]/40 dark:border-[color:var(--coral)]/40 text-[var(--coral)] dark:text-[var(--coral)] rounded-lg font-medium hover:bg-[color:var(--coral)]/10 dark:hover:bg-[color:var(--coral)]/30 transition-colors text-sm"
         >
           {t('settings.reset.btn')}
         </button>

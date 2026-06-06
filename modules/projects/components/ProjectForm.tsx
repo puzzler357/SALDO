@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Project, ProjectStatus } from '../../../types';
 import { useLanguage } from '../../../context/LanguageContext';
+import { Select } from '../../../components/primitives';
 
 interface ProjectFormProps {
   onSave: (data: Omit<Project, 'id'>) => void;
@@ -63,15 +64,16 @@ export const ProjectForm: React.FC<ProjectFormProps> = ({ onSave, onCancel, init
           <label className="block text-sm font-medium text-light-textSec dark:text-dark-textSec mb-1">
             {t('common.status')}
           </label>
-          <select
+          <Select
             value={formData.status}
-            onChange={e => setFormData({...formData, status: e.target.value as ProjectStatus})}
-            className="w-full bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg px-3 py-2 text-light-text dark:text-dark-text outline-none focus:ring-2 focus:ring-primary"
-          >
-            <option value="ACTIVE">{t('projects.status.active')}</option>
-            <option value="ARCHIVED">{t('projects.status.archived')}</option>
-            <option value="COMPLETED">{t('projects.status.completed')}</option>
-          </select>
+            onValueChange={value => setFormData({ ...formData, status: value as ProjectStatus })}
+            options={[
+              { value: 'ACTIVE', label: t('projects.status.active') },
+              { value: 'ARCHIVED', label: t('projects.status.archived') },
+              { value: 'COMPLETED', label: t('projects.status.completed') },
+            ]}
+            triggerClassName="w-full bg-light-bg dark:bg-dark-bg border-light-border dark:border-dark-border text-light-text dark:text-dark-text"
+          />
         </div>
         <div>
           <label className="block text-sm font-medium text-light-textSec dark:text-dark-textSec mb-1">
@@ -128,13 +130,13 @@ export const ProjectForm: React.FC<ProjectFormProps> = ({ onSave, onCancel, init
         <button
           type="button"
           onClick={onCancel}
-          className="px-4 py-2 rounded-lg text-sm font-medium text-light-textSec dark:text-dark-textSec hover:text-light-text dark:hover:text-dark-text hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+          className="px-4 py-2 rounded-lg text-sm font-medium text-light-textSec dark:text-dark-textSec hover:text-light-text dark:hover:text-dark-text hover:bg-light-hover dark:hover:bg-dark-hover transition-colors"
         >
           {t('common.cancel')}
         </button>
         <button
           type="submit"
-          className="px-4 py-2 rounded-lg text-sm font-medium bg-primary-500 text-white hover:bg-primary-600 transition-colors shadow-sm"
+          className="px-4 py-2 rounded-lg text-sm font-medium bg-primary text-white hover:bg-[color:var(--iris)]/85 transition-colors shadow-sm"
         >
           {t('common.save')}
         </button>

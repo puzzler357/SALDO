@@ -1,0 +1,25 @@
+@import url('https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600&display=swap');
+@import '@fontsource-variable/jetbrains-mono';
+
+:root {
+  --font-sans: "General Sans Variable", "General Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-synthesis: none;
+}
+
+code,
+kbd,
+pre,
+samp {
+  font-family: var(--font-mono);
+  font-feature-settings: "tnum", "lnum", "zero";
+}
+
+.tabular-nums {
+  font-feature-settings: "tnum", "lnum", "zero";
+  font-variant-numeric: tabular-nums lining-nums slashed-zero;
+}

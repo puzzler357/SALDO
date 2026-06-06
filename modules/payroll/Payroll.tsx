@@ -5,11 +5,20 @@ import { Employee, EmployeeStatus } from '../../types';
 import { PieceRateModal } from './components/PieceRateModal';
 import { Icon } from '../../components/Icons';
 import { formatCurrency } from '../../utils/formatters';
-import { Modal } from '../../components/Modal';
+import { Sheet } from '../../components/Sheet';
 import { EmployeeForm } from './components/EmployeeForm';
 import { EmployeeDetail } from './components/EmployeeDetail';
 import { EmployeesDB } from '../../db/helpers';
 import { TableSkeleton } from '../../components/Skeletons';
+import { BulkSelectionToolbar } from '../../components/BulkSelectionToolbar';
+import { useSelectableIds } from '../../hooks/useSelectableIds';
+import { AppShell } from '../../components/layout/AppShell';
+import { EntityList } from '../../components/layout/EntityList';
+import { DetailCanvas } from '../../components/layout/DetailCanvas';
+import { InspectorPanel } from '../../components/layout/InspectorPanel';
+import { NavRail } from '../../components/layout/NavRail';
+import { HeaderRail } from '../../components/layout/HeaderRail';
+import { TasksDock } from '../../components/layout/TasksDock';
 
 export const Payroll: React.FC = () => {
   const { t } = useLanguage();
@@ -22,6 +31,15 @@ export const Payroll: React.FC = () => {
   const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null);
   const [isPieceRateModalOpen, setIsPieceRateModalOpen] = useState(false);
   const [pendingPayrollAccounts, setPendingPayrollAccounts] = useState<{ expenseAcc: any; assetAcc: any } | null>(null);
+  const {
+    selectedIds: selectedEmployeeIds,
+    selectedCount,
+    clearSelection,
+    selectAll,
+    toggleSelection,
+    isSelected,
+    areAllSelected,
+  } = useSelectableIds();
 
   // Load from Dexie
   useEffect(() => {
@@ -63,6 +81,20 @@ export const Payroll: React.FC = () => {
     } catch (error) {
       console.error('[Payroll] Failed to add employee:', error);
       alert('Ошибка добавления сотрудника');
+    }
+  };
+
+  const handleBulkDeleteEmployees = async () => {
+    if (selectedEmployeeIds.length === 0) return;
+    if (!confirm(t('common.delete_confirm'))) return;
+
+    try {
+      await Promise.all(selectedEmployeeIds.map((id) => EmployeesDB.delete(id)));
+      setEmployees((current) => current.filter((employee) => !selectedEmployeeIds.includes(employee.id)));
+      clearSelection();
+    } catch (error) {
+      console.error('[Payroll] Failed to bulk delete employees:', error);
+      alert('Ошибка удаления сотрудников');
     }
   };
 
@@ -151,148 +183,89 @@ export const Payroll: React.FC = () => {
 
   const getStatusColor = (status: EmployeeStatus) => {
     switch (status) {
-      case 'ACTIVE': return 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300';
-      case 'ON_LEAVE': return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300';
-      case 'TERMINATED': return 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300';
-      default: return 'bg-gray-100 text-gray-800';
+      case 'ACTIVE': return 'bg-[color:var(--mint)]/15 text-[var(--mint)] dark:bg-[color:var(--mint)]/30 dark:text-[var(--mint)]';
+      case 'ON_LEAVE': return 'bg-[color:var(--amber)]/15 text-[var(--amber)] dark:bg-[color:var(--amber)]/30 dark:text-[var(--amber)]';
+      case 'TERMINATED': return 'bg-[color:var(--coral)]/15 text-[var(--coral)] dark:bg-[color:var(--coral)]/30 dark:text-[var(--coral)]';
+      default: return 'bg-light-hover dark:bg-dark-hover text-light-text dark:text-dark-text';
     }
   };
 
-  if (selectedEmployee) {
-    return (
-      <div className="p-4 md:p-6">
-        <EmployeeDetail 
-          employee={selectedEmployee} 
-          onBack={() => setSelectedEmployee(null)} 
-          transactions={transactions}
-        />
-      </div>
-    );
-  }
-
-  if (isLoading) {
-    return (
-      <div className="p-4 md:p-6 space-y-6">
-        <div className="flex justify-between items-center">
-          <div className="space-y-2">
-            <div className="h-8 w-48 bg-gray-200 dark:bg-gray-700 rounded animate-pulse" />
-            <div className="h-4 w-64 bg-gray-200 dark:bg-gray-700 rounded animate-pulse" />
-          </div>
-        </div>
-        <TableSkeleton rows={6} columns={5} />
-      </div>
-    );
-  }
-
   return (
-    <div className="p-4 md:p-6 space-y-6">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-light-text dark:text-dark-text">{t('payroll.title')}</h1>
-          <p className="text-light-textSec dark:text-dark-textSec text-sm">{t('payroll.subtitle')}</p>
-        </div>
-        <div className="flex gap-2">
-          <div className="relative">
-              <input
-                type="text"
-                placeholder={t('common.search')}
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-9 pr-4 py-2 bg-light-card dark:bg-dark-card border border-light-border dark:border-dark-border rounded-lg text-sm text-light-text dark:text-dark-text outline-none focus:ring-2 focus:ring-primary w-full sm:w-64"
-              />
-              <div className="absolute left-3 top-2.5 text-gray-400">
-                <Icon name="search" className="w-4 h-4" />
+    <AppShell
+      navRail={<NavRail isOpen={true} setIsOpen={() => {}} currentPage="payroll" onNavigate={() => {}} onOpenHelp={() => {}} />}
+      headerRail={<HeaderRail currentPath="/payroll" onOpenNav={() => {}} onOpenCopilot={() => {}} isCopilotOpen={false} />}
+      tasksDock={<TasksDock />}
+    >
+      <div className="flex flex-1 min-h-0">
+        <EntityList
+          title={t('payroll.title')}
+          count={filteredEmployees.length}
+          onCreate={() => setIsModalOpen(true)}
+          searchQuery={searchQuery}
+          onSearch={setSearchQuery}
+          filters={null}
+        >
+          {isLoading ? (
+            <div className="p-4"><TableSkeleton rows={6} columns={5} /></div>
+          ) : filteredEmployees.length === 0 ? (
+            <div className="py-12 text-center text-[var(--text-2)]">{t('payroll.empty')}</div>
+          ) : (
+            filteredEmployees.map(emp => (
+              <div
+                key={emp.id}
+                onClick={() => setSelectedEmployee(emp)}
+                className="flex flex-col gap-2 p-4 border-b border-[var(--border-hair)] cursor-pointer group hover:bg-[var(--bg-sunken)]"
+              >
+                <div className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={isSelected(emp.id)}
+                    onChange={e => { e.stopPropagation(); toggleSelection(emp.id, e.target.checked); }}
+                    className="h-4 w-4 rounded border-[var(--border-hair)] text-[var(--iris)] focus:ring-[var(--iris)]"
+                  />
+                  <span className="font-bold text-[var(--text-1)]">{emp.firstName} {emp.lastName}</span>
+                  <span className={`px-2 py-0.5 rounded text-[10px] uppercase font-bold tracking-wide ${getStatusColor(emp.status)}`}>{t(`payroll.status.${emp.status.toLowerCase().replace('_', '')}` as any) || emp.status}</span>
+                </div>
+                <div className="flex gap-4 text-sm text-[var(--text-2)]">
+                  <span>{emp.position}</span>
+                  {emp.department && <span>{emp.department}</span>}
+                </div>
+                <div className="flex gap-4 text-sm text-[var(--text-2)]">
+                  {emp.payType === 'PIECE_RATE'
+                    ? <span className="text-xs text-[var(--iris)] font-medium">Сдельная <span className="font-mono">{formatCurrency(emp.pieceRate ?? 0)}/ед</span></span>
+                    : <span className="font-mono">{formatCurrency(emp.salary)}</span>
+                  }
+                </div>
               </div>
-          </div>
-          <button 
-            onClick={handleRunPayroll}
-            className="flex items-center px-4 py-2 rounded-lg font-medium transition-colors shadow-sm text-white bg-green-600 hover:bg-green-700 whitespace-nowrap"
-          >
-            <Icon name="calculator" className="w-5 h-5 mr-2" />
-            <span className="hidden sm:inline">{t('payroll.pay_run')}</span>
-          </button>
-          <button 
-            onClick={() => setIsModalOpen(true)}
-            className="flex items-center px-4 py-2 rounded-lg font-medium transition-colors shadow-sm text-white bg-primary-500 hover:bg-primary-600 whitespace-nowrap"
-          >
-            <Icon name="plus" className="w-5 h-5 mr-2" />
-            <span className="hidden sm:inline">{t('payroll.add')}</span>
-          </button>
-        </div>
+            ))
+          )}
+        </EntityList>
+        <DetailCanvas>
+          {selectedEmployee ? (
+            <EmployeeDetail 
+              employee={selectedEmployee} 
+              onBack={() => setSelectedEmployee(null)} 
+              transactions={transactions}
+            />
+          ) : (
+            <div className="flex flex-col items-center justify-center h-full text-[var(--text-2)]">{t('payroll.select_employee')}</div>
+          )}
+        </DetailCanvas>
+        <InspectorPanel>
+          {/* Метаданные, вложения, история изменений, CoPilotCard — TODO */}
+        </InspectorPanel>
       </div>
-
-      {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="bg-light-card dark:bg-dark-card p-4 rounded-xl border border-light-border dark:border-dark-border shadow-sm">
-          <div className="text-light-textSec dark:text-dark-textSec text-xs uppercase font-bold mb-1">{t('payroll.employees')}</div>
-          <div className="text-2xl font-bold text-light-text dark:text-dark-text">{employees.length}</div>
-          <div className="text-sm text-green-600">{activeEmployees.length} {t('payroll.status.active').toLowerCase()}</div>
-        </div>
-        <div className="bg-light-card dark:bg-dark-card p-4 rounded-xl border border-light-border dark:border-dark-border shadow-sm">
-          <div className="text-light-textSec dark:text-dark-textSec text-xs uppercase font-bold mb-1">{t('payroll.total_monthly')}</div>
-          <div className="text-2xl font-bold text-light-text dark:text-dark-text">{formatCurrency(totalMonthlyPayroll)}</div>
-          <div className="text-sm text-light-textSec dark:text-dark-textSec">TMT</div>
-        </div>
-      </div>
-
-      {/* Employee Table */}
-      <div className="bg-light-card dark:bg-dark-card rounded-xl border border-light-border dark:border-dark-border shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="bg-gray-50 dark:bg-gray-800/50 border-b border-light-border dark:border-dark-border text-light-textSec dark:text-dark-textSec text-xs uppercase">
-                <th className="py-3 px-4 font-semibold">{t('payroll.table.name')}</th>
-                <th className="py-3 px-4 font-semibold">{t('payroll.table.position')}</th>
-                <th className="py-3 px-4 font-semibold text-right">{t('payroll.table.salary')}</th>
-                <th className="py-3 px-4 font-semibold text-center">{t('payroll.table.status')}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-light-border dark:divide-dark-border">
-              {filteredEmployees.map((emp) => (
-                <tr 
-                  key={emp.id} 
-                  className="hover:bg-gray-50 dark:hover:bg-gray-800/30 transition-colors cursor-pointer group"
-                  onClick={() => setSelectedEmployee(emp)}
-                >
-                  <td className="py-3 px-4">
-                    <div className="font-medium text-light-text dark:text-dark-text group-hover:text-primary transition-colors">{emp.firstName} {emp.lastName}</div>
-                    <div className="text-xs text-light-textSec dark:text-dark-textSec">{emp.department}</div>
-                  </td>
-                  <td className="py-3 px-4 text-light-text dark:text-dark-text text-sm">
-                    {emp.position}
-                  </td>
-                  <td className="py-3 px-4 text-right font-mono text-light-text dark:text-dark-text">
-                    {emp.payType === 'PIECE_RATE'
-                      ? <span className="text-xs text-purple-600 dark:text-purple-400 font-medium">Сдельная<br/><span className="font-mono">{formatCurrency(emp.pieceRate ?? 0)}/ед</span></span>
-                      : formatCurrency(emp.salary)
-                    }
-                  </td>
-                  <td className="py-3 px-4 text-center">
-                    <span className={`inline-flex px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(emp.status)}`}>
-                      {t(`payroll.status.${emp.status.toLowerCase().replace('_', '')}` as any) || emp.status}
-                    </span>
-                  </td>
-                </tr>
-              ))}
-               {filteredEmployees.length === 0 && (
-                <tr><td colSpan={4} className="py-8 text-center text-gray-500">{t('payroll.empty')}</td></tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <Modal
+      <Sheet
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         title={t('payroll.add')}
+        size="lg"
       >
         <EmployeeForm 
           onSave={handleAddEmployee} 
           onCancel={() => setIsModalOpen(false)}
         />
-      </Modal>
-
+      </Sheet>
       {isPieceRateModalOpen && pendingPayrollAccounts && (
         <PieceRateModal
           employees={activeEmployees.filter(e => e.payType === 'PIECE_RATE')}
@@ -300,6 +273,6 @@ export const Payroll: React.FC = () => {
           onCancel={() => { setIsPieceRateModalOpen(false); setPendingPayrollAccounts(null); }}
         />
       )}
-    </div>
+    </AppShell>
   );
 };

@@ -2,6 +2,9 @@ import React, { useState } from 'react';
 import { InventoryItem, InventoryOperationType, Account } from '../../../types';
 import { useLanguage } from '../../../context/LanguageContext';
 import { formatCurrency } from '../../../utils/formatters';
+import { Field } from '../../../components/Field';
+import { Input } from '../../../components/Input';
+import { Select } from '../../../components/primitives';
 
 interface OperationModalProps {
   item: InventoryItem;
@@ -37,84 +40,73 @@ export const OperationModal: React.FC<OperationModalProps> = ({ item, operation,
   const isPurchase = operation === 'PURCHASE';
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      <div className="bg-gray-50 dark:bg-gray-800/50 p-3 rounded-lg border border-light-border dark:border-dark-border mb-4">
-        <div className="text-sm text-light-textSec dark:text-dark-textSec mb-1">{t('inventory.stock_card')}</div>
-        <div className="font-bold text-light-text dark:text-dark-text">{item.sku} - {item.name}</div>
-        <div className="text-sm mt-1 flex justify-between">
+    <form onSubmit={handleSubmit} className="space-y-5">
+      <div className="rounded-2xl border border-[var(--border-hair)] bg-[var(--bg-sunken)] p-4">
+        <div className="mb-1 text-sm text-[var(--text-3)]">{t('inventory.stock_card')}</div>
+        <div className="font-semibold text-[var(--text-1)]">{item.sku} - {item.name}</div>
+        <div className="mt-1 flex justify-between text-sm text-[var(--text-2)]">
           <span>{t('inventory.table.quantity')}: {item.quantity} {item.unit}</span>
           <span>{t('inventory.table.cost')}: {formatCurrency(item.averageCost)}</span>
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
-        <div>
-          <label className="block text-sm font-medium text-light-textSec dark:text-dark-textSec mb-1">
-            {t('inventory.modal.qty')}
-          </label>
-          <input
+      <div className="grid gap-4 md:grid-cols-2">
+        <Field label={t('inventory.modal.qty')} required>
+          <Input
             type="number"
             min="1"
             required
             value={qty}
-            onChange={e => setQty(e.target.value)}
-            className="w-full bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg px-3 py-2 text-light-text dark:text-dark-text outline-none focus:ring-2 focus:ring-primary font-mono"
+            onChange={(e) => setQty(e.target.value)}
+            leadingIcon="hash"
+            inputClassName="font-mono"
           />
-        </div>
-        <div>
-          <label className="block text-sm font-medium text-light-textSec dark:text-dark-textSec mb-1">
-            {t('inventory.table.price')} ({t('common.unit')})
-          </label>
-          <input
+        </Field>
+        <Field label={`${t('inventory.table.price')} (${t('common.unit')})`} required>
+          <Input
             type="number"
             min="0.01"
             step="0.01"
             required
             value={unitPrice}
-            onChange={e => setUnitPrice(e.target.value)}
-            className="w-full bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg px-3 py-2 text-light-text dark:text-dark-text outline-none focus:ring-2 focus:ring-primary font-mono"
+            onChange={(e) => setUnitPrice(e.target.value)}
+            leadingIcon="money"
+            inputClassName="font-mono"
           />
-        </div>
+        </Field>
       </div>
 
-      <div>
-        <label className="block text-sm font-medium text-light-textSec dark:text-dark-textSec mb-1">
-          {t('inventory.modal.account')}
-        </label>
-        <select
-          required
-          value={accountId}
-          onChange={e => setAccountId(e.target.value)}
-          className="w-full bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg px-3 py-2 text-light-text dark:text-dark-text outline-none focus:ring-2 focus:ring-primary"
-        >
-          <option value="">{t('cmd.footer.select')}...</option>
-          {paymentAccounts.map(acc => (
-            <option key={acc.id} value={acc.id}>
-              {acc.name} ({formatCurrency(acc.balance)})
-            </option>
-          ))}
-        </select>
-        <p className="text-xs text-light-textSec dark:text-dark-textSec mt-1">
+      <Field label={t('inventory.modal.account')} required>
+        <Select
+          value={accountId || '__none'}
+          onValueChange={(value) => setAccountId(value === '__none' ? '' : value)}
+          options={[
+            { value: '__none', label: `${t('cmd.footer.select')}...` },
+            ...paymentAccounts.map((acc) => ({ value: acc.id, label: `${acc.name} (${formatCurrency(acc.balance)})` })),
+          ]}
+          triggerClassName="h-12 w-full rounded-xl bg-[var(--bg-sunken)] border-[var(--border-hair)] text-[var(--text-1)]"
+        />
+        <p className="text-xs text-[var(--text-3)]">
           {isPurchase ? t('accounting.credit') : t('accounting.debit')}
         </p>
-      </div>
+      </Field>
 
-      <div className="flex justify-between items-center pt-4 border-t border-light-border dark:border-dark-border mt-6">
-        <div className="text-lg font-bold text-light-text dark:text-dark-text">
+      <div className="flex items-center justify-between border-t border-[var(--border-hair)] pt-4">
+        <div className="text-lg font-semibold text-[var(--text-1)]">
           {formatCurrency(total)}
         </div>
-        <div className="flex space-x-3">
+        <div className="flex gap-3">
           <button
             type="button"
             onClick={onCancel}
-            className="px-4 py-2 rounded-lg text-sm font-medium text-light-textSec dark:text-dark-textSec hover:text-light-text dark:hover:text-dark-text hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+            className="rounded-lg border border-[var(--border-hair)] bg-transparent px-4 py-2 text-sm font-medium text-[var(--text-2)] transition-colors hover:bg-[var(--bg-sunken)] hover:text-[var(--text-1)]"
           >
             {t('common.cancel')}
           </button>
           <button
             type="submit"
-            className={`px-4 py-2 rounded-lg text-sm font-medium text-white shadow-sm transition-colors ${
-              isPurchase ? 'bg-secondary hover:bg-green-600' : 'bg-primary-500 hover:bg-primary-600'
+            className={`rounded-lg px-4 py-2 text-sm font-medium text-white transition-colors ${
+              isPurchase ? 'bg-[var(--mint)] hover:brightness-105' : 'bg-[var(--iris)] hover:brightness-105'
             }`}
           >
             {t('common.confirm')}

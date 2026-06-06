@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Contact, ContactType } from '../../../types';
 import { useLanguage } from '../../../context/LanguageContext';
+import { Select } from '../../../components/primitives';
 
 interface ContactFormProps {
   onSave: (data: Omit<Contact, 'id'>) => void;
@@ -44,15 +45,16 @@ export const ContactForm: React.FC<ContactFormProps> = ({ onSave, onCancel }) =>
           <label className="block text-sm font-medium text-light-textSec dark:text-dark-textSec mb-1">
             {t('contacts.table.type')}
           </label>
-          <select
+          <Select
             value={formData.type}
-            onChange={e => setFormData({...formData, type: e.target.value as ContactType})}
-            className="w-full bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg px-3 py-2 text-light-text dark:text-dark-text outline-none focus:ring-2 focus:ring-primary"
-          >
-            <option value="CUSTOMER">{t('contacts.type.customer')}</option>
-            <option value="SUPPLIER">{t('contacts.type.supplier')}</option>
-            <option value="BOTH">{t('contacts.type.both')}</option>
-          </select>
+            onValueChange={(value) => setFormData({ ...formData, type: value as ContactType })}
+            options={[
+              { value: 'CUSTOMER', label: t('contacts.type.customer') },
+              { value: 'SUPPLIER', label: t('contacts.type.supplier') },
+              { value: 'BOTH', label: t('contacts.type.both') },
+            ]}
+            triggerClassName="w-full bg-light-bg dark:bg-dark-bg border-light-border dark:border-dark-border text-light-text dark:text-dark-text"
+          />
         </div>
         <div>
           <label className="block text-sm font-medium text-light-textSec dark:text-dark-textSec mb-1">
@@ -108,13 +110,13 @@ export const ContactForm: React.FC<ContactFormProps> = ({ onSave, onCancel }) =>
         <button
           type="button"
           onClick={onCancel}
-          className="px-4 py-2 rounded-lg text-sm font-medium text-light-textSec dark:text-dark-textSec hover:text-light-text dark:hover:text-dark-text hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+          className="px-4 py-2 rounded-lg text-sm font-medium text-light-textSec dark:text-dark-textSec hover:text-light-text dark:hover:text-dark-text hover:bg-light-bg dark:hover:bg-dark-bg transition-colors"
         >
           {t('common.cancel')}
         </button>
         <button
           type="submit"
-          className="px-4 py-2 rounded-lg text-sm font-medium bg-primary-500 text-white hover:bg-primary-600 transition-colors shadow-sm"
+          className="px-4 py-2 rounded-lg text-sm font-medium bg-primary text-white hover:bg-[color:var(--iris)]/85 transition-colors shadow-sm"
         >
           {t('common.save')}
         </button>

@@ -34,14 +34,14 @@ export const Pagination: React.FC<PaginationProps> = ({
         <button
           onClick={onPrev}
           disabled={currentPage === 1}
-          className="relative inline-flex items-center px-4 py-2 border border-light-border dark:border-dark-border text-sm font-medium rounded-md text-light-text dark:text-dark-text bg-light-bg dark:bg-dark-bg hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-50"
+          className="relative inline-flex items-center px-4 py-2 border border-light-border dark:border-dark-border text-sm font-medium rounded-md text-light-text dark:text-dark-text bg-light-bg dark:bg-dark-bg hover:bg-light-hover dark:hover:bg-dark-hover disabled:opacity-50"
         >
           Назад
         </button>
         <button
           onClick={onNext}
           disabled={currentPage === maxPage}
-          className="ml-3 relative inline-flex items-center px-4 py-2 border border-light-border dark:border-dark-border text-sm font-medium rounded-md text-light-text dark:text-dark-text bg-light-bg dark:bg-dark-bg hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-50"
+          className="ml-3 relative inline-flex items-center px-4 py-2 border border-light-border dark:border-dark-border text-sm font-medium rounded-md text-light-text dark:text-dark-text bg-light-bg dark:bg-dark-bg hover:bg-light-hover dark:hover:bg-dark-hover disabled:opacity-50"
         >
           Вперед
         </button>
@@ -74,7 +74,7 @@ export const Pagination: React.FC<PaginationProps> = ({
             <button
               onClick={onPrev}
               disabled={currentPage === 1}
-              className="relative inline-flex items-center px-2 py-2 rounded-l-md border border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-bg text-sm font-medium text-light-textSec dark:text-dark-textSec hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="relative inline-flex items-center px-2 py-2 rounded-l-md border border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-bg text-sm font-medium text-light-textSec dark:text-dark-textSec hover:bg-light-hover dark:hover:bg-dark-hover disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <span className="sr-only">Previous</span>
               <Icon name="arrowRight" className="h-5 w-5 transform rotate-180" />
@@ -87,7 +87,7 @@ export const Pagination: React.FC<PaginationProps> = ({
             <button
               onClick={onNext}
               disabled={currentPage === maxPage}
-              className="relative inline-flex items-center px-2 py-2 rounded-r-md border border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-bg text-sm font-medium text-light-textSec dark:text-dark-textSec hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="relative inline-flex items-center px-2 py-2 rounded-r-md border border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-bg text-sm font-medium text-light-textSec dark:text-dark-textSec hover:bg-light-hover dark:hover:bg-dark-hover disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <span className="sr-only">Next</span>
               <Icon name="arrowRight" className="h-5 w-5" />

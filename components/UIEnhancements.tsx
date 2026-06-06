@@ -32,7 +32,7 @@ export const ScrollToTop: React.FC = () => {
   return (
     <button
       onClick={smoothScrollToTop}
-      className="fixed bottom-6 right-6 z-50 w-12 h-12 bg-primary text-white rounded-full shadow-lg hover:bg-blue-600 hover:shadow-xl transition-all duration-200 hover:scale-110 flex items-center justify-center group animate-in slide-in-from-bottom-4 fade-in no-print"
+      className="fixed bottom-6 right-6 z-50 w-12 h-12 bg-primary text-white rounded-full shadow-lg hover:bg-[color:var(--iris)]/85 hover:shadow-xl transition-all duration-200 hover:scale-110 flex items-center justify-center group animate-in slide-in-from-bottom-4 fade-in no-print"
       aria-label="Scroll to top"
     >
       <Icon name="chevronUp" className="w-6 h-6 group-hover:-translate-y-0.5 transition-transform" />
@@ -65,9 +65,9 @@ export const PageProgressBar: React.FC = () => {
   }, []);
 
   return (
-    <div className="fixed top-0 left-0 right-0 h-1 bg-gray-200 dark:bg-gray-700 z-50 no-print">
+    <div className="fixed top-0 left-0 right-0 h-1 bg-light-border dark:bg-dark-border z-50 no-print">
       <div
-        className="h-full bg-gradient-to-r from-primary to-blue-600 transition-all duration-150 ease-out"
+        className="h-full bg-gradient-to-r from-primary to-[color:var(--iris)] transition-all duration-150 ease-out"
         style={{ width: `${scrollProgress}%` }}
       />
     </div>
@@ -97,9 +97,9 @@ export const FloatingActionButton: React.FC<{
       <div className="relative">
         {/* Label tooltip */}
         {label && (
-          <div className="absolute bottom-full mb-2 right-0 px-3 py-2 bg-gray-900 dark:bg-gray-700 text-white text-sm rounded-lg shadow-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
+          <div className="absolute bottom-full mb-2 right-0 px-3 py-2 bg-dark-card dark:bg-dark-hover text-white text-sm rounded-lg shadow-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
             {label}
-            <div className="absolute top-full right-4 w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-gray-900 dark:border-t-gray-700" />
+            <div className="absolute top-full right-4 w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-dark-card dark:border-t-dark-hover" />
           </div>
         )}
 
@@ -122,15 +122,15 @@ export const Breadcrumbs: React.FC<{
   items: Array<{ label: string; href?: string; onClick?: () => void }>;
 }> = ({ items }) => {
   return (
-    <nav className="flex items-center space-x-2 text-sm text-gray-600 dark:text-gray-400 mb-4">
+    <nav className="flex items-center space-x-2 text-sm text-light-textSec dark:text-dark-textSec mb-4">
       {items.map((item, index) => (
         <React.Fragment key={index}>
           {index > 0 && (
-            <Icon name="chevronRight" className="w-4 h-4 text-gray-400" />
+            <Icon name="chevronRight" className="w-4 h-4 text-light-textSec dark:text-dark-textSec" />
           )}
           
           {index === items.length - 1 ? (
-            <span className="font-medium text-gray-900 dark:text-white">
+            <span className="font-medium text-light-text dark:text-dark-text">
               {item.label}
             </span>
           ) : (
@@ -163,16 +163,16 @@ export const Tooltip: React.FC<{
   };
 
   const arrowClasses = {
-    top: 'top-full left-1/2 -translate-x-1/2 border-l-4 border-r-4 border-t-4 border-transparent border-t-gray-900 dark:border-t-gray-700',
-    bottom: 'bottom-full left-1/2 -translate-x-1/2 border-l-4 border-r-4 border-b-4 border-transparent border-b-gray-900 dark:border-b-gray-700',
-    left: 'left-full top-1/2 -translate-y-1/2 border-t-4 border-b-4 border-l-4 border-transparent border-l-gray-900 dark:border-l-gray-700',
-    right: 'right-full top-1/2 -translate-y-1/2 border-t-4 border-b-4 border-r-4 border-transparent border-r-gray-900 dark:border-r-gray-700',
+    top: 'top-full left-1/2 -translate-x-1/2 border-l-4 border-r-4 border-t-4 border-transparent border-t-dark-card dark:border-t-dark-hover',
+    bottom: 'bottom-full left-1/2 -translate-x-1/2 border-l-4 border-r-4 border-b-4 border-transparent border-b-dark-card dark:border-b-dark-hover',
+    left: 'left-full top-1/2 -translate-y-1/2 border-t-4 border-b-4 border-l-4 border-transparent border-l-dark-card dark:border-l-dark-hover',
+    right: 'right-full top-1/2 -translate-y-1/2 border-t-4 border-b-4 border-r-4 border-transparent border-r-dark-card dark:border-r-dark-hover',
   };
 
   return (
     <div className="relative group inline-block">
       {children}
-      <div className={`absolute ${positionClasses[position]} px-3 py-2 bg-gray-900 dark:bg-gray-700 text-white text-xs rounded-lg shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50`}>
+      <div className={`absolute ${positionClasses[position]} px-3 py-2 bg-dark-card dark:bg-dark-hover text-white text-xs rounded-lg shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50`}>
         {content}
         <div className={`absolute ${arrowClasses[position]} w-0 h-0`} />
       </div>
@@ -190,12 +190,12 @@ export const Badge: React.FC<{
   dot?: boolean;
 }> = ({ children, variant = 'primary', size = 'md', dot = false }) => {
   const variantClasses = {
-    primary: 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400',
-    success: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400',
-    warning: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400',
-    danger: 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400',
-    info: 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-400',
-    gray: 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300',
+    primary: 'bg-[color:var(--iris)]/15 text-[var(--iris)] dark:bg-[color:var(--iris)]/30 dark:text-[var(--iris)]',
+    success: 'bg-[color:var(--mint)]/15 text-[var(--mint)] dark:bg-[color:var(--mint)]/30 dark:text-[var(--mint)]',
+    warning: 'bg-[color:var(--amber)]/15 text-[var(--amber)] dark:bg-[color:var(--amber)]/30 dark:text-[var(--amber)]',
+    danger: 'bg-[color:var(--coral)]/15 text-[var(--coral)] dark:bg-[color:var(--coral)]/30 dark:text-[var(--coral)]',
+    info: 'bg-[color:var(--iris)]/15 text-[var(--iris)] dark:bg-[color:var(--iris)]/30 dark:text-[var(--iris)]',
+    gray: 'bg-light-hover text-light-text dark:bg-dark-hover dark:text-dark-textSec',
   };
 
   const sizeClasses = {
@@ -205,12 +205,12 @@ export const Badge: React.FC<{
   };
 
   const dotColors = {
-    primary: 'bg-blue-500',
-    success: 'bg-green-500',
-    warning: 'bg-yellow-500',
-    danger: 'bg-red-500',
-    info: 'bg-purple-500',
-    gray: 'bg-gray-500',
+    primary: 'bg-[color:var(--iris)]',
+    success: 'bg-[color:var(--mint)]',
+    warning: 'bg-[color:var(--amber)]',
+    danger: 'bg-[color:var(--coral)]',
+    info: 'bg-[color:var(--iris)]',
+    gray: 'bg-light-textSec dark:bg-dark-textSec',
   };
 
   return (
@@ -231,14 +231,14 @@ export const Divider: React.FC<{
   if (text) {
     return (
       <div className={`relative flex items-center ${className}`}>
-        <div className="flex-grow border-t border-gray-300 dark:border-gray-600" />
-        <span className="flex-shrink mx-4 text-sm text-gray-500 dark:text-gray-400">
+        <div className="flex-grow border-t border-light-border dark:border-dark-border" />
+        <span className="flex-shrink mx-4 text-sm text-light-textSec dark:text-dark-textSec">
           {text}
         </span>
-        <div className="flex-grow border-t border-gray-300 dark:border-gray-600" />
+        <div className="flex-grow border-t border-light-border dark:border-dark-border" />
       </div>
     );
   }
 
-  return <div className={`border-t border-gray-300 dark:border-gray-600 ${className}`} />;
+  return <div className={`border-t border-light-border dark:border-dark-border ${className}`} />;
 };

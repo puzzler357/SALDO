@@ -1,15 +1,12 @@
 import React from 'react';
+import { Skeleton as PrimitiveSkeleton, Spinner } from './primitives';
 
 interface SkeletonProps {
   className?: string;
 }
 
 export const Skeleton: React.FC<SkeletonProps> = ({ className = '' }) => {
-  return (
-    <div
-      className={`animate-pulse bg-gray-200 dark:bg-gray-700 rounded ${className}`}
-    />
-  );
+  return <PrimitiveSkeleton className={className} />;
 };
 
 interface CardSkeletonProps {
@@ -41,7 +38,7 @@ export const TableSkeleton: React.FC<TableSkeletonProps> = ({ rows = 5, columns 
       <div className="overflow-x-auto">
         <table className="w-full">
           <thead>
-            <tr className="bg-gray-50 dark:bg-gray-800/50 border-b border-light-border dark:border-dark-border">
+            <tr className="bg-light-hover dark:bg-dark-hover border-b border-light-border dark:border-dark-border">
               {Array.from({ length: columns }).map((_, i) => (
                 <th key={i} className="py-3 px-4">
                   <Skeleton className="h-4 w-24" />
@@ -88,7 +85,5 @@ export const StatsSkeleton: React.FC<StatsSkeletonProps> = ({ count = 4 }) => {
 };
 
 export const LoadingSpinner: React.FC<{ className?: string }> = ({ className = 'w-8 h-8' }) => {
-  return (
-    <div className={`animate-spin rounded-full border-4 border-gray-200 dark:border-gray-700 border-t-primary ${className}`} />
-  );
+  return <Spinner size="lg" className={className} />;
 };

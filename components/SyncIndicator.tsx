@@ -118,20 +118,20 @@ export const SyncIndicator: React.FC = () => {
     <div 
       className={`fixed bottom-4 right-4 px-4 py-2 rounded-full shadow-lg text-sm font-medium flex items-center z-50 transition-all cursor-pointer border no-print ${
         color === 'green'
-          ? 'bg-light-card dark:bg-dark-card border-green-500 text-green-600 dark:text-green-400'
+          ? 'bg-light-card dark:bg-dark-card border-[color:var(--mint)] text-[var(--mint)] dark:text-[var(--mint)]'
           : color === 'yellow'
-          ? 'bg-light-card dark:bg-dark-card border-yellow-500 text-yellow-600 dark:text-yellow-400'
-          : 'bg-red-50 dark:bg-red-900/50 border-red-500 text-red-600 dark:text-red-400'
+          ? 'bg-light-card dark:bg-dark-card border-[color:var(--amber)] text-[var(--amber)] dark:text-[var(--amber)]'
+          : 'bg-[color:var(--coral)]/10 dark:bg-[color:var(--coral)]/50 border-[color:var(--coral)] text-[var(--coral)] dark:text-[var(--coral)]'
       }`}
       title={tooltipText()}
     >
       <span 
         className={`w-2.5 h-2.5 rounded-full mr-2 ${
           color === 'green' 
-            ? 'bg-green-500 animate-pulse' 
+            ? 'bg-[color:var(--mint)] animate-pulse' 
             : color === 'yellow'
-            ? 'bg-yellow-500 animate-pulse'
-            : 'bg-red-500'
+            ? 'bg-[color:var(--amber)] animate-pulse'
+            : 'bg-[color:var(--coral)]'
         }`}
       ></span>
       <span className="hidden sm:inline">
@@ -141,7 +141,7 @@ export const SyncIndicator: React.FC = () => {
         {syncStatus === 'syncing' ? '⟳' : syncStatus === 'idle' ? '✓' : '✗'}
       </span>
       {pendingOps > 0 && (
-        <span className="ml-2 px-2 py-0.5 bg-blue-500 text-white rounded-full text-xs">
+        <span className="ml-2 px-2 py-0.5 bg-[color:var(--iris)] text-white rounded-full text-xs">
           {pendingOps}
         </span>
       )}

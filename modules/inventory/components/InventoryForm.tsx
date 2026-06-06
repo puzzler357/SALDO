@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
 import { InventoryItem } from '../../../types';
 import { useLanguage } from '../../../context/LanguageContext';
+import { Field } from '../../../components/Field';
+import { Input } from '../../../components/Input';
+import { Select } from '../../../components/primitives';
 
 interface InventoryFormProps {
   onSave: (data: Omit<InventoryItem, 'id'>) => void;
@@ -33,98 +36,89 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ onSave, onCancel }
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      <div className="grid grid-cols-2 gap-4">
-        <div>
-          <label className="block text-sm font-medium text-light-textSec dark:text-dark-textSec mb-1">
-            {t('inventory.table.sku')}
-          </label>
-          <input
+    <form onSubmit={handleSubmit} className="space-y-5">
+      <div className="grid gap-4 md:grid-cols-2">
+        <Field label={t('inventory.table.sku')} required>
+          <Input
             type="text"
             required
             value={formData.sku}
-            onChange={e => setFormData({...formData, sku: e.target.value})}
-            className="w-full bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg px-3 py-2 text-light-text dark:text-dark-text outline-none focus:ring-2 focus:ring-primary font-mono"
+            onChange={(e) => setFormData({ ...formData, sku: e.target.value })}
             placeholder="ITEM-001"
+            leadingIcon="tag"
+            inputClassName="font-mono"
           />
-        </div>
-        <div>
-          <label className="block text-sm font-medium text-light-textSec dark:text-dark-textSec mb-1">
-            {t('inventory.form.unit')}
-          </label>
-          <select
+        </Field>
+
+        <Field label={t('inventory.form.unit')} required>
+          <Select
             value={formData.unit}
-            onChange={e => setFormData({...formData, unit: e.target.value})}
-            className="w-full bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg px-3 py-2 text-light-text dark:text-dark-text outline-none focus:ring-2 focus:ring-primary"
-          >
-            <option value="шт">Шт (Pcs)</option>
-            <option value="кг">Кг (Kg)</option>
-            <option value="м">Метр (m)</option>
-            <option value="м²">М² (m²)</option>
-            <option value="м³">М³ (m³)</option>
-            <option value="л">Литр (L)</option>
-            <option value="кор">Коробка (Box)</option>
-            <option value="компл">Комплект (Set)</option>
-          </select>
-        </div>
+            onValueChange={(value) => setFormData({ ...formData, unit: value })}
+            options={[
+              { value: 'шт', label: 'Шт (Pcs)' },
+              { value: 'кг', label: 'Кг (Kg)' },
+              { value: 'м', label: 'Метр (m)' },
+              { value: 'м²', label: 'М² (m²)' },
+              { value: 'м³', label: 'М³ (m³)' },
+              { value: 'л', label: 'Литр (L)' },
+              { value: 'кор', label: 'Коробка (Box)' },
+              { value: 'компл', label: 'Комплект (Set)' },
+            ]}
+            triggerClassName="h-12 w-full rounded-xl bg-[var(--bg-sunken)] border-[var(--border-hair)] text-[var(--text-1)]"
+          />
+        </Field>
       </div>
 
-      <div>
-        <label className="block text-sm font-medium text-light-textSec dark:text-dark-textSec mb-1">
-          {t('inventory.table.name')}
-        </label>
-        <input
+      <Field label={t('inventory.table.name')} required>
+        <Input
           type="text"
           required
           value={formData.name}
-          onChange={e => setFormData({...formData, name: e.target.value})}
-          className="w-full bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg px-3 py-2 text-light-text dark:text-dark-text outline-none focus:ring-2 focus:ring-primary"
+          onChange={(e) => setFormData({ ...formData, name: e.target.value })}
           placeholder="Ex: MacBook Pro 14"
         />
-      </div>
+      </Field>
 
-      <div className="grid grid-cols-2 gap-4">
-        <div>
-          <label className="block text-sm font-medium text-light-textSec dark:text-dark-textSec mb-1">
-            {t('inventory.form.category')}
-          </label>
-          <input
+      <div className="grid gap-4 md:grid-cols-2">
+        <Field label={t('inventory.form.category')}>
+          <Input
             type="text"
             list="categories"
             value={formData.category}
-            onChange={e => setFormData({...formData, category: e.target.value})}
-            className="w-full bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg px-3 py-2 text-light-text dark:text-dark-text outline-none focus:ring-2 focus:ring-primary"
+            onChange={(e) => setFormData({ ...formData, category: e.target.value })}
             placeholder="..."
           />
           <datalist id="categories">
-            {categories.map(c => <option key={c} value={c} />)}
+            {categories.map((category) => (
+              <option key={category} value={category} />
+            ))}
           </datalist>
-        </div>
-        <div>
-          <label className="block text-sm font-medium text-light-textSec dark:text-dark-textSec mb-1">
-            {t('inventory.table.price')}
-          </label>
-          <input
+        </Field>
+
+        <Field label={t('inventory.table.price')}>
+          <Input
             type="number"
             min="0"
             value={formData.salesPrice}
-            onChange={e => setFormData({...formData, salesPrice: e.target.value})}
-            className="w-full bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg px-3 py-2 text-light-text dark:text-dark-text outline-none focus:ring-2 focus:ring-primary font-mono"
+            onChange={(e) => setFormData({ ...formData, salesPrice: e.target.value })}
+            placeholder="0.00"
+            leadingIcon="money"
+            inputClassName="font-mono"
           />
-        </div>
+        </Field>
       </div>
 
-      <div className="flex justify-end space-x-3 pt-4 border-t border-light-border dark:border-dark-border mt-6">
+      <div className="flex justify-end gap-3 border-t border-[var(--border-hair)] pt-4">
         <button
           type="button"
           onClick={onCancel}
-          className="px-4 py-2 rounded-lg text-sm font-medium text-light-textSec dark:text-dark-textSec hover:text-light-text dark:hover:text-dark-text hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+          className="rounded-lg border border-[var(--border-hair)] bg-transparent px-4 py-2 text-sm font-medium text-[var(--text-2)] transition-colors hover:bg-[var(--bg-sunken)] hover:text-[var(--text-1)]"
         >
           {t('common.cancel')}
         </button>
         <button
           type="submit"
-          className="px-4 py-2 rounded-lg text-sm font-medium bg-primary-500 text-white hover:bg-primary-600 transition-colors shadow-sm"
+          className="rounded-lg bg-[var(--iris)] px-4 py-2 text-sm font-medium text-white transition-colors hover:brightness-105"
         >
           {t('common.save')}
         </button>

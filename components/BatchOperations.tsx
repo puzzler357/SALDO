@@ -7,6 +7,11 @@ export interface BatchActionsBarProps {
   onDelete?: () => void;
   onEdit?: () => void;
   onExport?: () => void;
+  selectedCountLabel?: string;
+  exportLabel?: string;
+  editLabel?: string;
+  deleteLabel?: string;
+  deselectLabel?: string;
   customActions?: Array<{
     label: string;
     icon?: string;
@@ -27,6 +32,11 @@ export const BatchActionsBar: React.FC<BatchActionsBarProps> = ({
   onDelete,
   onEdit,
   onExport,
+  selectedCountLabel = 'selected',
+  exportLabel = 'Export',
+  editLabel = 'Edit',
+  deleteLabel = 'Delete',
+  deselectLabel = 'Clear selection',
   customActions = [],
   isProcessing = false,
 }) => {
@@ -35,25 +45,25 @@ export const BatchActionsBar: React.FC<BatchActionsBarProps> = ({
   const getVariantClasses = (variant?: 'primary' | 'secondary' | 'danger') => {
     switch (variant) {
       case 'primary':
-        return 'bg-primary text-white hover:bg-blue-600';
+        return 'bg-primary text-white hover:bg-[color:var(--iris)]/85';
       case 'danger':
-        return 'bg-red-600 text-white hover:bg-red-700';
+        return 'bg-[color:var(--coral)] text-white hover:bg-[color:var(--coral)]/85';
       case 'secondary':
       default:
-        return 'bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-600';
+        return 'bg-light-hover dark:bg-dark-hover text-light-textSec dark:text-dark-textSec hover:bg-light-border dark:hover:bg-dark-border';
     }
   };
 
   return (
     <div className="fixed bottom-6 left-1/2 transform -translate-x-1/2 z-50 animate-in slide-in-from-bottom-4">
-      <div className="bg-white dark:bg-gray-800 rounded-xl shadow-2xl border border-gray-200 dark:border-gray-700 px-6 py-4 flex items-center gap-4">
+      <div className="bg-light-card dark:bg-dark-card rounded-xl shadow-2xl border border-light-border dark:border-dark-border px-6 py-4 flex items-center gap-4">
         {/* Selected Count */}
-        <div className="flex items-center gap-2 pr-4 border-r border-gray-300 dark:border-gray-600">
+        <div className="flex items-center gap-2 pr-4 border-r border-light-border dark:border-dark-border">
           <div className="w-8 h-8 bg-primary/10 rounded-full flex items-center justify-center">
             <Icon name="check" className="w-4 h-4 text-primary" />
           </div>
-          <span className="font-semibold text-gray-900 dark:text-white">
-            {selectedCount} selected
+          <span className="font-semibold text-light-text dark:text-dark-text">
+            {selectedCount} {selectedCountLabel}
           </span>
         </div>
 
@@ -67,10 +77,11 @@ export const BatchActionsBar: React.FC<BatchActionsBarProps> = ({
               className={`px-4 py-2 rounded-lg font-medium transition-colors flex items-center gap-2 ${getVariantClasses('secondary')} ${
                 isProcessing ? 'opacity-50 cursor-not-allowed' : ''
               }`}
-              title="Export selected"
+              title={exportLabel}
+              aria-label={exportLabel}
             >
               <Icon name="download" className="w-4 h-4" />
-              <span className="hidden sm:inline">Export</span>
+              <span className="hidden sm:inline">{exportLabel}</span>
             </button>
           )}
 
@@ -82,10 +93,11 @@ export const BatchActionsBar: React.FC<BatchActionsBarProps> = ({
               className={`px-4 py-2 rounded-lg font-medium transition-colors flex items-center gap-2 ${getVariantClasses('primary')} ${
                 isProcessing ? 'opacity-50 cursor-not-allowed' : ''
               }`}
-              title="Edit selected"
+              title={editLabel}
+              aria-label={editLabel}
             >
               <Icon name="edit" className="w-4 h-4" />
-              <span className="hidden sm:inline">Edit</span>
+              <span className="hidden sm:inline">{editLabel}</span>
             </button>
           )}
 
@@ -99,6 +111,7 @@ export const BatchActionsBar: React.FC<BatchActionsBarProps> = ({
                 isProcessing ? 'opacity-50 cursor-not-allowed' : ''
               }`}
               title={action.label}
+              aria-label={action.label}
             >
               {action.icon && <Icon name={action.icon} className="w-4 h-4" />}
               <span className="hidden sm:inline">{action.label}</span>
@@ -113,10 +126,11 @@ export const BatchActionsBar: React.FC<BatchActionsBarProps> = ({
               className={`px-4 py-2 rounded-lg font-medium transition-colors flex items-center gap-2 ${getVariantClasses('danger')} ${
                 isProcessing ? 'opacity-50 cursor-not-allowed' : ''
               }`}
-              title="Delete selected"
+              title={deleteLabel}
+              aria-label={deleteLabel}
             >
               <Icon name="trash" className="w-4 h-4" />
-              <span className="hidden sm:inline">Delete</span>
+              <span className="hidden sm:inline">{deleteLabel}</span>
             </button>
           )}
 
@@ -124,10 +138,11 @@ export const BatchActionsBar: React.FC<BatchActionsBarProps> = ({
           <button
             onClick={onDeselectAll}
             disabled={isProcessing}
-            className={`px-3 py-2 rounded-lg font-medium transition-colors flex items-center gap-2 border border-gray-300 dark:border-gray-600 ${getVariantClasses('secondary')} ${
+            className={`px-3 py-2 rounded-lg font-medium transition-colors flex items-center gap-2 border border-light-border dark:border-dark-border ${getVariantClasses('secondary')} ${
               isProcessing ? 'opacity-50 cursor-not-allowed' : ''
             }`}
-            title="Clear selection"
+            title={deselectLabel}
+            aria-label={deselectLabel}
           >
             <Icon name="close" className="w-4 h-4" />
           </button>
@@ -158,7 +173,7 @@ export const SelectionCheckbox: React.FC<{
           className={`w-5 h-5 border-2 rounded transition-all ${
             checked
               ? 'bg-primary border-primary'
-              : 'bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 group-hover:border-primary'
+              : 'bg-white dark:bg-dark-card border-light-border dark:border-dark-border group-hover:border-primary'
           }`}
         >
           {checked && (
@@ -167,7 +182,7 @@ export const SelectionCheckbox: React.FC<{
         </div>
       </div>
       {label && (
-        <span className="ml-2 text-sm text-gray-700 dark:text-gray-300">
+        <span className="ml-2 text-sm text-light-textSec dark:text-dark-textSec">
           {label}
         </span>
       )}
@@ -197,7 +212,7 @@ export const SelectAllCheckbox: React.FC<{
           className={`w-5 h-5 border-2 rounded transition-all ${
             checked || indeterminate
               ? 'bg-primary border-primary'
-              : 'bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 group-hover:border-primary'
+              : 'bg-white dark:bg-dark-card border-light-border dark:border-dark-border group-hover:border-primary'
           }`}
         >
           {indeterminate && !checked && (
@@ -211,7 +226,7 @@ export const SelectAllCheckbox: React.FC<{
         </div>
       </div>
       {label && (
-        <span className="ml-2 text-sm font-medium text-gray-700 dark:text-gray-300">
+        <span className="ml-2 text-sm font-medium text-light-textSec dark:text-dark-textSec">
           {label}
         </span>
       )}

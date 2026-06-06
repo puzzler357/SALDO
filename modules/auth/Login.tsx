@@ -49,13 +49,13 @@ export const Login: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-900 to-slate-900 p-4">
-      <div className="bg-white dark:bg-[#1E1E1E] rounded-2xl shadow-2xl overflow-hidden w-full max-w-md flex flex-col">
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[color:var(--iris)] to-dark-bg p-4">
+      <div className="bg-white dark:bg-dark-card rounded-2xl shadow-2xl overflow-hidden w-full max-w-md flex flex-col">
         
         {/* Header */}
-        <div className="bg-primary-500 p-8 text-center relative overflow-hidden">
+        <div className="bg-primary p-8 text-center relative overflow-hidden">
           {isDevMode && (
-            <div className="absolute top-2 right-2 bg-yellow-400 text-yellow-900 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">
+            <div className="absolute top-2 right-2 bg-[color:var(--amber)] text-[color:rgba(36,28,10,0.92)] text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">
               Dev Mode
             </div>
           )}
@@ -63,7 +63,7 @@ export const Login: React.FC = () => {
             <span className="text-3xl font-bold text-white">G</span>
           </div>
           <h1 className="text-2xl font-bold text-white relative z-10">Global Accounting System</h1>
-          <p className="text-blue-100 text-sm mt-1 relative z-10">{t('auth.welcome')}</p>
+          <p className="text-[color:rgba(225,230,255,0.85)] text-sm mt-1 relative z-10">{t('auth.welcome')}</p>
         </div>
 
         {/* Body */}
@@ -71,7 +71,7 @@ export const Login: React.FC = () => {
           <form onSubmit={handleLogin} className="space-y-6">
             
             {error && (
-              <div className="text-center text-red-500 text-sm bg-red-50 dark:bg-red-900/20 py-2 rounded-lg animate-shake">
+              <div className="text-center text-[var(--coral)] text-sm bg-[color:var(--coral)]/12 dark:bg-[color:var(--coral)]/20 py-2 rounded-lg animate-shake">
                 {error}
               </div>
             )}
@@ -79,18 +79,18 @@ export const Login: React.FC = () => {
             {isDevMode ? (
               /* --- Dev Mode UI --- */
               <div className="space-y-4">
-                <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-xl text-center">
-                  <p className="text-sm text-blue-800 dark:text-blue-300 font-medium mb-2">
+                <div className="bg-[color:var(--iris)]/12 dark:bg-[color:var(--iris)]/20 p-4 rounded-xl text-center">
+                  <p className="text-sm text-[var(--iris)] dark:text-[var(--iris)] font-medium mb-2">
                     {t('auth.dev_mode')}
                   </p>
-                  <p className="text-xs text-blue-600 dark:text-blue-400">
+                  <p className="text-xs text-[var(--iris)] dark:text-[var(--iris)]">
                     {t('auth.dev_desc')}
                   </p>
                 </div>
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="w-full py-4 bg-green-600 text-white rounded-xl font-bold text-lg hover:bg-green-700 disabled:opacity-50 transition-colors shadow-lg shadow-green-500/30 flex items-center justify-center"
+                  className="w-full py-4 bg-[color:var(--mint)] text-white rounded-xl font-bold text-lg hover:bg-[color:var(--mint)]/85 disabled:opacity-50 transition-colors shadow-lg shadow-[0_14px_36px_rgba(92,214,166,0.24)] flex items-center justify-center"
                 >
                   <Icon name="arrowRight" className="w-5 h-5 mr-2" />
                   {t('auth.quick_login')}
@@ -100,14 +100,14 @@ export const Login: React.FC = () => {
               /* --- Recovery Mode UI --- */
               <div className="space-y-4">
                  <div>
-                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                   <label className="block text-sm font-medium text-light-textSec dark:text-dark-textSec mb-1">
                      {t('auth.enter_token')}
                    </label>
                    <input
                      type="text"
                      value={pin}
                      onChange={(e) => setPin(e.target.value)}
-                     className="w-full text-center text-lg py-3 rounded-xl border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary outline-none"
+                     className="w-full text-center text-lg py-3 rounded-xl border border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-bg text-light-text dark:text-dark-text focus:ring-2 focus:ring-primary outline-none"
                      placeholder="admin-recovery"
                      autoFocus
                    />
@@ -115,14 +115,14 @@ export const Login: React.FC = () => {
                  <button
                     type="submit"
                     disabled={!pin || isSubmitting}
-                    className="w-full py-4 bg-primary-500 text-white rounded-xl font-bold text-lg hover:bg-primary-600 disabled:opacity-50 transition-colors shadow-lg shadow-blue-500/30"
+                    className="w-full py-4 bg-primary text-white rounded-xl font-bold text-lg hover:bg-[color:var(--iris)]/85 disabled:opacity-50 transition-colors shadow-lg shadow-[0_14px_36px_rgba(91,107,255,0.24)]"
                   >
                     {t('auth.login')}
                   </button>
                   <button
                     type="button"
                     onClick={toggleRecovery}
-                    className="w-full py-2 text-sm text-gray-500 dark:text-gray-400 hover:text-primary transition-colors"
+                    className="w-full py-2 text-sm text-light-textSec dark:text-dark-textSec hover:text-primary transition-colors"
                   >
                     {t('auth.back_to_pin')}
                   </button>
@@ -137,8 +137,8 @@ export const Login: React.FC = () => {
                       key={i} 
                       className={`w-4 h-4 rounded-full border-2 transition-all duration-200 ${
                         pin.length > i 
-                          ? 'bg-primary-500 border-primary scale-110' 
-                          : 'bg-transparent border-gray-300 dark:border-gray-600'
+                          ? 'bg-primary border-primary scale-110' 
+                          : 'bg-transparent border-light-border dark:border-dark-border'
                       }`}
                     />
                   ))}
@@ -151,7 +151,7 @@ export const Login: React.FC = () => {
                       key={num}
                       type="button"
                       onClick={() => handleNumClick(num.toString())}
-                      className="h-14 rounded-xl text-xl font-bold bg-gray-50 dark:bg-gray-800 text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 active:scale-95 transition-all"
+                      className="h-14 rounded-xl text-xl font-bold bg-light-bg dark:bg-dark-bg text-light-text dark:text-dark-text hover:bg-light-border dark:hover:bg-dark-border active:scale-95 transition-all"
                     >
                       {num}
                     </button>
@@ -160,14 +160,14 @@ export const Login: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => handleNumClick('0')}
-                    className="h-14 rounded-xl text-xl font-bold bg-gray-50 dark:bg-gray-800 text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 active:scale-95 transition-all"
+                    className="h-14 rounded-xl text-xl font-bold bg-light-bg dark:bg-dark-bg text-light-text dark:text-dark-text hover:bg-light-border dark:hover:bg-dark-border active:scale-95 transition-all"
                   >
                     0
                   </button>
                   <button
                     type="button"
                     onClick={handleBackspace}
-                    className="h-14 rounded-xl flex items-center justify-center text-gray-500 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 active:scale-95 transition-all"
+                    className="h-14 rounded-xl flex items-center justify-center text-light-textSec dark:text-dark-textSec hover:text-[var(--coral)] hover:bg-[color:var(--coral)]/12 dark:hover:bg-[color:var(--coral)]/20 active:scale-95 transition-all"
                   >
                     <Icon name="arrowRight" className="w-6 h-6 transform rotate-180" />
                   </button>
@@ -176,7 +176,7 @@ export const Login: React.FC = () => {
                 <button
                   type="submit"
                   disabled={pin.length !== 4 || isSubmitting}
-                  className="w-full py-4 bg-primary-500 text-white rounded-xl font-bold text-lg hover:bg-primary-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-lg shadow-blue-500/30"
+                  className="w-full py-4 bg-primary text-white rounded-xl font-bold text-lg hover:bg-[color:var(--iris)]/85 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-lg shadow-[0_14px_36px_rgba(91,107,255,0.24)]"
                 >
                   {isSubmitting ? '...' : t('auth.login')}
                 </button>
@@ -185,11 +185,11 @@ export const Login: React.FC = () => {
                    <button
                     type="button"
                     onClick={toggleRecovery}
-                    className="text-xs text-gray-400 hover:text-primary transition-colors block w-full"
+                    className="text-xs text-light-textSec dark:text-dark-textSec hover:text-primary transition-colors block w-full"
                    >
                      {t('auth.recovery')}
                    </button>
-                   <p className="text-xs text-gray-300 dark:text-gray-600 font-mono">
+                   <p className="text-xs text-light-textSec dark:text-dark-textSec font-mono opacity-80">
                      Default PIN: 0000
                    </p>
                 </div>

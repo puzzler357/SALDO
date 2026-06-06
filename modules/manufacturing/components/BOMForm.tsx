@@ -3,6 +3,7 @@ import { BillOfMaterials, BOMComponent, InventoryItem } from '../../../types';
 import { useLanguage } from '../../../context/LanguageContext';
 import { Icon } from '../../../components/Icons';
 import { InventoryDB } from '../../../db/helpers';
+import { Select } from '../../../components/primitives';
 
 interface BOMFormProps {
   onSave: (bom: Omit<BillOfMaterials, 'id'>) => void;
@@ -72,19 +73,15 @@ export const BOMForm: React.FC<BOMFormProps> = ({ onSave, onCancel }) => {
         <label className="block text-sm font-medium text-light-textSec dark:text-dark-textSec mb-1">
           {t('mfg.bom.finished_good')} *
         </label>
-        <select
-          required
-          value={finishedGoodId}
-          onChange={e => setFinishedGoodId(e.target.value)}
-          className="w-full bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg px-3 py-2 text-light-text dark:text-dark-text outline-none focus:ring-2 focus:ring-primary"
-        >
-          <option value="">-- {t('mfg.bom.select_product')} --</option>
-          {inventory.map(item => (
-            <option key={item.id} value={item.id}>
-              {item.name} ({item.sku})
-            </option>
-          ))}
-        </select>
+        <Select
+          value={finishedGoodId || '__none'}
+          onValueChange={(value) => setFinishedGoodId(value === '__none' ? '' : value)}
+          options={[
+            { value: '__none', label: `-- ${t('mfg.bom.select_product')} --` },
+            ...inventory.map((item) => ({ value: item.id, label: `${item.name} (${item.sku})` })),
+          ]}
+          triggerClassName="w-full bg-light-bg dark:bg-dark-bg border-light-border dark:border-dark-border text-light-text dark:text-dark-text"
+        />
       </div>
 
       <div className="space-y-2">
@@ -93,18 +90,17 @@ export const BOMForm: React.FC<BOMFormProps> = ({ onSave, onCancel }) => {
         </label>
         {components.map((comp, index) => (
           <div key={index} className="flex gap-2">
-            <select
-              value={comp.inventoryItemId}
-              onChange={e => updateComponent(index, 'inventoryItemId', e.target.value)}
-              className="flex-1 bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg px-2 py-1 text-sm text-light-text dark:text-dark-text"
-            >
-              <option value="">{t('mfg.bom.select_material')}...</option>
-              {inventory.map(item => (
-                <option key={item.id} value={item.id} disabled={item.id === finishedGoodId}>
-                  {item.name}
-                </option>
-              ))}
-            </select>
+            <Select
+              value={comp.inventoryItemId || '__none'}
+              onValueChange={(value) => updateComponent(index, 'inventoryItemId', value === '__none' ? '' : value)}
+              options={[
+                { value: '__none', label: `${t('mfg.bom.select_material')}...` },
+                ...inventory
+                  .filter((item) => item.id !== finishedGoodId)
+                  .map((item) => ({ value: item.id, label: item.name })),
+              ]}
+              triggerClassName="flex-1 bg-light-bg dark:bg-dark-bg border-light-border dark:border-dark-border text-sm text-light-text dark:text-dark-text"
+            />
             <input
               type="number"
               min="0.001"
@@ -117,7 +113,7 @@ export const BOMForm: React.FC<BOMFormProps> = ({ onSave, onCancel }) => {
             <button
               type="button"
               onClick={() => removeComponent(index)}
-              className="p-1 text-red-500 hover:bg-red-100 dark:hover:bg-red-900/30 rounded"
+              className="p-1 text-[var(--coral)] hover:bg-[color:var(--coral)]/15 dark:hover:bg-[color:var(--coral)]/30 rounded"
             >
               <Icon name="close" className="w-4 h-4" />
             </button>
@@ -136,13 +132,13 @@ export const BOMForm: React.FC<BOMFormProps> = ({ onSave, onCancel }) => {
         <button
           type="button"
           onClick={onCancel}
-          className="px-4 py-2 rounded-lg text-sm font-medium text-light-textSec dark:text-dark-textSec hover:text-light-text dark:hover:text-dark-text hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+          className="px-4 py-2 rounded-lg text-sm font-medium text-light-textSec dark:text-dark-textSec hover:text-light-text dark:hover:text-dark-text hover:bg-light-bg dark:hover:bg-dark-bg transition-colors"
         >
           {t('common.cancel')}
         </button>
         <button
           type="submit"
-          className="px-4 py-2 rounded-lg text-sm font-medium bg-primary-500 text-white hover:bg-primary-600 transition-colors shadow-sm"
+          className="px-4 py-2 rounded-lg text-sm font-medium bg-primary text-white hover:bg-[color:var(--iris)]/85 transition-colors shadow-sm"
         >
           {t('common.save')}
         </button>

@@ -1,6 +1,11 @@
+import fs from 'fs';
 import path from 'path';
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
+
+const packageJson = JSON.parse(
+  fs.readFileSync(path.resolve(__dirname, 'package.json'), 'utf-8')
+) as { name?: string; version?: string };
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
@@ -19,7 +24,9 @@ export default defineConfig(({ mode }) => {
       plugins: [react()],
       define: {
         'process.env.API_KEY': JSON.stringify(env.GEMINI_API_KEY),
-        'process.env.GEMINI_API_KEY': JSON.stringify(env.GEMINI_API_KEY)
+        'process.env.GEMINI_API_KEY': JSON.stringify(env.GEMINI_API_KEY),
+        __APP_NAME__: JSON.stringify(packageJson.name || 'gas'),
+        __APP_VERSION__: JSON.stringify(packageJson.version || '0.0.0')
       },
       resolve: {
         alias: {
@@ -32,6 +39,27 @@ export default defineConfig(({ mode }) => {
         // don't minify for easier debugging of Tauri builds
         minify: isTauri ? 'esbuild' : 'esbuild',
         sourcemap: !!env.TAURI_ENV_DEBUG,
+        chunkSizeWarningLimit: 1000,
+        rollupOptions: {
+          output: {
+            manualChunks(id) {
+              if (id.includes('node_modules')) {
+                if (id.includes('exceljs')) return 'exceljs-vendor';
+                if (id.includes('/xlsx/')) return 'xlsx-vendor';
+                if (id.includes('/dexie/') || id.includes('/dexie-react-hooks/')) return 'data-vendor';
+                if (id.includes('/@tauri-apps/')) return 'tauri-vendor';
+                if (id.includes('/socket.io-client/')) return 'realtime-vendor';
+                if (id.includes('recharts')) return 'charts-vendor';
+                if (id.includes('jspdf')) return 'pdf-vendor';
+                return 'vendor';
+              }
+
+              if (id.includes('/utils/excel.ts') || id.includes('/utils/export.ts')) return 'excel-utils';
+
+              return undefined;
+            },
+          },
+        },
       },
     };
 });

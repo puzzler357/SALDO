@@ -8,6 +8,7 @@ interface HotkeyConfig {
   altKey?: boolean;
   shiftKey?: boolean;
   metaKey?: boolean; // Command on Mac
+  systemKey?: boolean; // Ctrl on Windows/Linux, Cmd on macOS
   action: () => void;
   preventDefault?: boolean;
 }
@@ -28,12 +29,17 @@ export const useHotkeys = (hotkeys: HotkeyConfig[]) => {
       }
 
       for (const config of hotkeys) {
+        const matchesSystemKey = config.systemKey ? (e.ctrlKey || e.metaKey) : true;
+        const matchesCtrlKey = config.systemKey ? true : !!e.ctrlKey === !!config.ctrlKey;
+        const matchesMetaKey = config.systemKey ? true : !!e.metaKey === !!config.metaKey;
+
         if (
           e.key.toLowerCase() === config.key.toLowerCase() &&
-          !!e.ctrlKey === !!config.ctrlKey &&
+          matchesCtrlKey &&
           !!e.altKey === !!config.altKey &&
           !!e.shiftKey === !!config.shiftKey &&
-          !!e.metaKey === !!config.metaKey
+          matchesMetaKey &&
+          matchesSystemKey
         ) {
           if (config.preventDefault !== false) {
             e.preventDefault();

@@ -24,7 +24,7 @@ export const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({
   return (
     <div className={`flex items-center gap-2 ${className}`}>
       {showLabel && (
-        <Icon name="language" className="w-4 h-4 text-gray-500 dark:text-gray-400" />
+        <Icon name="language" className="w-4 h-4 text-light-textSec dark:text-dark-textSec" />
       )}
       <select
         value={language}
@@ -55,14 +55,14 @@ export const LanguageSwitcherCompact: React.FC = () => {
   ];
 
   return (
-    <div className="flex items-center gap-1 bg-gray-100 dark:bg-gray-800 rounded-lg p-1">
+    <div className="flex items-center gap-1 bg-light-hover dark:bg-dark-hover rounded-lg p-1">
       {languages.map((lang) => (
         <button
           key={lang.code}
           onClick={() => setLanguage(lang.code)}
           className={`px-2 py-1 rounded text-xl transition-all ${
             language === lang.code
-              ? 'bg-white dark:bg-gray-700 shadow-sm scale-110'
+              ? 'bg-light-card dark:bg-dark-card shadow-sm scale-110'
               : 'opacity-50 hover:opacity-100'
           }`}
           title={getLanguageName(lang.code)}

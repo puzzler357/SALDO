@@ -1,10 +1,10 @@
 // ============================================
-// Virtual Table Component
+// Virtual / Data Table Component
 // High-performance table for 10,000+ rows
 // Phase 3: Performance Optimization
 // ============================================
 
-import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 export interface VirtualTableColumn<T> {
   key: string;
@@ -13,6 +13,11 @@ export interface VirtualTableColumn<T> {
   render?: (item: T, index: number) => React.ReactNode;
   sortable?: boolean;
   align?: 'left' | 'center' | 'right';
+  includeInTotals?: boolean;
+  editable?: boolean;
+  editor?: 'text' | 'number';
+  getValue?: (item: T) => unknown;
+  parseValue?: (raw: string, item: T) => unknown;
 }
 
 export interface VirtualTableProps<T> {
@@ -26,45 +31,65 @@ export interface VirtualTableProps<T> {
   getRowId?: (item: T) => string | number;
   emptyMessage?: string;
   loading?: boolean;
+  density?: 'compact' | 'regular' | 'comfortable';
+  stickyHeader?: boolean;
+  frozenCols?: number;
+  totalsRow?: Record<string, unknown>;
+  rowClassName?: (item: T, index: number) => string;
+  onEdit?: (rowId: string, columnId: string, value: unknown) => void | Promise<void>;
+  selection?: 'single' | 'multi';
+  selectedIds?: string[];
+  onSelectionChange?: (selectedIds: string[]) => void;
+  onRowExpand?: (row: T) => React.ReactNode;
 }
 
-/**
- * Virtual Table Component
- * Renders only visible rows for optimal performance
- * Handles 10,000+ rows smoothly at 60fps
- */
 export function VirtualTable<T extends Record<string, any>>({
   data,
   columns,
-  rowHeight = 48,
+  rowHeight,
   overscan = 5,
   className = '',
   onRowClick,
   selectedId,
   getRowId,
   emptyMessage = 'No data available',
-  loading = false
+  loading = false,
+  density = 'regular',
+  stickyHeader = true,
+  frozenCols = 0,
+  totalsRow,
+  rowClassName,
+  onEdit,
+  selection,
+  selectedIds,
+  onSelectionChange,
+  onRowExpand,
 }: VirtualTableProps<T>) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [scrollTop, setScrollTop] = useState(0);
   const [containerHeight, setContainerHeight] = useState(600);
+  const [activeCell, setActiveCell] = useState<{ rowId: string; columnKey: string } | null>(null);
+  const [editDraft, setEditDraft] = useState('');
+  const [editedCells, setEditedCells] = useState<Record<string, number>>({});
+  const [selectedRows, setSelectedRows] = useState<Record<string, true>>({});
+  const [expandedRowId, setExpandedRowId] = useState<string | null>(null);
 
-  // Calculate visible range
+  const resolvedRowHeight = rowHeight ?? (density === 'compact' ? 40 : density === 'comfortable' ? 56 : 48);
+  const densityPaddingY = density === 'compact' ? 'py-1.5' : density === 'comfortable' ? 'py-3' : 'py-2.5';
+
   const visibleRange = useMemo(() => {
-    const startIndex = Math.max(0, Math.floor(scrollTop / rowHeight) - overscan);
+    const startIndex = Math.max(0, Math.floor(scrollTop / resolvedRowHeight) - overscan);
     const endIndex = Math.min(
       data.length - 1,
-      Math.ceil((scrollTop + containerHeight) / rowHeight) + overscan
+      Math.ceil((scrollTop + containerHeight) / resolvedRowHeight) + overscan
     );
     return { startIndex, endIndex };
-  }, [scrollTop, containerHeight, rowHeight, overscan, data.length]);
+  }, [scrollTop, containerHeight, resolvedRowHeight, overscan, data.length]);
 
-  // Handle scroll
   const handleScroll = useCallback((e: React.UIEvent<HTMLDivElement>) => {
     setScrollTop(e.currentTarget.scrollTop);
   }, []);
 
-  // Measure container height
   useEffect(() => {
     if (!containerRef.current) return;
 
@@ -79,129 +104,450 @@ export function VirtualTable<T extends Record<string, any>>({
     return () => resizeObserver.disconnect();
   }, []);
 
-  // Total height for virtual scrolling
-  const totalHeight = data.length * rowHeight;
+  useEffect(() => {
+    if (!selection) {
+      setSelectedRows({});
+      return;
+    }
 
-  // Visible items
+    if (!selectedIds) {
+      return;
+    }
+
+    const next: Record<string, true> = {};
+    for (const id of selectedIds) {
+      next[String(id)] = true;
+    }
+    setSelectedRows(next);
+  }, [selection, selectedIds]);
+
+  const totalHeight = data.length * resolvedRowHeight;
+
+  const getRowIdentity = useCallback((item: T, index: number) => {
+    return String(getRowId ? getRowId(item) : index);
+  }, [getRowId]);
+
   const visibleItems = useMemo(() => {
     const items: Array<{ item: T; index: number; offset: number }> = [];
-    for (let i = visibleRange.startIndex; i <= visibleRange.endIndex; i++) {
-      if (data[i]) {
+
+    for (let index = visibleRange.startIndex; index <= visibleRange.endIndex; index += 1) {
+      if (data[index]) {
         items.push({
-          item: data[i],
-          index: i,
-          offset: i * rowHeight
+          item: data[index],
+          index,
+          offset: index * resolvedRowHeight,
         });
       }
     }
-    return items;
-  }, [data, visibleRange, rowHeight]);
 
-  // Loading skeleton
+    return items;
+  }, [data, resolvedRowHeight, visibleRange.endIndex, visibleRange.startIndex]);
+
+  const expandedRow = useMemo(() => {
+    if (!expandedRowId || !onRowExpand) {
+      return null;
+    }
+
+    const found = data.find((item, index) => getRowIdentity(item, index) === expandedRowId);
+    return found ?? null;
+  }, [data, expandedRowId, getRowIdentity, onRowExpand]);
+
+  const totalsColumnValues = useMemo(() => {
+    if (!totalsRow) return null;
+
+    return columns.map((column) => totalsRow[column.key]);
+  }, [columns, totalsRow]);
+
+  const frozenLeftOffsets = useMemo(() => {
+    const offsets: number[] = [];
+    let left = 0;
+
+    for (let index = 0; index < columns.length; index += 1) {
+      offsets[index] = left;
+
+      const width = columns[index]?.width;
+      const parsedWidth = typeof width === 'string' && width.endsWith('px')
+        ? Number.parseInt(width, 10)
+        : NaN;
+
+      left += Number.isFinite(parsedWidth) ? parsedWidth : 160;
+    }
+
+    return offsets;
+  }, [columns]);
+
+  const editableColumnIndices = useMemo(() => {
+    return columns
+      .map((column, index) => (column.editable ? index : -1))
+      .filter((index) => index >= 0);
+  }, [columns]);
+
+  const getCellIdentity = useCallback((rowId: string, columnKey: string) => {
+    return `${rowId}::${columnKey}`;
+  }, []);
+
+  const getColumnValue = useCallback((column: VirtualTableColumn<T>, item: T) => {
+    if (column.getValue) {
+      return column.getValue(item);
+    }
+
+    return (item as Record<string, unknown>)[column.key];
+  }, []);
+
+  const startEdit = useCallback((rowId: string, column: VirtualTableColumn<T>, item: T) => {
+    if (!column.editable || !onEdit) {
+      return;
+    }
+
+    const raw = getColumnValue(column, item);
+    setActiveCell({ rowId, columnKey: column.key });
+    setEditDraft(raw === null || raw === undefined ? '' : String(raw));
+  }, [getColumnValue, onEdit]);
+
+  const markCellEdited = useCallback((cellId: string) => {
+    const startedAt = Date.now();
+    setEditedCells((prev) => ({ ...prev, [cellId]: startedAt }));
+
+    window.setTimeout(() => {
+      setEditedCells((prev) => {
+        if (prev[cellId] !== startedAt) {
+          return prev;
+        }
+
+        const next = { ...prev };
+        delete next[cellId];
+        return next;
+      });
+    }, 1500);
+  }, []);
+
+  const moveEditFocus = useCallback((rowId: string, currentColumnKey: string, backwards: boolean) => {
+    if (editableColumnIndices.length === 0) {
+      setActiveCell(null);
+      setEditDraft('');
+      return;
+    }
+
+    const currentIndex = columns.findIndex((column) => column.key === currentColumnKey);
+    const editablePosition = editableColumnIndices.findIndex((index) => index === currentIndex);
+
+    if (editablePosition < 0) {
+      setActiveCell(null);
+      setEditDraft('');
+      return;
+    }
+
+    const nextEditablePosition = backwards ? editablePosition - 1 : editablePosition + 1;
+    if (nextEditablePosition < 0 || nextEditablePosition >= editableColumnIndices.length) {
+      setActiveCell(null);
+      setEditDraft('');
+      return;
+    }
+
+    const nextColumn = columns[editableColumnIndices[nextEditablePosition]];
+    setActiveCell({ rowId, columnKey: nextColumn.key });
+  }, [columns, editableColumnIndices]);
+
+  const commitEdit = useCallback(async (rowId: string, column: VirtualTableColumn<T>, item: T, options?: { move?: 'next' | 'prev' }) => {
+    if (!onEdit) {
+      return;
+    }
+
+    const trimmed = editDraft.trim();
+    let nextValue: unknown;
+
+    if (column.parseValue) {
+      nextValue = column.parseValue(trimmed, item);
+    } else if (column.editor === 'number') {
+      const parsed = Number(trimmed);
+      if (!Number.isFinite(parsed)) {
+        setActiveCell(null);
+        setEditDraft('');
+        return;
+      }
+      nextValue = parsed;
+    } else {
+      nextValue = trimmed;
+    }
+
+    await onEdit(String(rowId), column.key, nextValue);
+    markCellEdited(getCellIdentity(String(rowId), column.key));
+
+    if (options?.move === 'next') {
+      moveEditFocus(String(rowId), column.key, false);
+      return;
+    }
+
+    if (options?.move === 'prev') {
+      moveEditFocus(String(rowId), column.key, true);
+      return;
+    }
+
+    setActiveCell(null);
+    setEditDraft('');
+  }, [editDraft, getCellIdentity, markCellEdited, moveEditFocus, onEdit]);
+
+  const handleRowSelection = useCallback((rowId: string) => {
+    if (!selection) {
+      return;
+    }
+
+    setSelectedRows((prev) => {
+      let next: Record<string, true> = {};
+
+      if (selection === 'single') {
+        next = prev[rowId] ? {} : { [rowId]: true };
+      } else {
+        next = { ...prev };
+        if (next[rowId]) {
+          delete next[rowId];
+        } else {
+          next[rowId] = true;
+        }
+      }
+
+      onSelectionChange?.(Object.keys(next));
+      return next;
+    });
+  }, [onSelectionChange, selection]);
+
+  const selectedCount = useMemo(() => Object.keys(selectedRows).length, [selectedRows]);
+  const editableCount = useMemo(() => columns.filter((column) => column.editable).length, [columns]);
+
+  const handleRowExpand = useCallback((rowId: string) => {
+    if (!onRowExpand) {
+      return;
+    }
+
+    setExpandedRowId((prev) => (prev === rowId ? null : rowId));
+  }, [onRowExpand]);
+
   if (loading) {
     return (
-      <div className={`overflow-hidden rounded-lg border ${className}`}>
+      <div className={`overflow-hidden rounded-[var(--radius-lg)] border border-[color:var(--border-hair)] bg-[color:var(--bg-surface)] ${className}`}>
         <div className="animate-pulse">
-          {/* Header skeleton */}
-          <div className="h-12 bg-gray-200 dark:bg-gray-700" />
-          {/* Row skeletons */}
-          {Array.from({ length: 10 }).map((_, i) => (
-            <div key={i} className="h-12 bg-gray-100 dark:bg-gray-800 border-t" />
+          <div className="h-12 bg-[color:var(--bg-sunken)]" />
+          {Array.from({ length: 10 }).map((_, index) => (
+            <div key={index} className="h-12 border-t border-[color:var(--border-hair)] bg-[color:var(--bg-surface)]" />
           ))}
         </div>
       </div>
     );
   }
 
-  // Empty state
   if (data.length === 0) {
     return (
-      <div className={`rounded-lg border p-12 text-center ${className}`}>
-        <p className="text-gray-500 dark:text-gray-400">{emptyMessage}</p>
+      <div className={`rounded-[var(--radius-lg)] border border-[color:var(--border-hair)] bg-[color:var(--bg-surface)] p-12 text-center ${className}`}>
+        <p className="text-[color:var(--text-2)]">{emptyMessage}</p>
       </div>
     );
   }
 
   return (
-    <div className={`flex flex-col overflow-hidden rounded-lg border ${className}`}>
-      {/* Header */}
-      <div 
-        className="flex bg-gray-50 dark:bg-gray-800 border-b font-medium text-sm sticky top-0 z-10"
-        style={{ minHeight: `${rowHeight}px` }}
+    <div className={`flex flex-col overflow-hidden rounded-[var(--radius-lg)] border border-[color:var(--border-hair)] bg-[color:var(--bg-surface)] ${className}`}>
+      <div
+        className={`flex border-b border-[color:var(--border-hair)] bg-[color:var(--bg-surface)] font-medium text-sm ${stickyHeader ? 'sticky top-0 z-20' : ''}`}
+        style={{ minHeight: `${resolvedRowHeight}px` }}
       >
-        {columns.map((column) => (
+        {columns.map((column, columnIndex) => {
+          const isFrozen = frozenCols > 0 && columnIndex < frozenCols;
+
+          return (
           <div
             key={column.key}
-            className={`flex items-center px-4 py-3 ${
-              column.align === 'right' ? 'justify-end' : 
-              column.align === 'center' ? 'justify-center' : 
+            className={`flex items-center px-4 ${densityPaddingY} ${
+              column.align === 'right' ? 'justify-end' :
+              column.align === 'center' ? 'justify-center' :
               'justify-start'
-            }`}
-            style={{ width: column.width || 'auto', flex: column.width ? undefined : 1 }}
+            } ${isFrozen ? 'sticky z-30 border-r border-[color:var(--border-hair)] bg-[color:var(--bg-surface)] shadow-[6px_0_8px_-8px_rgba(15,15,20,0.2)]' : ''}`}
+            style={{
+              width: column.width || 'auto',
+              flex: column.width ? undefined : 1,
+              left: isFrozen ? `${frozenLeftOffsets[columnIndex]}px` : undefined,
+            }}
           >
-            {column.header}
+            <span className="text-[color:var(--text-2)]">{column.header}</span>
           </div>
-        ))}
+          );
+        })}
       </div>
 
-      {/* Virtual Scroll Container */}
       <div
         ref={containerRef}
         onScroll={handleScroll}
-        className="flex-1 overflow-auto relative"
-        style={{ maxHeight: '600px' }}
+        className="relative flex-1 overflow-auto"
+        style={{ maxHeight: '600px', contentVisibility: 'auto' as const }}
       >
-        {/* Spacer for total height */}
         <div style={{ height: `${totalHeight}px`, position: 'relative' }}>
-          {/* Visible rows */}
           {visibleItems.map(({ item, index, offset }) => {
-            const rowId = getRowId ? getRowId(item) : index;
+            const rowId = getRowIdentity(item, index);
             const isSelected = selectedId !== undefined && rowId === selectedId;
+            const isSelectionActive = Boolean(selection && selectedRows[rowId]);
+            const isExpanded = expandedRowId === rowId;
+            const extraRowClassName = rowClassName?.(item, index) ?? '';
 
             return (
               <div
                 key={rowId}
-                className={`flex absolute left-0 right-0 border-b transition-colors ${
-                  onRowClick ? 'cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800' : ''
-                } ${
-                  isSelected ? 'bg-blue-50 dark:bg-blue-900/20' : 'bg-white dark:bg-gray-900'
-                }`}
+                className={`absolute left-0 right-0 flex border-b border-[color:var(--border-hair)] transition-colors ${
+                  onRowClick ? 'cursor-pointer hover:bg-[color:var(--bg-sunken)]' : ''
+                } ${isSelected || isSelectionActive ? 'bg-[color:var(--iris-soft)]' : 'bg-[color:var(--bg-surface)]'} ${isExpanded ? '-translate-y-0.5 shadow-sm' : ''} ${extraRowClassName}`}
                 style={{
-                  height: `${rowHeight}px`,
-                  top: `${offset}px`
+                  height: `${resolvedRowHeight}px`,
+                  top: `${offset}px`,
                 }}
-                onClick={() => onRowClick?.(item, index)}
+                onClick={() => {
+                  handleRowSelection(rowId);
+                  handleRowExpand(rowId);
+                  onRowClick?.(item, index);
+                }}
               >
-                {columns.map((column) => (
+                {columns.map((column, columnIndex) => {
+                  const isFrozen = frozenCols > 0 && columnIndex < frozenCols;
+
+                  const cellId = getCellIdentity(String(rowId), column.key);
+                  const isEditing = activeCell?.rowId === String(rowId) && activeCell?.columnKey === column.key;
+                  const isEdited = editedCells[cellId] !== undefined;
+
+                  return (
                   <div
                     key={column.key}
-                    className={`flex items-center px-4 py-2 text-sm ${
-                      column.align === 'right' ? 'justify-end' : 
-                      column.align === 'center' ? 'justify-center' : 
+                    className={`flex items-center px-4 text-sm ${densityPaddingY} ${
+                      column.align === 'right' ? 'justify-end' :
+                      column.align === 'center' ? 'justify-center' :
                       'justify-start'
-                    }`}
-                    style={{ width: column.width || 'auto', flex: column.width ? undefined : 1 }}
+                    } ${isFrozen ? 'sticky z-10 border-r border-[color:var(--border-hair)] shadow-[6px_0_8px_-8px_rgba(15,15,20,0.16)]' : ''} ${isEdited ? 'bg-[color:var(--amber-soft)] transition-colors duration-[1500ms]' : ''}`}
+                    style={{
+                      width: column.width || 'auto',
+                      flex: column.width ? undefined : 1,
+                      left: isFrozen ? `${frozenLeftOffsets[columnIndex]}px` : undefined,
+                      backgroundColor: isFrozen
+                        ? ((isSelected || isSelectionActive) ? 'var(--iris-soft)' : 'var(--bg-surface)')
+                        : undefined,
+                    }}
+                    onClick={(event) => {
+                      if (!column.editable || !onEdit) return;
+                      event.stopPropagation();
+                    }}
+                    onDoubleClick={(event) => {
+                      if (!column.editable || !onEdit) return;
+                      event.stopPropagation();
+                      startEdit(String(rowId), column, item);
+                    }}
                   >
-                    {column.render ? column.render(item, index) : item[column.key]}
+                    {isEditing ? (
+                      <input
+                        autoFocus
+                        type={column.editor === 'number' ? 'number' : 'text'}
+                        value={editDraft}
+                        onClick={(event) => event.stopPropagation()}
+                        onChange={(event) => setEditDraft(event.target.value)}
+                        onBlur={() => {
+                          setActiveCell(null);
+                          setEditDraft('');
+                        }}
+                        onKeyDown={async (event) => {
+                          event.stopPropagation();
+
+                          if (event.key === 'Enter') {
+                            event.preventDefault();
+                            await commitEdit(String(rowId), column, item);
+                            return;
+                          }
+
+                          if (event.key === 'Escape') {
+                            event.preventDefault();
+                            setActiveCell(null);
+                            setEditDraft('');
+                            return;
+                          }
+
+                          if (event.key === 'Tab') {
+                            event.preventDefault();
+                            await commitEdit(String(rowId), column, item, { move: event.shiftKey ? 'prev' : 'next' });
+                          }
+                        }}
+                        className="w-full rounded-md border border-[color:var(--iris)] bg-[color:var(--bg-surface)] px-2 py-1 text-sm outline-none ring-2 ring-[color:var(--iris-soft)]"
+                      />
+                    ) : (
+                      column.render ? column.render(item, index) : (item as Record<string, any>)[column.key]
+                    )}
                   </div>
-                ))}
+                  );
+                })}
               </div>
             );
           })}
         </div>
       </div>
 
-      {/* Footer with row count */}
-      <div className="flex items-center justify-between px-4 py-2 text-xs text-gray-500 bg-gray-50 dark:bg-gray-800 border-t">
+      {expandedRow && onRowExpand && (
+        <div className="border-t border-[color:var(--border-hair)] bg-[color:var(--bg-sunken)] px-4 py-3">
+          {onRowExpand(expandedRow)}
+        </div>
+      )}
+
+      {totalsRow && (
+        <div className="border-t border-[color:var(--border-hair)] bg-[color:var(--bg-sunken)]">
+          <div className="flex font-medium text-sm" style={{ minHeight: `${resolvedRowHeight}px` }}>
+            {columns.map((column, columnIndex) => {
+              const isFrozen = frozenCols > 0 && columnIndex < frozenCols;
+
+              return (
+              <div
+                key={column.key}
+                className={`flex items-center px-4 ${
+                  column.align === 'right' ? 'justify-end' :
+                  column.align === 'center' ? 'justify-center' :
+                  'justify-start'
+                } ${isFrozen ? 'sticky z-10 border-r border-[color:var(--border-hair)] bg-[color:var(--bg-sunken)] shadow-[6px_0_8px_-8px_rgba(15,15,20,0.16)]' : ''}`}
+                style={{
+                  width: column.width || 'auto',
+                  flex: column.width ? undefined : 1,
+                  left: isFrozen ? `${frozenLeftOffsets[columnIndex]}px` : undefined,
+                }}
+              >
+                {columnIndex === 0 ? (
+                  <span className="text-[color:var(--text-2)]">Totals</span>
+                ) : column.includeInTotals === false ? (
+                  <span />
+                ) : (
+                  <span className="font-mono text-[color:var(--text-1)]">
+                    {String(totalsColumnValues?.[columnIndex] ?? '')}
+                  </span>
+                )}
+              </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      <div className="flex items-center justify-between border-t border-[color:var(--border-hair)] bg-[color:var(--bg-surface)] px-4 py-2 text-xs text-[color:var(--text-2)]">
         <span>
           Showing {visibleRange.startIndex + 1}-{Math.min(visibleRange.endIndex + 1, data.length)} of {data.length} rows
         </span>
-        <span className="text-green-600 dark:text-green-400">
-          Virtual scrolling enabled
-        </span>
+        <div className="flex items-center gap-4">
+          {selection && (
+            <span className="text-[color:var(--iris)]">
+              Selected: {selectedCount}
+            </span>
+          )}
+          {editableCount > 0 && (
+            <span className="text-[color:var(--amber)]">
+              Edit: Enter commit, Esc revert, Tab next
+            </span>
+          )}
+          <span className="text-[color:var(--mint)]">
+            {density === 'compact' ? 'Compact density' : density === 'comfortable' ? 'Comfortable density' : 'Regular density'}
+          </span>
+        </div>
       </div>
     </div>
   );
 }
 
 export default VirtualTable;
+
+export type DataTableProps<T> = VirtualTableProps<T>;
+export const DataTable = VirtualTable;

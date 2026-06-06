@@ -177,60 +177,60 @@ export const InventoryAnalytics: React.FC = () => {
           <PieChartComponent data={abcSummary} currency innerRadius={50} />
         </ChartContainer>
 
-        <div className="bg-white dark:bg-gray-800 rounded-lg p-4 shadow-sm">
-          <h3 className="text-lg font-semibold mb-4">{t('abcBreakdown')}</h3>
+        <div className="rounded-xl border border-[var(--border-hair)] bg-[var(--bg-surface)] p-4 shadow-sm">
+          <h3 className="mb-4 text-lg font-semibold text-[var(--text-1)]">{t('abcBreakdown')}</h3>
           <div className="space-y-3">
-            <div className="flex items-center justify-between p-3 bg-green-50 dark:bg-green-900/20 rounded-lg">
+            <div className="flex items-center justify-between rounded-lg border border-[color:rgba(50,178,130,0.35)] bg-[color:rgba(50,178,130,0.12)] p-3">
               <div>
-                <div className="font-semibold text-green-700 dark:text-green-400">
+                <div className="font-semibold text-[var(--mint)]">
                   Category A
                 </div>
-                <div className="text-sm text-gray-600">
+                <div className="text-sm text-[var(--text-2)]">
                   {abcAnalysis.filter((i) => i.category === 'A').length} items (
                   {abcAnalysis.length > 0 ? ((abcAnalysis.filter((i) => i.category === 'A').length / abcAnalysis.length) * 100).toFixed(1) : 0}%)
                 </div>
               </div>
               <div className="text-right">
-                <div className="font-bold text-green-700">
+                <div className="font-bold text-[var(--mint)]">
                   {formatCurrency(abcSummary[0]?.value || 0)}
                 </div>
-                <div className="text-sm text-gray-600">~80% of value</div>
+                <div className="text-sm text-[var(--text-2)]">~80% of value</div>
               </div>
             </div>
 
-            <div className="flex items-center justify-between p-3 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg">
+            <div className="flex items-center justify-between rounded-lg border border-[color:rgba(245,158,11,0.35)] bg-[color:rgba(245,158,11,0.12)] p-3">
               <div>
-                <div className="font-semibold text-yellow-700 dark:text-yellow-400">
+                <div className="font-semibold text-[var(--amber)] dark:text-[var(--amber)]">
                   Category B
                 </div>
-                <div className="text-sm text-gray-600">
+                <div className="text-sm text-[var(--text-2)]">
                   {abcAnalysis.filter((i) => i.category === 'B').length} items (
                   {abcAnalysis.length > 0 ? ((abcAnalysis.filter((i) => i.category === 'B').length / abcAnalysis.length) * 100).toFixed(1) : 0}%)
                 </div>
               </div>
               <div className="text-right">
-                <div className="font-bold text-yellow-700">
+                <div className="font-bold text-[var(--amber)] dark:text-[var(--amber)]">
                   {formatCurrency(abcSummary[1]?.value || 0)}
                 </div>
-                <div className="text-sm text-gray-600">~15% of value</div>
+                <div className="text-sm text-[var(--text-2)]">~15% of value</div>
               </div>
             </div>
 
-            <div className="flex items-center justify-between p-3 bg-red-50 dark:bg-red-900/20 rounded-lg">
+            <div className="flex items-center justify-between rounded-lg border border-[color:rgba(255,111,97,0.35)] bg-[color:rgba(255,111,97,0.12)] p-3">
               <div>
-                <div className="font-semibold text-red-700 dark:text-red-400">
+                <div className="font-semibold text-[var(--coral)]">
                   Category C
                 </div>
-                <div className="text-sm text-gray-600">
+                <div className="text-sm text-[var(--text-2)]">
                   {abcAnalysis.filter((i) => i.category === 'C').length} items (
                   {abcAnalysis.length > 0 ? ((abcAnalysis.filter((i) => i.category === 'C').length / abcAnalysis.length) * 100).toFixed(1) : 0}%)
                 </div>
               </div>
               <div className="text-right">
-                <div className="font-bold text-red-700">
+                <div className="font-bold text-[var(--coral)]">
                   {formatCurrency(abcSummary[2]?.value || 0)}
                 </div>
-                <div className="text-sm text-gray-600">~5% of value</div>
+                <div className="text-sm text-[var(--text-2)]">~5% of value</div>
               </div>
             </div>
           </div>

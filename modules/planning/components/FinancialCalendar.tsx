@@ -15,6 +15,14 @@ interface FinancialCalendarProps {
 export const FinancialCalendar: React.FC<FinancialCalendarProps> = ({ invoices, bills, recurring, currentCashBalance }) => {
   const [currentDate, setCurrentDate] = useState(new Date());
   const { t, language } = useLanguage();
+  const chartAxisColor = 'var(--text-tertiary)';
+  const chartGridColor = 'var(--border-subtle)';
+  const chartTooltipStyle = {
+    backgroundColor: 'var(--surface-elevated)',
+    border: '1px solid var(--border-strong)',
+    color: 'var(--text-primary)',
+    borderRadius: '8px',
+  } as const;
 
   const daysInMonth = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 0).getDate();
   const firstDayOfMonth = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1).getDay(); // 0 = Sun
@@ -112,7 +120,7 @@ export const FinancialCalendar: React.FC<FinancialCalendarProps> = ({ invoices, 
     const days = [];
     // Empty cells for offset
     for (let i = 0; i < startOffset; i++) {
-      days.push(<div key={`empty-${i}`} className="bg-gray-50 dark:bg-gray-800/50 min-h-[100px] border border-gray-100 dark:border-gray-800" />);
+      days.push(<div key={`empty-${i}`} className="bg-light-bg dark:bg-dark-bg/50 min-h-[100px] border border-light-border dark:border-dark-border" />);
     }
 
     // Days
@@ -122,13 +130,13 @@ export const FinancialCalendar: React.FC<FinancialCalendarProps> = ({ invoices, 
       const hasActivity = dayData && (dayData.in > 0 || dayData.out > 0);
 
       days.push(
-        <div key={i} className={`min-h-[100px] border border-gray-300 dark:border-gray-600 p-2 relative group transition-colors ${isToday ? 'bg-blue-50 dark:bg-blue-900/20' : 'bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800'}`}>
+        <div key={i} className={`min-h-[100px] border border-light-border dark:border-dark-border p-2 relative group transition-colors ${isToday ? 'bg-[color:var(--iris)]/12 dark:bg-[color:var(--iris)]/20' : 'bg-light-card dark:bg-dark-card hover:bg-light-bg dark:hover:bg-dark-bg'}`}>
           <div className="flex justify-between items-start">
-            <span className={`text-sm font-bold ${isToday ? 'text-blue-600' : 'text-gray-500'}`}>{i}</span>
+            <span className={`text-sm font-bold ${isToday ? 'text-[var(--iris)]' : 'text-light-textSec dark:text-dark-textSec'}`}>{i}</span>
             {hasActivity && (
               <div className="flex flex-col text-xs font-mono text-right">
-                {dayData.in > 0 && <span className="text-green-600">+{formatCurrency(dayData.in)}</span>}
-                {dayData.out > 0 && <span className="text-red-600">-{formatCurrency(dayData.out)}</span>}
+                {dayData.in > 0 && <span className="text-[var(--mint)]">+{formatCurrency(dayData.in)}</span>}
+                {dayData.out > 0 && <span className="text-[var(--coral)]">-{formatCurrency(dayData.out)}</span>}
               </div>
             )}
           </div>
@@ -136,12 +144,12 @@ export const FinancialCalendar: React.FC<FinancialCalendarProps> = ({ invoices, 
           {hasActivity && (
             <div className="mt-2 space-y-1">
                {dayData.items.slice(0, 3).map((item, idx) => (
-                 <div key={idx} className="text-[10px] truncate bg-gray-100 dark:bg-gray-700 px-1 rounded text-gray-700 dark:text-gray-300" title={item}>
+                 <div key={idx} className="text-[10px] truncate bg-light-bg dark:bg-dark-bg px-1 rounded text-light-textSec dark:text-dark-textSec" title={item}>
                    {item}
                  </div>
                ))}
                {dayData.items.length > 3 && (
-                 <div className="text-[10px] text-gray-400">+{dayData.items.length - 3} more</div>
+                 <div className="text-[10px] text-light-textSec dark:text-dark-textSec">+{dayData.items.length - 3} more</div>
                )}
             </div>
           )}
@@ -156,23 +164,23 @@ export const FinancialCalendar: React.FC<FinancialCalendarProps> = ({ invoices, 
   return (
     <div className="space-y-6">
       {/* Controls */}
-      <div className="flex justify-between items-center bg-white dark:bg-gray-800 p-4 rounded-xl border border-gray-300 dark:border-gray-600 shadow-sm">
-        <button onClick={() => changeMonth(-1)} className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full">
+      <div className="flex justify-between items-center bg-light-card dark:bg-dark-card p-4 rounded-xl border border-light-border dark:border-dark-border shadow-sm">
+        <button onClick={() => changeMonth(-1)} className="p-2 hover:bg-light-bg dark:hover:bg-dark-bg rounded-full transition-colors">
           <Icon name="arrowRight" className="w-5 h-5 transform rotate-180" />
         </button>
-        <h2 className="text-lg font-bold text-gray-900 dark:text-gray-100 capitalize">
+        <h2 className="text-lg font-bold text-light-text dark:text-dark-text capitalize">
           {currentDate.toLocaleString(localeCode, { month: 'long', year: 'numeric' })}
         </h2>
-        <button onClick={() => changeMonth(1)} className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full">
+        <button onClick={() => changeMonth(1)} className="p-2 hover:bg-light-bg dark:hover:bg-dark-bg rounded-full transition-colors">
           <Icon name="arrowRight" className="w-5 h-5" />
         </button>
       </div>
 
       {/* Calendar Grid */}
-      <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-300 dark:border-gray-600 shadow-sm overflow-hidden">
-        <div className="grid grid-cols-7 bg-gray-100 dark:bg-gray-800 text-center py-2 border-b border-gray-300 dark:border-gray-600">
+      <div className="bg-light-card dark:bg-dark-card rounded-xl border border-light-border dark:border-dark-border shadow-sm overflow-hidden">
+        <div className="grid grid-cols-7 bg-light-bg dark:bg-dark-bg text-center py-2 border-b border-light-border dark:border-dark-border">
           {daysOfWeek.map(d => (
-            <div key={d} className="text-xs font-bold text-gray-500 uppercase">{d}</div>
+            <div key={d} className="text-xs font-bold text-light-textSec dark:text-dark-textSec uppercase">{d}</div>
           ))}
         </div>
         <div className="grid grid-cols-7">
@@ -181,9 +189,9 @@ export const FinancialCalendar: React.FC<FinancialCalendarProps> = ({ invoices, 
       </div>
 
       {/* Forecast Chart */}
-      <div className="bg-white dark:bg-gray-800 p-6 rounded-xl border border-gray-300 dark:border-gray-600 shadow-sm">
-        <h3 className="text-lg font-bold mb-4 text-gray-900 dark:text-gray-100">{t('planning.chart.balance_forecast')}</h3>
-        <div className="h-64 w-full">
+      <div className="bg-light-card dark:bg-dark-card p-6 rounded-xl border border-light-border dark:border-dark-border shadow-sm">
+        <h3 className="text-lg font-bold mb-4 text-light-text dark:text-dark-text">{t('planning.chart.balance_forecast')}</h3>
+        <div className="h-80 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={forecastData}>
               <defs>
@@ -192,18 +200,18 @@ export const FinancialCalendar: React.FC<FinancialCalendarProps> = ({ invoices, 
                   <stop offset="95%" stopColor="#1E88E5" stopOpacity={0}/>
                 </linearGradient>
               </defs>
-              <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
-              <XAxis dataKey="day" stroke="#888" tick={{fontSize: 12}} />
-              <YAxis stroke="#888" tickFormatter={val => `${val/1000}k`} tick={{fontSize: 12}} />
+              <CartesianGrid strokeDasharray="3 3" stroke={chartGridColor} opacity={0.35} />
+              <XAxis dataKey="day" stroke={chartAxisColor} tick={{fontSize: 12}} />
+              <YAxis stroke={chartAxisColor} tickFormatter={val => `${val/1000}k`} tick={{fontSize: 12}} />
               <Tooltip 
                 formatter={(val: number) => formatCurrency(val)} 
-                contentStyle={{ backgroundColor: '#1E1E1E', border: 'none', color: '#fff', borderRadius: '8px' }}
+                contentStyle={chartTooltipStyle}
               />
               <Area type="monotone" dataKey="balance" stroke="#1E88E5" fillOpacity={1} fill="url(#colorBalance)" />
             </AreaChart>
           </ResponsiveContainer>
         </div>
-        <p className="text-xs text-gray-500 mt-2 text-center">
+        <p className="text-xs text-light-textSec dark:text-dark-textSec mt-2 text-center">
           {t('planning.disclaimer')}
         </p>
       </div>

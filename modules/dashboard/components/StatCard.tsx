@@ -20,7 +20,7 @@ export const StatCard: React.FC<StatCardProps> = ({ metric }) => {
           {metric.value.toLocaleString()} <span className="text-xl">{metric.currency}</span>
         </div>
       </div>
-      <div className={`flex items-center text-sm font-semibold ${isPositive ? 'text-green-500' : 'text-red-500'}`}>
+      <div className={`flex items-center text-sm font-semibold ${isPositive ? 'text-[var(--mint)]' : 'text-[var(--coral)]'}`}>
         <span className="mr-1 whitespace-nowrap">
           {isPositive ? '↑' : '↓'} {Math.abs(metric.trend)}%
         </span>

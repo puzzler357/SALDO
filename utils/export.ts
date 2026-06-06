@@ -1,4 +1,3 @@
-import { utils, write } from 'xlsx';
 import { Account, Transaction, InventoryItem, Invoice } from '../types';
 import { formatCurrency, formatDate } from './formatters';
 
@@ -165,11 +164,12 @@ export function exportToPDF(
 }
 
 // Enhanced Excel Export with Templates
-export function exportToExcelWithTemplate(
+export async function exportToExcelWithTemplate(
   template: ExportTemplate,
   data: any[],
   filename?: string
-): void {
+): Promise<void> {
+  const { utils, write } = await import('xlsx');
   const ws_data: any[][] = [];
 
   // Add headers

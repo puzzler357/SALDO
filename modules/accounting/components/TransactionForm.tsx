@@ -3,6 +3,7 @@ import { Account, AccountType } from '../../../types';
 import { getAccountTypeLabel, formatCurrency } from '../../../utils/formatters';
 import { useAccounting } from '../../../context/AccountingContext';
 import { useLanguage } from '../../../context/LanguageContext';
+import { Select } from '../../../components/primitives';
 
 interface TransactionFormProps {
   accounts: Account[];
@@ -85,24 +86,20 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({ accounts, onSa
     return acc;
   }, {} as Record<AccountType, Account[]>);
 
-  const renderAccountOptions = () => {
-    return Object.keys(groupedAccounts).map((type) => (
-      <optgroup key={type} label={t(getAccountTypeLabel(type as AccountType))}>
-        {groupedAccounts[type as AccountType].map(acc => (
-          <option key={acc.id} value={acc.id}>
-            {acc.code} - {acc.name}
-          </option>
-        ))}
-      </optgroup>
-    ));
-  };
+  const accountOptions = Object.keys(groupedAccounts).flatMap((type) => {
+    const typeLabel = t(getAccountTypeLabel(type as AccountType));
+    return groupedAccounts[type as AccountType].map((acc) => ({
+      value: acc.id,
+      label: `${typeLabel}: ${acc.code} - ${acc.name}`,
+    }));
+  });
 
   const calculatedBase = Number(formData.amount) * (Number(formData.exchangeRate) || 1);
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       {error && (
-        <div className="bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-300 text-sm p-3 rounded-lg border border-red-200 dark:border-red-800">
+        <div className="bg-[color:var(--coral)]/12 dark:bg-[color:var(--coral)]/20 text-[var(--coral)] dark:text-[var(--coral)] text-sm p-3 rounded-lg border border-[color:var(--coral)]/35 dark:border-[color:var(--coral)]/35">
           {error}
         </div>
       )}
@@ -110,7 +107,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({ accounts, onSa
       {/* Date & Ref */}
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label className="block text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">
+          <label className="block text-sm font-medium text-light-textSec dark:text-dark-textSec mb-1">
             {t('common.date')} *
           </label>
           <input
@@ -118,11 +115,11 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({ accounts, onSa
             required
             value={formData.date}
             onChange={(e) => setFormData({ ...formData, date: e.target.value })}
-            className="w-full bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-blue-500 outline-none"
+            className="w-full bg-light-card dark:bg-dark-card border border-light-border dark:border-dark-border rounded-lg px-3 py-2 text-light-text dark:text-dark-text focus:ring-2 focus:ring-blue-500 outline-none"
           />
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">
+          <label className="block text-sm font-medium text-light-textSec dark:text-dark-textSec mb-1">
             Doc Ref
           </label>
           <input
@@ -130,14 +127,14 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({ accounts, onSa
             placeholder="INV-123"
             value={formData.reference}
             onChange={(e) => setFormData({ ...formData, reference: e.target.value })}
-            className="w-full bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-blue-500 outline-none"
+            className="w-full bg-light-card dark:bg-dark-card border border-light-border dark:border-dark-border rounded-lg px-3 py-2 text-light-text dark:text-dark-text focus:ring-2 focus:ring-blue-500 outline-none"
           />
         </div>
       </div>
 
       {/* Description */}
       <div>
-        <label className="block text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">
+        <label className="block text-sm font-medium text-light-textSec dark:text-dark-textSec mb-1">
           {t('common.description')} *
         </label>
         <input
@@ -145,60 +142,59 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({ accounts, onSa
           required
           value={formData.description}
           onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-          className="w-full bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-blue-500 outline-none"
+          className="w-full bg-light-card dark:bg-dark-card border border-light-border dark:border-dark-border rounded-lg px-3 py-2 text-light-text dark:text-dark-text focus:ring-2 focus:ring-blue-500 outline-none"
         />
       </div>
 
       {/* Accounts: Debit & Credit */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
-          <label className="block text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">
+          <label className="block text-sm font-medium text-light-textSec dark:text-dark-textSec mb-1">
             {t('accounting.form.debit')} *
           </label>
-          <select
-            required
-            value={formData.debitAccountId}
-            onChange={(e) => setFormData({ ...formData, debitAccountId: e.target.value })}
-            className="w-full bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-blue-500 outline-none appearance-none"
-          >
-            <option value="">-- {t('common.add')} --</option>
-            {renderAccountOptions()}
-          </select>
+          <Select
+            value={formData.debitAccountId || '__none'}
+            onValueChange={(value) => setFormData({ ...formData, debitAccountId: value === '__none' ? '' : value })}
+            options={[{ value: '__none', label: `-- ${t('common.add')} --` }, ...accountOptions]}
+            triggerClassName="w-full bg-light-card dark:bg-dark-card border-light-border dark:border-dark-border text-light-text dark:text-dark-text"
+          />
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">
+          <label className="block text-sm font-medium text-light-textSec dark:text-dark-textSec mb-1">
             {t('accounting.form.credit')} *
           </label>
-          <select
-            required
-            value={formData.creditAccountId}
-            onChange={(e) => setFormData({ ...formData, creditAccountId: e.target.value })}
-            className="w-full bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-blue-500 outline-none appearance-none"
-          >
-            <option value="">-- {t('common.add')} --</option>
-            {renderAccountOptions()}
-          </select>
+          <Select
+            value={formData.creditAccountId || '__none'}
+            onValueChange={(value) => setFormData({ ...formData, creditAccountId: value === '__none' ? '' : value })}
+            options={[{ value: '__none', label: `-- ${t('common.add')} --` }, ...accountOptions]}
+            triggerClassName="w-full bg-light-card dark:bg-dark-card border-light-border dark:border-dark-border text-light-text dark:text-dark-text"
+          />
         </div>
       </div>
 
       {/* Currency & Amount */}
-      <div className="bg-gray-50 dark:bg-gray-800/50 p-4 rounded-lg border border-gray-300 dark:border-gray-600 space-y-4">
+      <div className="bg-light-bg dark:bg-dark-bg p-4 rounded-lg border border-light-border dark:border-dark-border space-y-4">
         <div className="grid grid-cols-3 gap-4">
           <div className="col-span-1">
-            <label className="block text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">
+            <label className="block text-sm font-medium text-light-textSec dark:text-dark-textSec mb-1">
               {t('accounting.form.currency')}
             </label>
-            <select
-              value={formData.currency}
-              onChange={(e) => setFormData({ ...formData, currency: e.target.value, exchangeRate: e.target.value === 'TMT' ? '1' : formData.exchangeRate })}
-              className="w-full bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-blue-500 outline-none"
-            >
-              {currencies.map(c => <option key={c} value={c}>{c}</option>)}
-            </select>
+              <Select
+                value={formData.currency}
+                onValueChange={(value) =>
+                  setFormData({
+                    ...formData,
+                    currency: value,
+                    exchangeRate: value === 'TMT' ? '1' : formData.exchangeRate,
+                  })
+                }
+                options={currencies.map((c) => ({ value: c, label: c }))}
+                triggerClassName="w-full bg-light-card dark:bg-dark-card border-light-border dark:border-dark-border text-light-text dark:text-dark-text"
+              />
           </div>
           
           <div className="col-span-2">
-            <label className="block text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">
+            <label className="block text-sm font-medium text-light-textSec dark:text-dark-textSec mb-1">
               {t('common.amount')} ({formData.currency}) *
             </label>
             <input
@@ -209,7 +205,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({ accounts, onSa
               placeholder="0.00"
               value={formData.amount}
               onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
-              className="w-full bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-blue-500 outline-none font-mono text-lg"
+              className="w-full bg-light-card dark:bg-dark-card border border-light-border dark:border-dark-border rounded-lg px-3 py-2 text-light-text dark:text-dark-text focus:ring-2 focus:ring-blue-500 outline-none font-mono text-lg"
             />
           </div>
         </div>
@@ -217,7 +213,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({ accounts, onSa
         {formData.currency !== 'TMT' && (
           <div className="grid grid-cols-2 gap-4 items-end">
             <div>
-              <label className="block text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">
+              <label className="block text-sm font-medium text-light-textSec dark:text-dark-textSec mb-1">
                 {t('accounting.form.rate')}
               </label>
               <input
@@ -227,12 +223,12 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({ accounts, onSa
                 step="0.0001"
                 value={formData.exchangeRate}
                 onChange={(e) => setFormData({ ...formData, exchangeRate: e.target.value })}
-                className="w-full bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-blue-500 outline-none font-mono"
+                className="w-full bg-light-card dark:bg-dark-card border border-light-border dark:border-dark-border rounded-lg px-3 py-2 text-light-text dark:text-dark-text focus:ring-2 focus:ring-blue-500 outline-none font-mono"
               />
             </div>
             <div className="text-right pb-2">
-              <span className="text-xs text-gray-500 dark:text-gray-400 block">{t('accounting.form.base_equiv')}:</span>
-              <span className="text-lg font-bold text-gray-900 dark:text-gray-100">{formatCurrency(calculatedBase)}</span>
+              <span className="text-xs text-light-textSec dark:text-dark-textSec block">{t('accounting.form.base_equiv')}:</span>
+              <span className="text-lg font-bold text-light-text dark:text-dark-text">{formatCurrency(calculatedBase)}</span>
             </div>
           </div>
         )}
@@ -240,35 +236,34 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({ accounts, onSa
 
       {/* Project Selector */}
       <div>
-        <label className="block text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">
+        <label className="block text-sm font-medium text-light-textSec dark:text-dark-textSec mb-1">
           {t('nav.projects')}
         </label>
-        <select
-          value={formData.projectId}
-          onChange={(e) => setFormData({ ...formData, projectId: e.target.value })}
-          className="w-full bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-blue-500 outline-none"
-        >
-          <option value="">-- {t('common.add')} --</option>
-          {projects.filter(p => p.status === 'ACTIVE').map(p => (
-            <option key={p.id} value={p.id}>
-              {p.code} - {p.name}
-            </option>
-          ))}
-        </select>
+        <Select
+          value={formData.projectId || '__none'}
+          onValueChange={(value) => setFormData({ ...formData, projectId: value === '__none' ? '' : value })}
+          options={[
+            { value: '__none', label: `-- ${t('common.add')} --` },
+            ...projects
+              .filter((p) => p.status === 'ACTIVE')
+              .map((p) => ({ value: p.id, label: `${p.code} - ${p.name}` })),
+          ]}
+          triggerClassName="w-full bg-light-card dark:bg-dark-card border-light-border dark:border-dark-border text-light-text dark:text-dark-text"
+        />
       </div>
 
       {/* Actions */}
-      <div className="flex justify-end space-x-3 pt-4 border-t border-gray-300 dark:border-gray-600 mt-6">
+      <div className="flex justify-end space-x-3 pt-4 border-t border-light-border dark:border-dark-border mt-6">
         <button
           type="button"
           onClick={onCancel}
-          className="px-4 py-2 rounded-lg text-sm font-medium text-gray-500 dark:text-gray-400 hover:text-light-text dark:hover:text-dark-text hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+          className="px-4 py-2 rounded-lg text-sm font-medium text-light-textSec dark:text-dark-textSec hover:text-light-text dark:hover:text-dark-text hover:bg-light-bg dark:hover:bg-dark-bg transition-colors"
         >
           {t('common.cancel')}
         </button>
         <button
           type="submit"
-          className="px-4 py-2 rounded-lg text-sm font-medium bg-blue-600-500 text-white hover:bg-blue-600-600 transition-colors shadow-sm"
+          className="px-4 py-2 rounded-lg text-sm font-medium bg-primary text-white hover:bg-[color:var(--iris)]/85 transition-colors shadow-sm"
         >
           {t('common.save')}
         </button>

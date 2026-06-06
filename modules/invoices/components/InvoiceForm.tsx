@@ -5,6 +5,10 @@ import { Icon } from '../../../components/Icons';
 import { formatCurrency } from '../../../utils/formatters';
 import { useAccounting } from '../../../context/AccountingContext';
 import { InventoryDB } from '../../../db/helpers';
+import { Field } from '../../../components/Field';
+import { Input } from '../../../components/Input';
+import { Button } from '../../../components/Button';
+import { Select } from '../../../components/primitives';
 
 interface InvoiceFormProps {
   onSave: (invoice: Omit<Invoice, 'id' | 'status'>) => void;
@@ -16,19 +20,16 @@ export const InvoiceForm: React.FC<InvoiceFormProps> = ({ onSave, onCancel }) =>
   const { settings, warehouses } = useAccounting();
   const [items, setItems] = useState<InvoiceItem[]>([]);
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
-  
-  // Header Info
+
   const [customerName, setCustomerName] = useState('');
   const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
   const [dueDate, setDueDate] = useState(new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]);
   const [invNumber, setInvNumber] = useState(`INV-${Date.now().toString().slice(-6)}`);
   const [warehouseId, setWarehouseId] = useState('');
-  
-  // Tax
+
   const [isTaxable, setIsTaxable] = useState(false);
   const [taxRate, setTaxRate] = useState(0);
 
-  // Item Input
   const [selectedItemId, setSelectedItemId] = useState('');
   const [qty, setQty] = useState(1);
   const [price, setPrice] = useState(0);
@@ -38,26 +39,25 @@ export const InvoiceForm: React.FC<InvoiceFormProps> = ({ onSave, onCancel }) =>
       const items = await InventoryDB.getAll();
       setInventory(items);
     };
+
     loadInventory();
-    
-    // Default tax setting from system settings
+
     if (settings.defaultTaxRate > 0) {
       setTaxRate(settings.defaultTaxRate);
       setIsTaxable(true);
     }
 
     if (warehouses.length > 0) {
-      const def = warehouses.find(w => w.isDefault);
-      setWarehouseId(def ? def.id : warehouses[0].id);
+      const defaultWarehouse = warehouses.find((warehouse) => warehouse.isDefault);
+      setWarehouseId(defaultWarehouse ? defaultWarehouse.id : warehouses[0].id);
     }
   }, [settings.defaultTaxRate, warehouses]);
 
   const handleAddItem = () => {
     if (!selectedItemId) return;
-    const invItem = inventory.find(i => i.id === selectedItemId);
+    const invItem = inventory.find((item) => item.id === selectedItemId);
     if (!invItem) return;
 
-    // Check availability in selected warehouse
     const available = invItem.stockByLocation?.[warehouseId] || 0;
     if (available < qty) {
       if (!confirm(`Warning: Only ${available} available at this warehouse. Continue?`)) {
@@ -71,7 +71,7 @@ export const InvoiceForm: React.FC<InvoiceFormProps> = ({ onSave, onCancel }) =>
       description: invItem.name,
       quantity: qty,
       unitPrice: price,
-      total: qty * price
+      total: qty * price,
     };
 
     setItems([...items, newItem]);
@@ -81,12 +81,12 @@ export const InvoiceForm: React.FC<InvoiceFormProps> = ({ onSave, onCancel }) =>
   };
 
   const handleRemoveItem = (id: string) => {
-    setItems(items.filter(i => i.id !== id));
+    setItems(items.filter((item) => item.id !== id));
   };
 
   const handleInventorySelect = (id: string) => {
     setSelectedItemId(id);
-    const item = inventory.find(i => i.id === id);
+    const item = inventory.find((inventoryItem) => inventoryItem.id === id);
     if (item) {
       setPrice(item.salesPrice);
     }
@@ -99,11 +99,11 @@ export const InvoiceForm: React.FC<InvoiceFormProps> = ({ onSave, onCancel }) =>
       return;
     }
 
-    const subtotal = items.reduce((sum, i) => sum + i.total, 0);
+    const subtotal = items.reduce((sum, item) => sum + item.total, 0);
     const finalTaxRate = isTaxable ? taxRate : 0;
     const taxAmount = subtotal * (finalTaxRate / 100);
     const total = subtotal + taxAmount;
-    
+
     onSave({
       number: invNumber,
       date,
@@ -115,207 +115,204 @@ export const InvoiceForm: React.FC<InvoiceFormProps> = ({ onSave, onCancel }) =>
       taxAmount,
       taxRate: finalTaxRate,
       total,
-      notes: ''
+      notes: '',
     });
   };
 
+  const subtotal = items.reduce((sum, item) => sum + item.total, 0);
+  const taxAmount = subtotal * (taxRate / 100);
+  const grandTotal = subtotal * (isTaxable ? (1 + taxRate / 100) : 1);
+
   return (
-    <form onSubmit={handleSubmit} className="space-y-6 h-full flex flex-col">
-      {/* Header */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div>
-          <label className="block text-sm font-medium text-gray-900 dark:text-gray-400 mb-1">{t('invoices.form.customer')}</label>
-          <input
+    <form onSubmit={handleSubmit} className="flex h-full flex-col space-y-6">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <Field label={t('invoices.form.customer')} required>
+          <Input
             type="text"
             required
             value={customerName}
-            onChange={e => setCustomerName(e.target.value)}
+            onChange={(e) => setCustomerName(e.target.value)}
             placeholder="Ex: Customer Name"
-            className="w-full bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-blue-500 outline-none"
           />
-        </div>
-        <div>
-          <label className="block text-sm font-medium text-gray-900 dark:text-gray-400 mb-1">{t('invoices.table.number')}</label>
-          <input
+        </Field>
+
+        <Field label={t('invoices.table.number')} required>
+          <Input
             type="text"
             required
             value={invNumber}
-            onChange={e => setInvNumber(e.target.value)}
-            className="w-full bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 text-gray-900 dark:text-gray-100 font-mono focus:ring-2 focus:ring-blue-500 outline-none"
+            onChange={(e) => setInvNumber(e.target.value)}
+            inputClassName="font-mono"
           />
-        </div>
-        <div>
-          <label className="block text-sm font-medium text-gray-900 dark:text-gray-400 mb-1">{t('common.date')}</label>
-          <input
+        </Field>
+
+        <Field label={t('common.date')} required>
+          <Input
             type="date"
             required
             value={date}
-            onChange={e => setDate(e.target.value)}
-            className="w-full bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-blue-500 outline-none"
+            onChange={(e) => setDate(e.target.value)}
           />
-        </div>
-        <div>
-          <label className="block text-sm font-medium text-gray-900 dark:text-gray-400 mb-1">{t('invoices.form.warehouse')}</label>
-          <select
-            value={warehouseId}
-            onChange={e => setWarehouseId(e.target.value)}
-            className="w-full appearance-none bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-blue-500 outline-none"
-          >
-            {warehouses.map(w => (
-              <option key={w.id} value={w.id}>{w.name}</option>
-            ))}
-          </select>
-        </div>
+        </Field>
+
+        <Field label={t('purchases.table.due')} required>
+          <Input
+            type="date"
+            required
+            value={dueDate}
+            onChange={(e) => setDueDate(e.target.value)}
+          />
+        </Field>
+
+        <Field label={t('invoices.form.warehouse')} required className="md:col-span-2">
+          <Select
+            value={warehouseId || '__none'}
+            onValueChange={(value) => setWarehouseId(value === '__none' ? '' : value)}
+            options={[
+              { value: '__none', label: t('invoices.form.warehouse') },
+              ...warehouses.map((warehouse) => ({ value: warehouse.id, label: warehouse.name })),
+            ]}
+            triggerClassName="h-12 w-full rounded-xl bg-[var(--bg-sunken)] border-[var(--border-hair)] text-[var(--text-1)]"
+          />
+        </Field>
       </div>
 
-      {/* Tax Config */}
-      <div className="flex items-center gap-4 bg-gray-50 dark:bg-gray-800/50 p-3 rounded-lg border border-gray-300 dark:border-gray-600">
-        <label className="flex items-center cursor-pointer">
-          <input 
-            type="checkbox" 
+      <div className="flex items-center gap-4 rounded-xl border border-[var(--border-hair)] bg-[var(--bg-sunken)] p-3">
+        <label className="flex cursor-pointer items-center">
+          <input
+            type="checkbox"
             checked={isTaxable}
             onChange={(e) => setIsTaxable(e.target.checked)}
-            className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+            className="rounded border-[var(--border-hair)] text-[var(--iris)] focus:ring-[var(--iris)]"
           />
-          <span className="ml-2 text-sm text-gray-900 dark:text-gray-100 font-medium">{t('invoices.form.tax')}</span>
+          <span className="ml-2 text-sm font-medium text-[var(--text-1)]">{t('invoices.form.tax')}</span>
         </label>
-        
+
         {isTaxable && (
           <div className="flex items-center gap-2">
-            <span className="text-sm text-gray-600 dark:text-gray-400">{t('accounting.form.rate')}:</span>
-            <input 
+            <span className="text-sm text-[var(--text-2)]">{t('accounting.form.rate')}:</span>
+            <Input
               type="number"
               min="0"
               max="100"
               value={taxRate}
               onChange={(e) => setTaxRate(Number(e.target.value))}
-              className="w-16 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded px-2 py-1 text-sm text-center text-gray-900 dark:text-gray-100 outline-none focus:ring-1 focus:ring-blue-500"
+              containerClassName="w-20"
+              inputClassName="text-center font-mono"
             />
-            <span className="text-sm text-gray-600 dark:text-gray-400">%</span>
+            <span className="text-sm text-[var(--text-2)]">%</span>
           </div>
         )}
       </div>
 
-      {/* Item Selector */}
-      <div className="bg-gray-50 dark:bg-gray-800/50 p-4 rounded-lg border border-gray-300 dark:border-gray-600">
-        <h4 className="text-sm font-bold text-gray-900 dark:text-gray-100 mb-3">{t('inventory.add')}</h4>
-        <div className="flex flex-wrap gap-2 items-end">
-          <div className="flex-1 min-w-[200px]">
-            <label className="block text-xs mb-1 text-gray-900 dark:text-gray-300">{t('inventory.stock_card')}</label>
-            <select
-              value={selectedItemId}
-              onChange={e => handleInventorySelect(e.target.value)}
-              className="w-full appearance-none bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 text-sm text-gray-900 dark:text-gray-100 focus:ring-1 focus:ring-blue-500 outline-none"
-            >
-              <option value="">{t('cmd.footer.select')}...</option>
-              {inventory.map(item => (
-                <option key={item.id} value={item.id}>
-                  {item.name} ({item.stockByLocation?.[warehouseId] || 0} {item.unit})
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="w-20">
-            <label className="block text-xs mb-1 text-gray-900 dark:text-gray-300">{t('common.quantity')}</label>
-            <input
+      <div className="rounded-xl border border-[var(--border-hair)] bg-[var(--bg-surface)] p-4">
+        <h4 className="mb-3 text-sm font-semibold text-[var(--text-1)]">{t('inventory.add')}</h4>
+        <div className="flex flex-wrap items-end gap-2">
+          <Field label={t('inventory.stock_card')} className="min-w-[240px] flex-1">
+            <Select
+              value={selectedItemId || '__none'}
+              onValueChange={(value) => handleInventorySelect(value === '__none' ? '' : value)}
+              options={[
+                { value: '__none', label: `${t('cmd.footer.select')}...` },
+                ...inventory.map((item) => ({
+                  value: item.id,
+                  label: `${item.name} (${item.stockByLocation?.[warehouseId] || 0} ${item.unit})`,
+                })),
+              ]}
+              triggerClassName="h-12 w-full rounded-xl bg-[var(--bg-sunken)] border-[var(--border-hair)] text-[var(--text-1)]"
+            />
+          </Field>
+
+          <Field label={t('common.quantity')} className="w-20">
+            <Input
               type="number"
               min="1"
               value={qty}
-              onChange={e => setQty(Number(e.target.value))}
-              className="w-full bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 text-sm text-gray-900 dark:text-gray-100 focus:ring-1 focus:ring-blue-500 outline-none"
+              onChange={(e) => setQty(Number(e.target.value))}
+              inputClassName="text-center font-mono"
             />
-          </div>
-          <div className="w-28">
-            <label className="block text-xs mb-1 text-gray-900 dark:text-gray-300">{t('common.price')}</label>
-            <input
+          </Field>
+
+          <Field label={t('common.price')} className="w-28">
+            <Input
               type="number"
               min="0"
               value={price}
-              onChange={e => setPrice(Number(e.target.value))}
-              className="w-full bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 text-sm text-gray-900 dark:text-gray-100 focus:ring-1 focus:ring-blue-500 outline-none"
+              onChange={(e) => setPrice(Number(e.target.value))}
+              inputClassName="font-mono"
             />
-          </div>
+          </Field>
+
           <button
             type="button"
             onClick={handleAddItem}
-            className="px-4 py-2 bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 rounded-lg hover:bg-blue-200 transition-colors h-[38px] flex items-center justify-center"
+            className="flex h-[48px] items-center justify-center rounded-lg bg-[color:rgba(91,107,255,0.14)] px-4 py-2 text-[var(--iris)] transition-colors hover:bg-[color:rgba(91,107,255,0.2)]"
           >
-            <Icon name="plus" className="w-5 h-5" />
+            <Icon name="plus" className="h-5 w-5" />
           </button>
         </div>
       </div>
 
-      {/* Items Table */}
-      <div className="flex-1 overflow-auto border border-gray-300 dark:border-gray-600 rounded-lg">
+      <div className="max-h-64 flex-1 overflow-auto rounded-xl border border-[var(--border-hair)] bg-[var(--bg-surface)]">
         <table className="w-full text-left text-sm">
-          <thead className="bg-gray-50 dark:bg-gray-800 text-xs uppercase text-gray-500 sticky top-0">
+          <thead className="sticky top-0 bg-[var(--bg-sunken)] text-xs uppercase text-[var(--text-3)]">
             <tr>
               <th className="px-4 py-2">{t('common.description')}</th>
               <th className="px-4 py-2 text-right">{t('common.quantity')}</th>
               <th className="px-4 py-2 text-right">{t('common.price')}</th>
               <th className="px-4 py-2 text-right">{t('common.total')}</th>
-              <th className="px-4 py-2 w-10"></th>
+              <th className="w-10 px-4 py-2"></th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-light-border dark:divide-dark-border">
-            {items.map(item => (
+          <tbody className="divide-y divide-[var(--border-hair)]">
+            {items.map((item) => (
               <tr key={item.id}>
-                <td className="px-4 py-2 text-gray-900 dark:text-gray-100">{item.description}</td>
-                <td className="px-4 py-2 text-right text-gray-900 dark:text-gray-100">{item.quantity}</td>
-                <td className="px-4 py-2 text-right text-gray-900 dark:text-gray-100">{formatCurrency(item.unitPrice)}</td>
-                <td className="px-4 py-2 text-right font-medium text-gray-900 dark:text-gray-100">{formatCurrency(item.total)}</td>
+                <td className="px-4 py-2 text-[var(--text-1)]">{item.description}</td>
+                <td className="px-4 py-2 text-right text-[var(--text-1)]">{item.quantity}</td>
+                <td className="px-4 py-2 text-right text-[var(--text-1)]">{formatCurrency(item.unitPrice)}</td>
+                <td className="px-4 py-2 text-right font-medium text-[var(--text-1)]">{formatCurrency(item.total)}</td>
                 <td className="px-4 py-2 text-center">
-                  <button onClick={() => handleRemoveItem(item.id)} className="text-red-500 hover:text-red-700">
-                    <Icon name="close" className="w-4 h-4" />
+                  <button onClick={() => handleRemoveItem(item.id)} className="text-[var(--coral)] hover:brightness-110" type="button">
+                    <Icon name="close" className="h-4 w-4" />
                   </button>
                 </td>
               </tr>
             ))}
             {items.length === 0 && (
               <tr>
-                <td colSpan={5} className="py-8 text-center text-white dark:text-gray-400">{t('common.no_items')}</td>
+                <td colSpan={5} className="py-8 text-center text-[var(--text-3)]">
+                  {t('common.no_items')}
+                </td>
               </tr>
             )}
           </tbody>
         </table>
       </div>
 
-      {/* Footer Totals */}
-      <div className="flex justify-between items-end border-t border-gray-300 dark:border-gray-600 pt-4">
-        <div>
-          <button
-            type="button"
-            onClick={onCancel}
-            className="px-4 py-2 text-gray-600 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800 rounded-lg mr-2"
-          >
-            {t('common.cancel')}
-          </button>
-        </div>
-        <div className="text-right space-y-1">
-          <div className="text-sm text-gray-500 flex justify-between gap-8">
+      <div className="flex items-end justify-between border-t border-[var(--border-hair)] pt-4">
+        <Button type="button" onClick={onCancel} variant="ghost">
+          {t('common.cancel')}
+        </Button>
+
+        <div className="space-y-1 text-right">
+          <div className="flex justify-between gap-8 text-sm text-[var(--text-2)]">
             <span>{t('pos.subtotal')}:</span>
-            <span>{formatCurrency(items.reduce((sum, i) => sum + i.total, 0))}</span>
+            <span>{formatCurrency(subtotal)}</span>
           </div>
           {isTaxable && (
-            <div className="text-sm text-gray-500 flex justify-between gap-8">
+            <div className="flex justify-between gap-8 text-sm text-[var(--text-2)]">
               <span>{t('pos.tax')} ({taxRate}%):</span>
-              <span>{formatCurrency(items.reduce((sum, i) => sum + i.total, 0) * (taxRate / 100))}</span>
+              <span>{formatCurrency(taxAmount)}</span>
             </div>
           )}
-          <div className="text-2xl font-bold text-gray-900 dark:text-gray-100 pt-2 border-t border-gray-300 dark:border-gray-600">
-            {formatCurrency(items.reduce((sum, i) => sum + i.total, 0) * (isTaxable ? (1 + taxRate/100) : 1))}
+          <div className="border-t border-[var(--border-hair)] pt-2 text-2xl font-bold text-[var(--text-1)]">
+            {formatCurrency(grandTotal)}
           </div>
-          <button
-            type="submit"
-            className="mt-2 px-6 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 shadow-sm font-medium"
-          >
+          <Button type="submit" variant="primary" className="mt-2">
             {t('common.save')}
-          </button>
+          </Button>
         </div>
       </div>
     </form>
   );
 };
-
-
-

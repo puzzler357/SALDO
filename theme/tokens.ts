@@ -1,0 +1,185 @@
+export const horizonSpacing = {
+  1: '4px',
+  2: '8px',
+  3: '12px',
+  4: '16px',
+  6: '24px',
+  8: '32px',
+  12: '48px',
+  16: '64px',
+} as const;
+
+export const horizonRadius = {
+  sm: '6px',
+  md: '10px',
+  lg: '14px',
+  xl: '20px',
+  pill: '9999px',
+} as const;
+
+export const horizonShadows = {
+  sm: '0 1px 0 rgba(15,15,20,.04)',
+  md: '0 1px 0 rgba(15,15,20,.04), 0 8px 16px -8px rgba(15,15,20,.08)',
+  lg: '0 1px 0 rgba(15,15,20,.04), 0 16px 32px -12px rgba(15,15,20,.12)',
+  xl: '0 1px 0 rgba(15,15,20,.05), 0 32px 64px -16px rgba(15,15,20,.18)',
+  glass: '0 1px 0 rgba(255,255,255,.6) inset, 0 24px 64px -16px rgba(15,15,20,.18)',
+} as const;
+
+export const horizonColors = {
+  light: {
+    bgCanvas: '#F7F7F4',
+    bgSurface: '#FDFDFB',
+    bgSunken: '#EFEEEA',
+    bgElev: 'rgba(255,255,255,.88)',
+    borderHair: '#E4E2DC',
+    borderStrong: '#C8C5BC',
+    text1: '#16161A',
+    text2: '#5B5B62',
+    text3: '#9A9A9F',
+  },
+  dark: {
+    bgCanvas: '#0B0B0F',
+    bgSurface: '#15151B',
+    bgSunken: '#0F0F14',
+    bgElev: 'rgba(27,27,35,.72)',
+    borderHair: '#22222B',
+    borderStrong: '#34343F',
+    text1: '#F2F1EE',
+    text2: '#A8A8AE',
+    text3: '#6A6A72',
+  },
+  accents: {
+    iris: '#5B6BFF',
+    irisSoft: 'rgba(91,107,255,.14)',
+    mint: '#1FB58A',
+    mintSoft: 'rgba(31,181,138,.14)',
+    amber: '#E29A2C',
+    amberSoft: 'rgba(226,154,44,.16)',
+    coral: '#E5564B',
+    coralSoft: 'rgba(229,86,75,.14)',
+    plum: '#9A6BD9',
+    plumSoft: 'rgba(154,107,217,.14)',
+  },
+} as const;
+
+export const horizonTypography = {
+  fontSans: '"General Sans Variable", "General Sans", ui-sans-serif, system-ui, sans-serif',
+  fontMono: '"JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, monospace',
+  scale: {
+    displayL: { fontSize: '56px', lineHeight: '60px', fontWeight: 600 },
+    displayM: { fontSize: '40px', lineHeight: '44px', fontWeight: 600 },
+    h1: { fontSize: '28px', lineHeight: '34px', fontWeight: 600 },
+    h2: { fontSize: '22px', lineHeight: '28px', fontWeight: 600 },
+    h3: { fontSize: '18px', lineHeight: '24px', fontWeight: 600 },
+    bodyL: { fontSize: '16px', lineHeight: '24px', fontWeight: 400 },
+    body: { fontSize: '14px', lineHeight: '20px', fontWeight: 400 },
+    bodyS: { fontSize: '13px', lineHeight: '18px', fontWeight: 400 },
+    caption: { fontSize: '12px', lineHeight: '16px', fontWeight: 500 },
+    micro: {
+      fontSize: '11px',
+      lineHeight: '14px',
+      fontWeight: 600,
+      letterSpacing: '.08em',
+      textTransform: 'uppercase',
+    },
+  },
+} as const;
+
+// Spec-aligned aliases for direct use in design docs and class maps.
+export const horizonTypeScale = {
+  'display-l': horizonTypography.scale.displayL,
+  'display-m': horizonTypography.scale.displayM,
+  h1: horizonTypography.scale.h1,
+  h2: horizonTypography.scale.h2,
+  h3: horizonTypography.scale.h3,
+  'body-l': horizonTypography.scale.bodyL,
+  body: horizonTypography.scale.body,
+  'body-s': horizonTypography.scale.bodyS,
+  caption: horizonTypography.scale.caption,
+  micro: horizonTypography.scale.micro,
+} as const;
+
+export const horizonMotion = {
+  easeStandard: 'cubic-bezier(0.32, 0.72, 0, 1)',
+  easeEmphatic: 'cubic-bezier(0.22, 1, 0.36, 1)',
+  easeSnappy: 'cubic-bezier(0.4, 0, 0.2, 1)',
+  durFast: '120ms',
+  durBase: '200ms',
+  durSlow: '320ms',
+  durShimmer: '1200ms',
+} as const;
+
+export const horizonCssVariables = {
+  ':root': {
+    '--space-1': horizonSpacing[1],
+    '--space-2': horizonSpacing[2],
+    '--space-3': horizonSpacing[3],
+    '--space-4': horizonSpacing[4],
+    '--space-6': horizonSpacing[6],
+    '--space-8': horizonSpacing[8],
+    '--space-12': horizonSpacing[12],
+    '--space-16': horizonSpacing[16],
+    '--radius-sm': horizonRadius.sm,
+    '--radius-md': horizonRadius.md,
+    '--radius-lg': horizonRadius.lg,
+    '--radius-xl': horizonRadius.xl,
+    '--radius-pill': horizonRadius.pill,
+    '--shadow-sm': horizonShadows.sm,
+    '--shadow-md': horizonShadows.md,
+    '--shadow-lg': horizonShadows.lg,
+    '--shadow-xl': horizonShadows.xl,
+    '--shadow-glass': horizonShadows.glass,
+    '--bg-canvas': horizonColors.light.bgCanvas,
+    '--bg-surface': horizonColors.light.bgSurface,
+    '--bg-sunken': horizonColors.light.bgSunken,
+    '--bg-elev': horizonColors.light.bgElev,
+    '--border-hair': horizonColors.light.borderHair,
+    '--border-strong': horizonColors.light.borderStrong,
+    '--text-1': horizonColors.light.text1,
+    '--text-2': horizonColors.light.text2,
+    '--text-3': horizonColors.light.text3,
+    '--iris': horizonColors.accents.iris,
+    '--iris-soft': horizonColors.accents.irisSoft,
+    '--mint': horizonColors.accents.mint,
+    '--mint-soft': horizonColors.accents.mintSoft,
+    '--amber': horizonColors.accents.amber,
+    '--amber-soft': horizonColors.accents.amberSoft,
+    '--coral': horizonColors.accents.coral,
+    '--coral-soft': horizonColors.accents.coralSoft,
+    '--plum': horizonColors.accents.plum,
+    '--plum-soft': horizonColors.accents.plumSoft,
+    '--font-sans': horizonTypography.fontSans,
+    '--font-mono': horizonTypography.fontMono,
+    '--ease-standard': horizonMotion.easeStandard,
+    '--ease-emphatic': horizonMotion.easeEmphatic,
+    '--ease-snappy': horizonMotion.easeSnappy,
+    '--dur-fast': horizonMotion.durFast,
+    '--dur-base': horizonMotion.durBase,
+    '--dur-slow': horizonMotion.durSlow,
+    '--dur-shimmer': horizonMotion.durShimmer,
+  },
+  '.dark': {
+    '--bg-canvas': horizonColors.dark.bgCanvas,
+    '--bg-surface': horizonColors.dark.bgSurface,
+    '--bg-sunken': horizonColors.dark.bgSunken,
+    '--bg-elev': horizonColors.dark.bgElev,
+    '--border-hair': horizonColors.dark.borderHair,
+    '--border-strong': horizonColors.dark.borderStrong,
+    '--text-1': horizonColors.dark.text1,
+    '--text-2': horizonColors.dark.text2,
+    '--text-3': horizonColors.dark.text3,
+  },
+} as const;
+
+export const horizonTokens = {
+  spacing: horizonSpacing,
+  radius: horizonRadius,
+  shadows: horizonShadows,
+  colors: horizonColors,
+  typography: horizonTypography,
+  typeScale: horizonTypeScale,
+  motion: horizonMotion,
+  cssVariables: horizonCssVariables,
+} as const;
+
+export type HorizonTokens = typeof horizonTokens;

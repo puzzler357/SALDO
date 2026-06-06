@@ -1,35 +1,86 @@
-import React, { useState } from 'react';
+
+import React, { useEffect, useState } from 'react';
 import { useAccounting } from '../../context/AccountingContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { Invoice } from '../../types';
 import { formatCurrency } from '../../utils/formatters';
-import { Icon } from '../../components/Icons';
-import { Modal } from '../../components/Modal';
+import { useNotification } from '../../context/NotificationContext';
+import { useSelectableIds } from '../../hooks/useSelectableIds';
+import { useTransientTaskCue } from '../../hooks/useTransientTaskCue';
+import { useDockTaskIntent } from '../../hooks/useDockTaskIntent';
+import { useTaskIntentLabel } from '../../hooks/useTaskIntentLabel';
+import { INVOICE_DRAFTS_INTENT } from '../../utils/taskIntents';
+import { AppShell } from '../../components/layout/AppShell';
+import { NavRail } from '../../components/layout/NavRail';
+import { HeaderRail } from '../../components/layout/HeaderRail';
+import { TasksDock } from '../../components/layout/TasksDock';
+import { EntityList } from '../../components/layout/EntityList';
+import { DetailCanvas } from '../../components/layout/DetailCanvas';
+import { InspectorPanel } from '../../components/layout/InspectorPanel';
+import { Sheet } from '../../components/Sheet';
 import { InvoiceForm } from './components/InvoiceForm';
 import { InvoicePaper } from './components/InvoicePaper';
 import { PaymentModal } from './components/PaymentModal';
-import { useNotification } from '../../context/NotificationContext';
+import { Button } from '../../components/Button';
+import { Icon } from '../../components/Icons';
+import { TaskCueChip } from '../../components/layout/TaskCueChip';
+
 
 export const Invoices: React.FC = () => {
+  // Workspace state
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [inspectorOpen, setInspectorOpen] = useState<boolean>(false);
+
+  // Horizon context
+  const taskIntent = useDockTaskIntent();
+  const taskHintLabel = useTaskIntentLabel(taskIntent);
   const { invoices, addInvoice, postInvoice, payInvoice, voidInvoice, settings, accounts } = useAccounting();
   const { t } = useLanguage();
   const { notify } = useNotification();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
-  const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'ALL' | 'DRAFT'>('ALL');
+  const {
+    isVisible: showTaskHint,
+    isExiting: isTaskHintExiting,
+    trigger: triggerTaskHint,
+  } = useTransientTaskCue({ visibleMs: 5000, exitLeadMs: 300 });
+  const {
+    selectedIds: selectedInvoiceIds,
+    selectedCount,
+    clearSelection,
+    selectAll,
+    toggleSelection,
+    areAllSelected,
+    isSelected,
+  } = useSelectableIds();
 
-  const filteredInvoices = invoices.filter(inv => 
-    inv.customerName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    inv.number.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+
+  useEffect(() => {
+    if (taskIntent === INVOICE_DRAFTS_INTENT) {
+      setStatusFilter('DRAFT');
+      triggerTaskHint();
+    }
+  }, [taskIntent, triggerTaskHint]);
+
+
+  const filteredInvoices = invoices.filter(inv => {
+    const matchesSearch =
+      inv.customerName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      inv.number.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesStatus = statusFilter === 'ALL' || inv.status === statusFilter;
+    return matchesSearch && matchesStatus;
+  });
+
 
   const handleSaveInvoice = (data: Omit<Invoice, 'id' | 'status'>) => {
     addInvoice(data);
     setIsModalOpen(false);
     notify(t('invoices.status.draft'), 'success');
   };
+
 
   const handlePost = (id: string) => {
     if (confirm(t('invoices.post_confirm'))) {
@@ -42,6 +93,8 @@ export const Invoices: React.FC = () => {
     }
   };
 
+
+  const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null);
   const handlePaymentClick = (invoice: Invoice) => {
     setSelectedInvoice(invoice);
     setIsPaymentModalOpen(true);
@@ -63,211 +116,174 @@ export const Invoices: React.FC = () => {
     setIsPrintModalOpen(true);
   };
 
+  const handleBulkPostDrafts = () => {
+    if (selectedInvoiceIds.length === 0) return;
+
+    const draftIds = filteredInvoices
+      .filter((invoice) => selectedInvoiceIds.includes(invoice.id) && invoice.status === 'DRAFT')
+      .map((invoice) => invoice.id);
+
+    if (draftIds.length === 0) {
+      notify(t('common.no_draft_invoices_selected'), 'warning');
+      return;
+    }
+
+    if (!confirm(t('invoices.post_confirm'))) return;
+
+    let postedCount = 0;
+    draftIds.forEach((id) => {
+      try {
+        postInvoice(id);
+        postedCount += 1;
+      } catch {
+        // Continue posting remaining drafts.
+      }
+    });
+
+    clearSelection();
+    if (postedCount > 0) {
+      notify(t('common.bulk_post_success').replace('{count}', String(postedCount)), 'success');
+    } else {
+      notify(t('common.bulk_post_none'), 'warning');
+    }
+  };
+
   const executePrint = () => {
     window.print();
   };
 
   const getStatusStyle = (status: string) => {
     switch (status) {
-      case 'DRAFT': return 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400';
-      case 'POSTED': return 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300';
-      case 'PAID': return 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300';
-      case 'VOID': return 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300 line-through';
-      default: return 'bg-gray-100';
+      case 'DRAFT': return 'bg-[color:rgba(119,128,160,0.14)] text-[var(--text-2)]';
+      case 'POSTED': return 'bg-[color:rgba(91,107,255,0.14)] text-[var(--iris)]';
+      case 'PAID': return 'bg-[color:rgba(50,178,130,0.14)] text-[var(--mint)]';
+      case 'VOID': return 'bg-[color:rgba(255,89,116,0.14)] text-[var(--coral)] line-through';
+      default: return 'bg-[color:rgba(119,128,160,0.14)] text-[var(--text-2)]';
     }
   };
 
+
+  // --- Workspace Layout ---
   return (
-    <div className="p-4 md:p-6 space-y-6">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-light-text dark:text-dark-text">{t('invoices.title')}</h1>
-          <p className="text-light-textSec dark:text-dark-textSec text-sm">{t('invoices.subtitle')}</p>
-        </div>
-        <div className="flex gap-2">
-          <div className="relative">
-             <input
-                type="text"
-                placeholder={t('common.search')}
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-9 pr-4 py-2 bg-light-card dark:bg-dark-card border border-light-border dark:border-dark-border rounded-lg text-sm text-light-text dark:text-dark-text outline-none focus:ring-2 focus:ring-primary w-48 sm:w-64"
-              />
-              <div className="absolute left-3 top-2.5 text-gray-400">
-                <Icon name="search" className="w-4 h-4" />
-              </div>
-          </div>
-          <button 
-            onClick={() => setIsModalOpen(true)}
-            className="flex items-center px-4 py-2 rounded-lg font-medium transition-colors shadow-sm text-white bg-primary-500 hover:bg-primary-600"
-          >
-            <Icon name="plus" className="w-5 h-5 mr-2" />
-            <span className="hidden sm:inline">{t('invoices.new')}</span>
-          </button>
-        </div>
-      </div>
-
-      <div className="bg-light-card dark:bg-dark-card rounded-xl border border-light-border dark:border-dark-border shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="bg-gray-50 dark:bg-gray-800/50 border-b border-light-border dark:border-dark-border text-xs uppercase text-light-textSec dark:text-dark-textSec">
-                <th className="py-3 px-4">{t('invoices.table.number')}</th>
-                <th className="py-3 px-4">{t('common.date')}</th>
-                <th className="py-3 px-4">{t('invoices.table.customer')}</th>
-                <th className="py-3 px-4 text-right">{t('common.amount')}</th>
-                <th className="py-3 px-4 text-center">{t('common.status')}</th>
-                <th className="py-3 px-4 text-center">{t('common.actions')}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-light-border dark:divide-dark-border">
+    <AppShell
+      navRail={<NavRail isOpen={true} setIsOpen={() => {}} currentPage="/invoices" onNavigate={() => {}} onOpenHelp={() => {}} />}
+      headerRail={<HeaderRail currentPath="/invoices" onOpenNav={() => {}} onOpenCopilot={() => {}} isCopilotOpen={false} />}
+      tasksDock={<TasksDock />}
+    >
+      <div className="flex h-full">
+        {/* Entity List */}
+        <EntityList
+          title={t('invoices.title')}
+          count={filteredInvoices.length}
+          onCreate={() => setIsModalOpen(true)}
+          searchQuery={searchQuery}
+          onSearch={setSearchQuery}
+          filters={null}
+        >
+          {filteredInvoices.length === 0 ? (
+            <div className="p-8 text-center text-[var(--text-3)]">{t('invoices.empty')}</div>
+          ) : (
+            <ul>
               {filteredInvoices.map(inv => (
-                <tr key={inv.id} className="hover:bg-gray-50 dark:hover:bg-gray-800/30 transition-colors">
-                  <td className="py-3 px-4 font-mono text-sm font-medium text-light-text dark:text-dark-text">
-                    {inv.number}
-                  </td>
-                  <td className="py-3 px-4 text-sm text-light-textSec dark:text-dark-textSec">
-                    {new Date(inv.date).toLocaleDateString()}
-                  </td>
-                  <td className="py-3 px-4 font-medium text-light-text dark:text-dark-text">
-                    {inv.customerName}
-                  </td>
-                  <td className="py-3 px-4 text-right font-mono font-bold text-light-text dark:text-dark-text">
-                    {formatCurrency(inv.total)}
-                  </td>
-                  <td className="py-3 px-4 text-center">
-                    <span className={`px-2 py-1 rounded text-xs font-bold ${getStatusStyle(inv.status)}`}>
-                      {t(`invoices.status.${inv.status.toLowerCase()}` as any)}
-                    </span>
-                  </td>
-                  <td className="py-3 px-4 text-center">
-                    <div className="flex justify-center space-x-2">
-                      <button 
-                        onClick={() => handlePrint(inv)}
-                        className="p-1.5 rounded-md text-gray-700 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200 transition-colors"
-                        title={t('common.print')}
-                      >
-                        <Icon name="document-text" className="w-4 h-4" />
-                      </button>
-                      
-                      {inv.status === 'POSTED' && (
-                        <button 
-                          onClick={() => handlePaymentClick(inv)}
-                          className="p-1.5 rounded-md text-green-600 hover:bg-green-100 hover:text-green-700 dark:text-green-500 dark:hover:bg-green-900/30 dark:hover:text-green-400 transition-colors"
-                          title={t('invoices.action.pay')}
-                        >
-                          <Icon name="wallet" className="w-4 h-4" />
-                        </button>
-                      )}
-
-                      {inv.status === 'DRAFT' && (
-                        <button 
-                          onClick={() => handlePost(inv.id)}
-                          className="p-1.5 rounded-md text-blue-600 hover:bg-blue-100 hover:text-blue-700 dark:text-blue-500 dark:hover:bg-blue-900/30 dark:hover:text-blue-400 transition-colors"
-                          title={t('invoices.action.post')}
-                        >
-                          <Icon name="arrowRight" className="w-4 h-4" />
-                        </button>
-                      )}
-                      
-                      {inv.status !== 'VOID' && inv.status !== 'PAID' && (
-                        <button 
-                          onClick={() => voidInvoice(inv.id)}
-                          className="p-1.5 rounded-md text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-500 dark:hover:bg-red-900/20 dark:hover:text-red-400 transition-colors"
-                          title={t('invoices.action.void')}
-                        >
-                          <Icon name="close" className="w-4 h-4" />
-                        </button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
+                <li
+                  key={inv.id}
+                  className={`flex items-center justify-between px-4 py-3 cursor-pointer rounded transition-colors ${selectedId === inv.id ? 'bg-[var(--bg-sunken)]' : 'hover:bg-[var(--bg-sunken)]'}`}
+                  onClick={() => setSelectedId(inv.id)}
+                >
+                  <div className="flex flex-col min-w-0">
+                    <span className="font-mono text-sm font-medium text-[var(--text-1)] truncate">{inv.number}</span>
+                    <span className="text-xs text-[var(--text-2)] truncate">{inv.customerName}</span>
+                  </div>
+                  <span className={`ml-2 px-2 py-1 rounded text-xs font-bold ${getStatusStyle(inv.status)}`}>{t(`invoices.status.${inv.status.toLowerCase()}` as any)}</span>
+                </li>
               ))}
-              {filteredInvoices.length === 0 && (
-                <tr><td colSpan={6} className="py-8 text-center text-gray-500">{t('invoices.empty')}</td></tr>
+            </ul>
+          )}
+        </EntityList>
+
+        {/* Detail Canvas + Inspector */}
+        <DetailCanvas
+          breadcrumb={selectedId && (
+            <div className="flex items-center gap-2 text-xs text-[var(--text-2)]">
+              <span>{t('invoices.title')}</span>
+              <span className="text-[var(--text-3)]">/</span>
+              <span className="font-mono text-[var(--text-1)]">{filteredInvoices.find(i => i.id === selectedId)?.number}</span>
+            </div>
+          )}
+          toolbar={selectedId && (
+            <div className="flex gap-2">
+              <Button size="sm" variant="ghost" icon="document-text" onClick={() => { setSelectedInvoice(filteredInvoices.find(i => i.id === selectedId) || null); setIsPrintModalOpen(true); }}>{t('common.print')}</Button>
+              {filteredInvoices.find(i => i.id === selectedId)?.status === 'POSTED' && (
+                <Button size="sm" variant="ghost" icon="wallet" onClick={() => { setSelectedInvoice(filteredInvoices.find(i => i.id === selectedId) || null); setIsPaymentModalOpen(true); }}>{t('invoices.action.pay')}</Button>
               )}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* Forms Modal */}
-      <Modal
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        title={t('invoices.new')}
-      >
-        <InvoiceForm 
-          onSave={handleSaveInvoice} 
-          onCancel={() => setIsModalOpen(false)} 
-        />
-      </Modal>
-
-      {/* Payment Modal */}
-      <Modal
-        isOpen={isPaymentModalOpen}
-        onClose={() => setIsPaymentModalOpen(false)}
-        title={t('invoices.action.pay')}
-      >
-        {selectedInvoice && (
-          <PaymentModal
-            invoice={selectedInvoice}
-            accounts={accounts}
-            onConfirm={handlePaymentConfirm}
-            onCancel={() => setIsPaymentModalOpen(false)}
-          />
-        )}
-      </Modal>
-
-      {/* Print Preview Modal */}
-      {isPrintModalOpen && selectedInvoice && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-          <div className="relative w-full max-w-4xl h-[90vh] bg-gray-100 dark:bg-gray-900 rounded-xl shadow-2xl flex flex-col overflow-hidden">
-            <div className="flex justify-between items-center p-4 bg-white dark:bg-dark-card border-b border-light-border dark:border-dark-border">
-              <h3 className="font-bold text-lg text-light-text dark:text-dark-text">{t('common.view')}</h3>
-              <div className="flex gap-2">
-                <button onClick={executePrint} className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center">
-                  <Icon name="document-text" className="w-4 h-4 mr-2" />
-                  {t('common.print')}
-                </button>
-                <button onClick={() => setIsPrintModalOpen(false)} className="p-2 text-gray-500 hover:text-gray-700 dark:hover:text-gray-300">
-                  <Icon name="close" className="w-6 h-6" />
-                </button>
+              {filteredInvoices.find(i => i.id === selectedId)?.status === 'DRAFT' && (
+                <Button size="sm" variant="ghost" icon="arrowRight" onClick={() => handlePost(selectedId)}>{t('invoices.action.post')}</Button>
+              )}
+              {filteredInvoices.find(i => i.id === selectedId) && !['VOID', 'PAID'].includes(filteredInvoices.find(i => i.id === selectedId)!.status) && (
+                <Button size="sm" variant="ghost" icon="close" onClick={() => voidInvoice(selectedId)}>{t('invoices.action.void')}</Button>
+              )}
+            </div>
+          )}
+        >
+          {selectedId ? (
+            <div className="space-y-4">
+              <div className="rounded-xl border border-[var(--border-hair)] bg-[var(--bg-surface)] p-4">
+                <InvoicePaper invoice={filteredInvoices.find(i => i.id === selectedId)!} settings={settings} />
               </div>
             </div>
-            <div className="flex-1 overflow-auto p-8 flex justify-center bg-gray-500/10">
-              <div className="shadow-lg">
+          ) : (
+            <div className="flex h-full items-center justify-center text-[var(--text-3)]">{t('common.select_document')}</div>
+          )}
+        </DetailCanvas>
+
+        {/* InspectorPanel (optional, can be toggled) */}
+        <InspectorPanel open={inspectorOpen} onClose={() => setInspectorOpen(false)}>
+          {selectedId ? (
+            <div>
+              <div className="mb-2 text-xs font-semibold text-[var(--text-2)]">ID: <span className="font-mono text-[var(--text-1)]">{selectedId}</span></div>
+              {/* Здесь можно добавить метаданные, вложения, историю изменений и т.д. */}
+            </div>
+          ) : (
+            <div className="text-[var(--text-3)]">{t('common.no_selection')}</div>
+          )}
+        </InspectorPanel>
+      </div>
+
+      {/* Sheets for create, payment, print */}
+      <Sheet isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title={t('invoices.new')}>
+        <InvoiceForm onSave={handleSaveInvoice} onCancel={() => setIsModalOpen(false)} />
+      </Sheet>
+      <Sheet isOpen={isPaymentModalOpen} onClose={() => setIsPaymentModalOpen(false)} title={t('invoices.action.pay')}>
+        {selectedInvoice && (
+          <PaymentModal invoice={selectedInvoice} accounts={accounts} onConfirm={handlePaymentConfirm} onCancel={() => setIsPaymentModalOpen(false)} />
+        )}
+      </Sheet>
+      <Sheet isOpen={isPrintModalOpen} onClose={() => setIsPrintModalOpen(false)} title={t('common.view')} size="lg">
+        {selectedInvoice && (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border-hair)] bg-[var(--bg-sunken)] px-4 py-3">
+              <div>
+                <p className="text-sm font-medium text-[var(--text-1)]">{selectedInvoice.number}</p>
+                <p className="text-xs text-[var(--text-3)]">{selectedInvoice.customerName}</p>
+              </div>
+              <Button onClick={executePrint} icon="document-text" variant="primary">{t('common.print')}</Button>
+            </div>
+            <div className="overflow-auto rounded-2xl border border-[var(--border-hair)] bg-[var(--bg-surface)] p-4 shadow-glass">
+              <div className="mx-auto w-fit shadow-lg">
                 <InvoicePaper invoice={selectedInvoice} settings={settings} />
               </div>
             </div>
+            <style>{`
+              @media print {
+                body * { visibility: hidden; }
+                #invoice-print-area, #invoice-print-area * { visibility: visible; }
+                #invoice-print-area { position: absolute; left: 0; top: 0; width: 100%; margin: 0; padding: 20px; background: white !important; color: black !important; box-shadow: none !important; }
+                ::-webkit-scrollbar { display: none; }
+              }
+            `}</style>
           </div>
-          
-          {/* Global Print Styles to ensure only invoice prints */}
-          <style>{`
-            @media print {
-              body * {
-                visibility: hidden;
-              }
-              #invoice-print-area, #invoice-print-area * {
-                visibility: visible;
-              }
-              #invoice-print-area {
-                position: absolute;
-                left: 0;
-                top: 0;
-                width: 100%;
-                margin: 0;
-                padding: 20px;
-                background: white !important;
-                color: black !important;
-                box-shadow: none !important;
-              }
-              /* Hide scrollbars */
-              ::-webkit-scrollbar { display: none; }
-            }
-          `}</style>
-        </div>
-      )}
-    </div>
+        )}
+      </Sheet>
+    </AppShell>
   );
 };

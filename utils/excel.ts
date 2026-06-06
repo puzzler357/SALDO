@@ -1,19 +1,10 @@
-import ExcelJS from 'exceljs';
-import { z } from 'zod';
-import {
-  EmployeeExcelSchema,
-  JournalEntryExcelSchema,
-  InventoryItemExcelSchema,
-  AssetExcelSchema,
-  AccountExcelSchema,
-  ContactExcelSchema,
-  parseExcelDate,
-  type EmployeeExcelData,
-  type JournalEntryExcelData,
-  type InventoryItemExcelData,
-  type AssetExcelData,
-  type AccountExcelData,
-  type ContactExcelData,
+import type {
+  EmployeeExcelData,
+  JournalEntryExcelData,
+  InventoryItemExcelData,
+  AssetExcelData,
+  AccountExcelData,
+  ContactExcelData,
 } from '../schemas/excelSchemas';
 
 // ================== TYPES ==================
@@ -36,16 +27,40 @@ export interface ExcelImportResult<T> {
 
 export type ImportType = 'employees' | 'journal' | 'inventory' | 'assets' | 'accounts' | 'contacts';
 
+type ImportSchema = {
+  safeParse: (data: unknown) =>
+    | { success: true; data: unknown }
+    | {
+        success: false;
+        error: {
+          issues: Array<{ path: Array<string | number>; message: string }>;
+        };
+      };
+};
+
+let excelJsModulePromise: Promise<typeof import('exceljs')> | null = null;
+
+async function loadExcelJS() {
+  if (!excelJsModulePromise) {
+    excelJsModulePromise = import('exceljs');
+  }
+  return excelJsModulePromise;
+}
+
 // ================== SCHEMA MAPPING ==================
 
-const schemaMap: Record<ImportType, z.ZodSchema> = {
-  employees: EmployeeExcelSchema,
-  journal: JournalEntryExcelSchema,
-  inventory: InventoryItemExcelSchema,
-  assets: AssetExcelSchema,
-  accounts: AccountExcelSchema,
-  contacts: ContactExcelSchema,
-};
+async function loadSchemaMap(): Promise<Record<ImportType, ImportSchema>> {
+  const schemas = await import('../schemas/excelSchemas');
+
+  return {
+    employees: schemas.EmployeeExcelSchema as ImportSchema,
+    journal: schemas.JournalEntryExcelSchema as ImportSchema,
+    inventory: schemas.InventoryItemExcelSchema as ImportSchema,
+    assets: schemas.AssetExcelSchema as ImportSchema,
+    accounts: schemas.AccountExcelSchema as ImportSchema,
+    contacts: schemas.ContactExcelSchema as ImportSchema,
+  };
+}
 
 // ================== EXCEL EXPORT ==================
 
@@ -59,6 +74,7 @@ export const exportToExcel = async (
     freezeHeader?: boolean;
   }
 ) => {
+  const { default: ExcelJS } = await loadExcelJS();
   const workbook = new ExcelJS.Workbook();
   const worksheet = workbook.addWorksheet(sheetName);
 
@@ -249,6 +265,7 @@ export const generateTemplate = (type: ImportType) => {
 // ================== EXCEL READING ==================
 
 export const readExcelFile = async (file: File): Promise<any[]> => {
+  const { default: ExcelJS } = await loadExcelJS();
   const arrayBuffer = await file.arrayBuffer();
   const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.load(arrayBuffer);
@@ -282,7 +299,7 @@ export const readExcelFile = async (file: File): Promise<any[]> => {
       }
 
       // Handle dates
-      if (cell.type === ExcelJS.ValueType.Date && value instanceof Date) {
+      if (cell.type === (ExcelJS as any).ValueType?.Date && value instanceof Date) {
         rowData[header] = value;
       } else {
         rowData[header] = value;
@@ -309,6 +326,7 @@ export async function importExcelWithValidation<T>(
 ): Promise<ExcelImportResult<T>> {
   try {
     const rawData = await readExcelFile(file);
+    const schemaMap = await loadSchemaMap();
     const schema = schemaMap[type];
 
     if (!schema) {
@@ -411,6 +429,35 @@ function preprocessRow(row: any, type: ImportType): any {
   });
 
   return processed;
+}
+
+function parseExcelDate(value: any): Date {
+  if (value instanceof Date) {
+    return value;
+  }
+
+  if (typeof value === 'string') {
+    const parts = value.split(/[./]/);
+    if (parts.length === 3) {
+      const day = parseInt(parts[0], 10);
+      const month = parseInt(parts[1], 10) - 1;
+      const year = parseInt(parts[2], 10);
+      return new Date(year, month, day);
+    }
+
+    const isoDate = new Date(value);
+    if (!isNaN(isoDate.getTime())) {
+      return isoDate;
+    }
+  }
+
+  if (typeof value === 'number') {
+    const excelEpoch = new Date(1900, 0, 1);
+    const days = value - 2;
+    return new Date(excelEpoch.getTime() + days * 24 * 60 * 60 * 1000);
+  }
+
+  throw new Error(`Некорректный формат даты: ${value}`);
 }
 
 /**

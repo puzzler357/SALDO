@@ -209,10 +209,10 @@ export const FinancialAnalytics: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Date Range Filter */}
-      <div className="bg-white dark:bg-gray-800 rounded-lg p-4 shadow-sm">
+      <div className="bg-white dark:bg-dark-card rounded-lg p-4 shadow-sm">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
           <div>
-            <label className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">
+            <label className="block text-sm font-medium mb-1 text-light-textSec dark:text-dark-textSec">
               {t('startDate')}
             </label>
             <input
@@ -221,11 +221,11 @@ export const FinancialAnalytics: React.FC = () => {
               onChange={(e) =>
                 setDateRange({ ...dateRange, startDate: e.target.value })
               }
-              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 outline-none"
+              className="w-full px-3 py-2 border border-light-border dark:border-dark-border rounded-lg bg-white dark:bg-dark-surface text-light-text dark:text-dark-text outline-none"
             />
           </div>
           <div>
-            <label className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">
+            <label className="block text-sm font-medium mb-1 text-light-textSec dark:text-dark-textSec">
               {t('endDate')}
             </label>
             <input
@@ -234,11 +234,11 @@ export const FinancialAnalytics: React.FC = () => {
               onChange={(e) =>
                 setDateRange({ ...dateRange, endDate: e.target.value })
               }
-              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 outline-none"
+              className="w-full px-3 py-2 border border-light-border dark:border-dark-border rounded-lg bg-white dark:bg-dark-surface text-light-text dark:text-dark-text outline-none"
             />
           </div>
           <div>
-            <label className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">
+            <label className="block text-sm font-medium mb-1 text-light-textSec dark:text-dark-textSec">
               {t('period')}
             </label>
             <select
@@ -246,7 +246,7 @@ export const FinancialAnalytics: React.FC = () => {
               onChange={(e) =>
                 setDateRange({ ...dateRange, period: e.target.value as Period })
               }
-              className="w-full appearance-none px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 outline-none"
+              className="w-full appearance-none px-3 py-2 border border-light-border dark:border-dark-border rounded-lg bg-white dark:bg-dark-surface text-light-text dark:text-dark-text outline-none"
             >
               <option value="week">{t('weekly')}</option>
               <option value="month">{t('monthly')}</option>
@@ -265,7 +265,7 @@ export const FinancialAnalytics: React.FC = () => {
                   period: 'month',
                 });
               }}
-              className="w-full px-4 py-2 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-gray-100 rounded-lg"
+              className="w-full px-4 py-2 bg-light-hover hover:bg-light-border dark:bg-dark-hover dark:hover:bg-dark-border dark:text-dark-text rounded-lg"
             >
               {t('reset')}
             </button>

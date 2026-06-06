@@ -77,15 +77,15 @@ export const ProjectAnalytics: React.FC<ProjectAnalyticsProps> = ({ project, tra
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <div className="bg-light-card dark:bg-dark-card p-4 rounded-xl border border-light-border dark:border-dark-border shadow-sm">
           <div className="text-xs text-light-textSec dark:text-dark-textSec uppercase font-bold mb-1">{t('projects.kpi.revenue')}</div>
-          <div className="text-2xl font-bold text-green-600 font-mono">{formatCurrency(stats.revenue)}</div>
+          <div className="text-2xl font-bold text-[var(--mint)] font-mono">{formatCurrency(stats.revenue)}</div>
         </div>
         <div className="bg-light-card dark:bg-dark-card p-4 rounded-xl border border-light-border dark:border-dark-border shadow-sm">
           <div className="text-xs text-light-textSec dark:text-dark-textSec uppercase font-bold mb-1">{t('projects.kpi.expenses')}</div>
-          <div className="text-2xl font-bold text-red-600 font-mono">{formatCurrency(stats.expense)}</div>
+          <div className="text-2xl font-bold text-[var(--coral)] font-mono">{formatCurrency(stats.expense)}</div>
         </div>
         <div className="bg-light-card dark:bg-dark-card p-4 rounded-xl border border-light-border dark:border-dark-border shadow-sm">
           <div className="text-xs text-light-textSec dark:text-dark-textSec uppercase font-bold mb-1">{t('projects.kpi.profit')}</div>
-          <div className={`text-2xl font-bold font-mono ${stats.margin >= 0 ? 'text-blue-600' : 'text-orange-600'}`}>
+          <div className={`text-2xl font-bold font-mono ${stats.margin >= 0 ? 'text-[var(--iris)]' : 'text-[var(--amber)]'}`}>
             {formatCurrency(stats.margin)}
           </div>
         </div>
@@ -95,13 +95,13 @@ export const ProjectAnalytics: React.FC<ProjectAnalyticsProps> = ({ project, tra
             <div className="text-2xl font-bold text-light-text dark:text-dark-text font-mono">
               {budgetUsage.toFixed(1)}%
             </div>
-            <div className={`text-xs font-bold px-2 py-1 rounded ${budgetUsage > 100 ? 'bg-red-100 text-red-700' : 'bg-green-100 text-green-700'}`}>
+            <div className={`text-xs font-bold px-2 py-1 rounded ${budgetUsage > 100 ? 'bg-[color:var(--coral)]/15 text-[var(--coral)]' : 'bg-[color:var(--mint)]/15 text-[var(--mint)]'}`}>
               {budgetUsage > 100 ? t('projects.kpi.budget_over') : t('projects.kpi.budget_ok')}
             </div>
           </div>
-          <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-1.5 mt-2">
+          <div className="w-full bg-light-hover dark:bg-dark-hover rounded-full h-1.5 mt-2">
             <div 
-              className={`h-1.5 rounded-full ${budgetUsage > 100 ? 'bg-red-500' : 'bg-green-500'}`} 
+              className={`h-1.5 rounded-full ${budgetUsage > 100 ? 'bg-[color:var(--coral)]' : 'bg-[color:var(--mint)]'}`} 
               style={{ width: `${Math.min(budgetUsage, 100)}%` }}
             />
           </div>
@@ -111,7 +111,7 @@ export const ProjectAnalytics: React.FC<ProjectAnalyticsProps> = ({ project, tra
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         
         {/* Динамика */}
-        <div className="lg:col-span-2 bg-light-card dark:bg-dark-card p-6 rounded-xl border border-light-border dark:border-dark-border shadow-sm h-80">
+        <div className="lg:col-span-2 bg-light-card dark:bg-dark-card p-6 rounded-xl border border-light-border dark:border-dark-border shadow-sm h-96">
           <h3 className="font-bold text-lg mb-4 text-light-text dark:text-dark-text">{t('projects.chart.trend')}</h3>
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={stats.trendData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
@@ -125,11 +125,11 @@ export const ProjectAnalytics: React.FC<ProjectAnalyticsProps> = ({ project, tra
                   <stop offset="95%" stopColor={COLORS.accent} stopOpacity={0}/>
                 </linearGradient>
               </defs>
-              <XAxis dataKey="name" stroke="#888" fontSize={12} />
-              <YAxis stroke="#888" fontSize={12} tickFormatter={(val) => `${val/1000}k`} />
+              <XAxis dataKey="name" stroke="var(--text-secondary)" fontSize={12} />
+              <YAxis stroke="var(--text-secondary)" fontSize={12} tickFormatter={(val) => `${val/1000}k`} />
               <CartesianGrid strokeDasharray="3 3" opacity={0.1} />
               <Tooltip 
-                contentStyle={{ backgroundColor: '#1E1E1E', border: 'none', borderRadius: '8px', color: '#fff' }}
+                contentStyle={{ backgroundColor: 'var(--surface)', border: 'none', borderRadius: '8px', color: 'var(--text-primary)' }}
                 formatter={(val: number) => formatCurrency(val)}
               />
               <Legend />
@@ -140,7 +140,7 @@ export const ProjectAnalytics: React.FC<ProjectAnalyticsProps> = ({ project, tra
         </div>
 
         {/* Структура Расходов */}
-        <div className="bg-light-card dark:bg-dark-card p-6 rounded-xl border border-light-border dark:border-dark-border shadow-sm h-80 flex flex-col">
+        <div className="bg-light-card dark:bg-dark-card p-6 rounded-xl border border-light-border dark:border-dark-border shadow-sm h-96 flex flex-col">
           <h3 className="font-bold text-lg mb-4 text-light-text dark:text-dark-text">{t('projects.chart.structure')}</h3>
           {stats.pieData.length > 0 ? (
             <ResponsiveContainer width="100%" height="100%">
@@ -163,7 +163,7 @@ export const ProjectAnalytics: React.FC<ProjectAnalyticsProps> = ({ project, tra
               </PieChart>
             </ResponsiveContainer>
           ) : (
-            <div className="flex-1 flex items-center justify-center text-gray-500 text-sm">
+            <div className="flex-1 flex items-center justify-center text-light-textSec dark:text-dark-textSec text-sm">
               {t('common.no_items')}
             </div>
           )}
@@ -174,7 +174,7 @@ export const ProjectAnalytics: React.FC<ProjectAnalyticsProps> = ({ project, tra
         <h4 className="font-bold text-sm text-light-text dark:text-dark-text mb-2">{t('projects.section.efficiency')}</h4>
         <div className="flex justify-between text-sm">
           <span className="text-light-textSec dark:text-dark-textSec">{t('projects.metric.roi')}:</span>
-          <span className={`font-mono font-bold ${stats.expense > 0 ? (stats.margin > 0 ? 'text-green-600' : 'text-red-600') : 'text-gray-500'}`}>
+          <span className={`font-mono font-bold ${stats.expense > 0 ? (stats.margin > 0 ? 'text-[var(--mint)]' : 'text-[var(--coral)]') : 'text-light-textSec dark:text-dark-textSec'}`}>
             {stats.expense > 0 ? ((stats.revenue - stats.expense) / stats.expense * 100).toFixed(1) : 0}%
           </span>
         </div>

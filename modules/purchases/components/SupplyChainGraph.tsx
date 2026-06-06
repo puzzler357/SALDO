@@ -37,37 +37,43 @@ export const SupplyChainGraph: React.FC<SupplyChainGraphProps> = ({ bills }) => 
   }, [bills]);
 
   return (
-    <div className="bg-dark-card border border-dark-border rounded-xl p-6 shadow-lg relative overflow-hidden">
-      <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-neon-blue to-neon-purple"></div>
-      <div className="flex justify-between items-center mb-6">
+    <div className="relative overflow-hidden rounded-2xl border border-[var(--border-hair)] bg-[var(--bg-surface)] p-6 shadow-glass">
+      <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[var(--iris)] via-[var(--mint)] to-[var(--coral)]" />
+      <div className="mb-6 flex items-center justify-between gap-4">
         <div>
-          <h3 className="text-lg font-bold text-white font-mono flex items-center">
+          <h3 className="flex items-center text-lg font-semibold text-[var(--text-1)]">
             {t('purchases.graph.title')}
           </h3>
-          <p className="text-xs text-dark-textSec mt-1">{t('purchases.graph.subtitle')}</p>
+          <p className="mt-1 text-sm text-[var(--text-2)]">{t('purchases.graph.subtitle')}</p>
         </div>
-        <div className="flex items-center space-x-4 text-xs font-mono">
-          <div className="flex items-center"><span className="w-2 h-2 rounded-full bg-neon-green mr-2"></span>{t('purchases.graph.stable')}</div>
-          <div className="flex items-center"><span className="w-2 h-2 rounded-full bg-neon-red mr-2"></span>{t('purchases.graph.risk')}</div>
+        <div className="flex items-center gap-4 text-xs text-[var(--text-2)]">
+          <div className="flex items-center gap-2 rounded-full border border-[var(--border-hair)] bg-[var(--bg-sunken)] px-3 py-1.5">
+            <span className="h-2 w-2 rounded-full bg-[var(--mint)]" />
+            {t('purchases.graph.stable')}
+          </div>
+          <div className="flex items-center gap-2 rounded-full border border-[var(--border-hair)] bg-[var(--bg-sunken)] px-3 py-1.5">
+            <span className="h-2 w-2 rounded-full bg-[var(--coral)]" />
+            {t('purchases.graph.risk')}
+          </div>
         </div>
       </div>
 
-      <div className="h-[300px] w-full">
+      <div className="h-[380px] w-full">
         <ResponsiveContainer width="100%" height="100%">
-          <ScatterChart margin={{ top: 20, right: 20, bottom: 20, left: 20 }}>
-            <XAxis type="number" dataKey="x" name={t('purchases.graph.frequency')} stroke="#475569" fontSize={10} tickLine={false} axisLine={false} />
-            <YAxis type="number" dataKey="y" name={t('purchases.graph.reliability')} unit="%" stroke="#475569" fontSize={10} tickLine={false} axisLine={false} domain={[0, 100]} />
+          <ScatterChart margin={{ top: 20, right: 20, bottom: 20, left: 12 }}>
+            <XAxis type="number" dataKey="x" name={t('purchases.graph.frequency')} stroke="var(--text-3)" fontSize={10} tickLine={false} axisLine={false} />
+            <YAxis type="number" dataKey="y" name={t('purchases.graph.reliability')} unit="%" stroke="var(--text-3)" fontSize={10} tickLine={false} axisLine={false} domain={[0, 100]} />
             <ZAxis type="number" dataKey="z" range={[50, 400]} name={t('purchases.graph.volume')} />
             <Tooltip 
               cursor={{ strokeDasharray: '3 3' }} 
-              contentStyle={{ backgroundColor: '#0B1120', borderColor: '#334155', color: '#fff' }}
-              itemStyle={{ color: '#00F0FF' }}
+              contentStyle={{ backgroundColor: 'var(--bg-elev)', borderColor: 'var(--border-hair)', color: 'var(--text-1)', borderRadius: '16px', boxShadow: '0 24px 64px rgba(8, 15, 31, 0.16)' }}
+              itemStyle={{ color: 'var(--iris)' }}
               formatter={(val: number, name: string) => name === 'z' || name === t('purchases.graph.volume') || name === 'Объем' ? `${val.toLocaleString()} TMT` : val}
             />
-            <ReferenceLine y={80} stroke="#334155" strokeDasharray="3 3" label={{ value: t('purchases.graph.target'), fill: '#64748B', fontSize: 10 }} />
-            <Scatter name={t('purchases.graph.suppliers')} data={supplierStats} fill="#8884d8">
+            <ReferenceLine y={80} stroke="var(--border-hair)" strokeDasharray="3 3" label={{ value: t('purchases.graph.target'), fill: 'var(--text-3)', fontSize: 10 }} />
+            <Scatter name={t('purchases.graph.suppliers')} data={supplierStats} fill="var(--iris)">
               {supplierStats.map((entry, index) => (
-                <Cell key={`cell-${index}`} fill={entry.y < 80 ? '#FF0055' : '#00FF94'} />
+                <Cell key={`cell-${index}`} fill={entry.y < 80 ? 'var(--coral)' : 'var(--mint)'} />
               ))}
             </Scatter>
           </ScatterChart>

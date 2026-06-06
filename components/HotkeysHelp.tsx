@@ -1,6 +1,7 @@
 import React from 'react';
 import { Modal } from './Modal';
 import { useLanguage } from '../context/LanguageContext';
+import { KbdHint } from './KbdHint';
 
 interface HotkeysHelpProps {
   isOpen: boolean;
@@ -27,13 +28,11 @@ export const HotkeysHelp: React.FC<HotkeysHelpProps> = ({ isOpen, onClose }) => 
     <Modal isOpen={isOpen} onClose={onClose} title={t('hotkeys.title')}>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {shortcuts.map((s, i) => (
-          <div key={i} className="flex justify-between items-center p-2 bg-gray-50 dark:bg-gray-800 rounded border border-gray-100 dark:border-gray-700">
-            <span className="text-sm text-gray-700 dark:text-gray-300">{s.desc}</span>
+          <div key={i} className="flex justify-between items-center p-2 bg-light-hover dark:bg-dark-hover rounded border border-light-border dark:border-dark-border">
+            <span className="text-sm text-light-textSec dark:text-dark-textSec">{s.desc}</span>
             <div className="flex space-x-1">
               {s.keys.map((k, j) => (
-                <kbd key={j} className="px-2 py-1 text-xs font-semibold text-gray-800 bg-white border border-gray-200 rounded-md dark:bg-gray-700 dark:text-gray-100 dark:border-gray-600 shadow-sm">
-                  {k}
-                </kbd>
+                <KbdHint key={j} value={k} className="bg-[var(--bg-surface)] text-[11px]" />
               ))}
             </div>
           </div>

@@ -26,8 +26,8 @@ export const WelcomeGuide: React.FC<WelcomeGuideProps> = ({ isOpen, onClose }) =
         </p>
 
         <div className="grid grid-cols-1 gap-4 text-left mb-8">
-          <div className="flex items-start p-4 bg-gray-50 dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700">
-            <div className="p-2 bg-blue-100 dark:bg-blue-900/30 text-blue-600 rounded-lg mr-4">
+          <div className="flex items-start p-4 bg-light-hover dark:bg-dark-hover rounded-xl border border-light-border dark:border-dark-border">
+            <div className="p-2 bg-[color:var(--iris)]/15 dark:bg-[color:var(--iris)]/30 text-[var(--iris)] dark:text-[var(--iris)] rounded-lg mr-4">
               <Icon name="grid" className="w-6 h-6" />
             </div>
             <div>
@@ -38,8 +38,8 @@ export const WelcomeGuide: React.FC<WelcomeGuideProps> = ({ isOpen, onClose }) =
             </div>
           </div>
 
-          <div className="flex items-start p-4 bg-gray-50 dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700">
-            <div className="p-2 bg-green-100 dark:bg-green-900/30 text-green-600 rounded-lg mr-4">
+          <div className="flex items-start p-4 bg-light-hover dark:bg-dark-hover rounded-xl border border-light-border dark:border-dark-border">
+            <div className="p-2 bg-[color:var(--mint)]/15 dark:bg-[color:var(--mint)]/30 text-[var(--mint)] dark:text-[var(--mint)] rounded-lg mr-4">
               <Icon name="cube" className="w-6 h-6" />
             </div>
             <div>
@@ -50,8 +50,8 @@ export const WelcomeGuide: React.FC<WelcomeGuideProps> = ({ isOpen, onClose }) =
             </div>
           </div>
 
-          <div className="flex items-start p-4 bg-gray-50 dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700">
-            <div className="p-2 bg-purple-100 dark:bg-purple-900/30 text-purple-600 rounded-lg mr-4">
+          <div className="flex items-start p-4 bg-light-hover dark:bg-dark-hover rounded-xl border border-light-border dark:border-dark-border">
+            <div className="p-2 bg-[color:var(--iris)]/15 dark:bg-[color:var(--iris)]/30 text-[var(--iris)] dark:text-[var(--iris)] rounded-lg mr-4">
               <span className="text-xl font-bold">AI</span>
             </div>
             <div>
@@ -65,7 +65,7 @@ export const WelcomeGuide: React.FC<WelcomeGuideProps> = ({ isOpen, onClose }) =
 
         <button
           onClick={onClose}
-          className="w-full py-3 bg-primary text-white rounded-xl font-bold text-lg hover:bg-blue-600 transition-colors shadow-lg"
+          className="w-full py-3 bg-primary text-white rounded-xl font-bold text-lg hover:bg-[color:var(--iris)]/85 transition-colors shadow-lg"
         >
           {t('welcome.start_btn')}
         </button>

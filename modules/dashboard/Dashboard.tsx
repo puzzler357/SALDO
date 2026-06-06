@@ -83,6 +83,15 @@ export const Dashboard: React.FC = () => {
   }, [inventoryItems, warehouses]);
 
   const WH_COLORS = ['#8884d8', '#82ca9d', '#ffc658', '#ff7300', '#0088FE'];
+  const chartAxisColor = 'var(--text-tertiary)';
+  const chartGridColor = 'var(--border-subtle)';
+  const chartTooltipStyle = {
+    backgroundColor: 'var(--surface-elevated)',
+    border: '1px solid var(--border-strong)',
+    borderRadius: '8px',
+    color: 'var(--text-primary)',
+    fontSize: '12px',
+  } as const;
 
   // 3. Real Revenue History
   const revenueHistory = useMemo(() => {
@@ -144,13 +153,13 @@ export const Dashboard: React.FC = () => {
     return (
       <div className="p-4 md:p-6 space-y-6">
         <div className="flex justify-between items-center">
-          <div className="h-8 w-48 bg-gray-200 dark:bg-gray-700 rounded animate-pulse" />
-          <div className="h-6 w-32 bg-gray-200 dark:bg-gray-700 rounded animate-pulse" />
+          <div className="h-8 w-48 bg-light-border dark:bg-dark-border rounded animate-pulse" />
+          <div className="h-6 w-32 bg-light-border dark:bg-dark-border rounded animate-pulse" />
         </div>
         <StatsSkeleton count={4} />
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="h-80 bg-gray-200 dark:bg-gray-700 rounded-xl animate-pulse" />
-          <div className="h-80 bg-gray-200 dark:bg-gray-700 rounded-xl animate-pulse" />
+          <div className="h-80 bg-light-border dark:bg-dark-border rounded-xl animate-pulse" />
+          <div className="h-80 bg-light-border dark:bg-dark-border rounded-xl animate-pulse" />
         </div>
       </div>
     );
@@ -185,40 +194,40 @@ export const Dashboard: React.FC = () => {
         {/* Receivables Alert */}
         <div 
           onClick={() => navigate('/invoices')}
-          className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-xl p-4 flex items-center justify-between cursor-pointer hover:shadow-md transition-shadow"
+          className="bg-[color:var(--mint)]/12 dark:bg-[color:var(--mint)]/20 border border-[color:var(--mint)]/35 dark:border-[color:var(--mint)]/40 rounded-xl p-4 flex items-center justify-between cursor-pointer hover:shadow-md transition-shadow"
         >
           <div>
-            <div className="text-xs font-bold text-green-700 dark:text-green-400 uppercase tracking-wide">{t('dashboard.receivables')}</div>
-            <div className="text-xl font-bold text-green-800 dark:text-green-300 font-mono mt-1">
+            <div className="text-xs font-bold text-[var(--mint)] dark:text-[var(--mint)] uppercase tracking-wide">{t('dashboard.receivables')}</div>
+            <div className="text-xl font-bold text-[var(--mint)] dark:text-[var(--mint)] font-mono mt-1">
               {formatCurrency(totalReceivables)}
             </div>
-            <div className="text-xs text-green-600 dark:text-green-500 mt-1">{unpaidInvoicesCount}</div>
+            <div className="text-xs text-[var(--mint)] dark:text-[var(--mint)] mt-1">{unpaidInvoicesCount}</div>
           </div>
-          <Icon name="arrowRight" className="w-5 h-5 text-green-500 transform -rotate-45" />
+          <Icon name="arrowRight" className="w-5 h-5 text-[var(--mint)] transform -rotate-45" />
         </div>
 
         {/* Payables Alert */}
         <div 
           onClick={() => navigate('/purchases')}
-          className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl p-4 flex items-center justify-between cursor-pointer hover:shadow-md transition-shadow"
+          className="bg-[color:var(--coral)]/12 dark:bg-[color:var(--coral)]/20 border border-[color:var(--coral)]/35 dark:border-[color:var(--coral)]/40 rounded-xl p-4 flex items-center justify-between cursor-pointer hover:shadow-md transition-shadow"
         >
           <div>
-            <div className="text-xs font-bold text-red-700 dark:text-red-400 uppercase tracking-wide">{t('dashboard.payables')}</div>
-            <div className="text-xl font-bold text-red-800 dark:text-red-300 font-mono mt-1">
+            <div className="text-xs font-bold text-[var(--coral)] dark:text-[var(--coral)] uppercase tracking-wide">{t('dashboard.payables')}</div>
+            <div className="text-xl font-bold text-[var(--coral)] dark:text-[var(--coral)] font-mono mt-1">
               {formatCurrency(totalPayables)}
             </div>
-            <div className="text-xs text-red-600 dark:text-red-500 mt-1">{unpaidBillsCount}</div>
+            <div className="text-xs text-[var(--coral)] dark:text-[var(--coral)] mt-1">{unpaidBillsCount}</div>
           </div>
-          <Icon name="arrowRight" className="w-5 h-5 text-red-500 transform rotate-45" />
+          <Icon name="arrowRight" className="w-5 h-5 text-[var(--coral)] transform rotate-45" />
         </div>
 
         {/* Net Cash Forecast */}
-        <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-xl p-4 flex flex-col justify-center">
-          <div className="text-xs font-bold text-blue-700 dark:text-blue-400 uppercase tracking-wide">{t('dashboard.net_forecast')}</div>
-          <div className={`text-xl font-bold font-mono mt-1 ${totalReceivables - totalPayables >= 0 ? 'text-blue-800 dark:text-blue-300' : 'text-red-600'}`}>
+        <div className="bg-[color:var(--iris)]/12 dark:bg-[color:var(--iris)]/20 border border-[color:var(--iris)]/35 dark:border-[color:var(--iris)]/40 rounded-xl p-4 flex flex-col justify-center">
+          <div className="text-xs font-bold text-[var(--iris)] dark:text-[var(--iris)] uppercase tracking-wide">{t('dashboard.net_forecast')}</div>
+          <div className={`text-xl font-bold font-mono mt-1 ${totalReceivables - totalPayables >= 0 ? 'text-[var(--iris)] dark:text-[var(--iris)]' : 'text-[var(--coral)]'}`}>
             {formatCurrency(totalReceivables - totalPayables)}
           </div>
-          <div className="text-xs text-blue-600 dark:text-blue-500 mt-1">AR - AP</div>
+          <div className="text-xs text-[var(--iris)] dark:text-[var(--iris)] mt-1">AR - AP</div>
         </div>
       </div>
 
@@ -239,10 +248,10 @@ export const Dashboard: React.FC = () => {
                     <stop offset="95%" stopColor={COLORS.accent} stopOpacity={0}/>
                   </linearGradient>
                 </defs>
-                <XAxis dataKey="month" stroke="#9CA3AF" tick={{fontSize: 12}} />
-                <YAxis stroke="#9CA3AF" tickFormatter={(value) => `${value / 1000}k`} tick={{fontSize: 12}} />
-                <CartesianGrid strokeDasharray="3 3" stroke="#374151" opacity={0.3} />
-                <Tooltip contentStyle={{ backgroundColor: '#1E1E1E', border: 'none', borderRadius: '8px', color: '#fff', fontSize: '12px' }} />
+                <XAxis dataKey="month" stroke={chartAxisColor} tick={{fontSize: 12}} />
+                <YAxis stroke={chartAxisColor} tickFormatter={(value) => `${value / 1000}k`} tick={{fontSize: 12}} />
+                <CartesianGrid strokeDasharray="3 3" stroke={chartGridColor} opacity={0.5} />
+                <Tooltip contentStyle={chartTooltipStyle} />
                 <Legend wrapperStyle={{ fontSize: '12px' }} />
                 <Area type="monotone" dataKey="revenue" name={t('reports.pl.revenue')} stroke={COLORS.primary} fillOpacity={1} fill="url(#colorRev)" />
                 <Area type="monotone" dataKey="expenses" name={t('reports.pl.expense')} stroke={COLORS.accent} fillOpacity={1} fill="url(#colorExp)" />
@@ -272,14 +281,14 @@ export const Dashboard: React.FC = () => {
                     ))}
                   </Pie>
                   <Tooltip 
-                     contentStyle={{ backgroundColor: '#1E1E1E', border: 'none', borderRadius: '8px', color: '#fff', fontSize: '12px' }}
-                     formatter={(value: number) => formatCurrency(value)}
+                    contentStyle={chartTooltipStyle}
+                    formatter={(value: number) => formatCurrency(value)}
                   />
                   <Legend verticalAlign="bottom" height={36} wrapperStyle={{fontSize: '11px'}}/>
                 </PieChart>
               </ResponsiveContainer>
             ) : (
-              <div className="h-full flex items-center justify-center text-gray-400 text-sm">No data</div>
+              <div className="h-full flex items-center justify-center text-light-textSec dark:text-dark-textSec text-sm">No data</div>
             )}
           </div>
         </div>
@@ -292,10 +301,10 @@ export const Dashboard: React.FC = () => {
           <div className="h-[250px] w-full">
              <ResponsiveContainer width="100%" height={250} debounce={1}>
                <BarChart data={cashFlowData} margin={{top: 20, right: 30, left: 0, bottom: 5}}>
-                 <CartesianGrid strokeDasharray="3 3" stroke="#374151" opacity={0.2} />
-                 <XAxis dataKey="name" tick={{fontSize: 10}} stroke="#9CA3AF" />
-                 <YAxis stroke="#9CA3AF" tick={{fontSize: 10}} tickFormatter={(val) => `${val/1000}k`} />
-                 <Tooltip cursor={{fill: 'transparent'}} contentStyle={{ backgroundColor: '#1E1E1E', border: 'none', borderRadius: '8px', color: '#fff', fontSize: '12px' }} formatter={(val: number) => formatCurrency(val)} />
+                 <CartesianGrid strokeDasharray="3 3" stroke={chartGridColor} opacity={0.45} />
+                 <XAxis dataKey="name" tick={{fontSize: 10}} stroke={chartAxisColor} />
+                 <YAxis stroke={chartAxisColor} tick={{fontSize: 10}} tickFormatter={(val) => `${val/1000}k`} />
+                 <Tooltip cursor={{fill: 'transparent'}} contentStyle={chartTooltipStyle} formatter={(val: number) => formatCurrency(val)} />
                  <Bar dataKey="value" radius={[4, 4, 0, 0]}>
                     {cashFlowData.map((entry, index) => (
                       <Cell key={`cell-${index}`} fill={entry.fill} />
@@ -316,11 +325,11 @@ export const Dashboard: React.FC = () => {
             <table className="w-full text-left border-collapse">
               <tbody className="divide-y divide-light-border dark:divide-dark-border">
                 {recentTransactions.map(tx => (
-                  <tr key={tx.id} className="hover:bg-gray-50 dark:hover:bg-gray-800/30">
+                  <tr key={tx.id} className="hover:bg-light-bg dark:hover:bg-dark-bg/30 transition-colors">
                     <td className="py-3 px-6 text-sm text-light-text dark:text-dark-text w-32">{new Date(tx.date).toLocaleDateString()}</td>
                     <td className="py-3 px-6 text-sm text-light-text dark:text-dark-text">
                       <div className="font-medium">{tx.description}</div>
-                      <div className="text-xs text-gray-500">{tx.debitAccountName || 'Dr'} → {tx.creditAccountName || 'Cr'}</div>
+                      <div className="text-xs text-light-textSec dark:text-dark-textSec">{tx.debitAccountName || 'Dr'} → {tx.creditAccountName || 'Cr'}</div>
                     </td>
                     <td className="py-3 px-6 text-right text-sm font-mono font-bold text-light-text dark:text-dark-text">
                       {formatCurrency(tx.amount)}

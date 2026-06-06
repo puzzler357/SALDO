@@ -3,6 +3,7 @@ import { BillOfMaterials, Account, InventoryItem, Warehouse } from '../../../typ
 import { useLanguage } from '../../../context/LanguageContext';
 import { formatCurrency } from '../../../utils/formatters';
 import { useAccounting } from '../../../context/AccountingContext';
+import { Select } from '../../../components/primitives';
 
 interface ProductionModalProps {
   bom: BillOfMaterials;
@@ -72,7 +73,7 @@ export const ProductionModal: React.FC<ProductionModalProps> = ({ bom, accounts,
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <div className="bg-gray-50 dark:bg-gray-800/50 p-3 rounded-lg border border-light-border dark:border-dark-border mb-2">
+      <div className="bg-light-bg dark:bg-dark-bg/50 p-3 rounded-lg border border-light-border dark:border-dark-border mb-2">
         <h4 className="font-bold text-light-text dark:text-dark-text">{bom.name}</h4>
         <div className="text-sm text-light-textSec dark:text-dark-textSec mt-1">
           {t('mfg.prod.available')} ({t('inventory.location')}): <span className="font-bold">{maxPossible} {t('common.unit')}</span>
@@ -95,50 +96,46 @@ export const ProductionModal: React.FC<ProductionModalProps> = ({ bom, accounts,
 
       <div className="grid grid-cols-2 gap-4 border-b border-light-border dark:border-dark-border pb-4">
         <div>
-          <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">
+          <label className="block text-xs font-bold text-light-textSec dark:text-dark-textSec uppercase tracking-wider mb-2">
             {t('mfg.prod.write_off')}
           </label>
           <div className="space-y-2">
              <div className="text-xs text-light-textSec dark:text-dark-textSec">{t('mfg.prod.source_wh')}:</div>
-             <select
-                value={sourceWhId}
-                onChange={e => setSourceWhId(e.target.value)}
-                className="w-full bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg px-3 py-2 text-light-text dark:text-dark-text text-sm"
-              >
-                {warehouses.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}
-              </select>
+             <Select
+                value={sourceWhId || '__none'}
+                onValueChange={(value) => setSourceWhId(value === '__none' ? '' : value)}
+                options={warehouses.map((w) => ({ value: w.id, label: w.name }))}
+                triggerClassName="w-full bg-light-bg dark:bg-dark-bg border-light-border dark:border-dark-border text-light-text dark:text-dark-text text-sm"
+              />
               <div className="text-xs text-light-textSec dark:text-dark-textSec">{t('mfg.prod.write_off_acc')}:</div>
-              <select
-                value={sourceAccountId}
-                onChange={e => setSourceAccountId(e.target.value)}
-                className="w-full bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg px-3 py-2 text-light-text dark:text-dark-text text-xs"
-              >
-                {inventoryAccounts.map(a => <option key={a.id} value={a.id}>{a.code} - {a.name}</option>)}
-              </select>
+              <Select
+                value={sourceAccountId || '__none'}
+                onValueChange={(value) => setSourceAccountId(value === '__none' ? '' : value)}
+                options={inventoryAccounts.map((a) => ({ value: a.id, label: `${a.code} - ${a.name}` }))}
+                triggerClassName="w-full bg-light-bg dark:bg-dark-bg border-light-border dark:border-dark-border text-light-text dark:text-dark-text text-xs"
+              />
           </div>
         </div>
 
         <div>
-          <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">
+          <label className="block text-xs font-bold text-light-textSec dark:text-dark-textSec uppercase tracking-wider mb-2">
             {t('mfg.prod.receipt')}
           </label>
           <div className="space-y-2">
              <div className="text-xs text-light-textSec dark:text-dark-textSec">{t('mfg.prod.target_wh')}:</div>
-             <select
-                value={targetWhId}
-                onChange={e => setTargetWhId(e.target.value)}
-                className="w-full bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg px-3 py-2 text-light-text dark:text-dark-text text-sm"
-              >
-                {warehouses.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}
-              </select>
+             <Select
+                value={targetWhId || '__none'}
+                onValueChange={(value) => setTargetWhId(value === '__none' ? '' : value)}
+                options={warehouses.map((w) => ({ value: w.id, label: w.name }))}
+                triggerClassName="w-full bg-light-bg dark:bg-dark-bg border-light-border dark:border-dark-border text-light-text dark:text-dark-text text-sm"
+              />
               <div className="text-xs text-light-textSec dark:text-dark-textSec">{t('mfg.prod.asset_acc')}:</div>
-              <select
-                value={targetAccountId}
-                onChange={e => setTargetAccountId(e.target.value)}
-                className="w-full bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg px-3 py-2 text-light-text dark:text-dark-text text-xs"
-              >
-                {inventoryAccounts.map(a => <option key={a.id} value={a.id}>{a.code} - {a.name}</option>)}
-              </select>
+              <Select
+                value={targetAccountId || '__none'}
+                onValueChange={(value) => setTargetAccountId(value === '__none' ? '' : value)}
+                options={inventoryAccounts.map((a) => ({ value: a.id, label: `${a.code} - ${a.name}` }))}
+                triggerClassName="w-full bg-light-bg dark:bg-dark-bg border-light-border dark:border-dark-border text-light-text dark:text-dark-text text-xs"
+              />
           </div>
         </div>
       </div>
@@ -152,14 +149,14 @@ export const ProductionModal: React.FC<ProductionModalProps> = ({ bom, accounts,
           <button
             type="button"
             onClick={onCancel}
-            className="px-4 py-2 rounded-lg text-sm font-medium text-light-textSec dark:text-dark-textSec hover:text-light-text dark:hover:text-dark-text hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+            className="px-4 py-2 rounded-lg text-sm font-medium text-light-textSec dark:text-dark-textSec hover:text-light-text dark:hover:text-dark-text hover:bg-light-bg dark:hover:bg-dark-bg transition-colors"
           >
             {t('common.cancel')}
           </button>
           <button
             type="submit"
             disabled={quantity > maxPossible}
-            className="px-4 py-2 rounded-lg text-sm font-medium bg-primary-500 text-white hover:bg-primary-600 transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+            className="px-4 py-2 rounded-lg text-sm font-medium bg-primary text-white hover:bg-[color:var(--iris)]/85 transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {t('mfg.prod.btn')}
           </button>

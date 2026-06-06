@@ -116,13 +116,13 @@ export const AssetForm: React.FC<AssetFormProps> = ({ accounts, onSave, onCancel
         </div>
       </div>
 
-      <div className="bg-gray-50 dark:bg-gray-800/50 p-4 rounded-lg border border-light-border dark:border-dark-border">
+      <div className="bg-light-bg dark:bg-dark-bg/50 p-4 rounded-lg border border-light-border dark:border-dark-border">
         <label className="flex items-center space-x-2 cursor-pointer mb-3">
           <input
             type="checkbox"
             checked={createTransaction}
             onChange={e => setCreateTransaction(e.target.checked)}
-            className="rounded border-gray-300 text-primary focus:ring-primary"
+            className="rounded border-light-border dark:border-dark-border text-primary focus:ring-primary"
           />
           <span className="text-sm font-medium text-light-text dark:text-dark-text">
             {t('assets.form.purchase_tx')}
@@ -151,13 +151,13 @@ export const AssetForm: React.FC<AssetFormProps> = ({ accounts, onSave, onCancel
         <button
           type="button"
           onClick={onCancel}
-          className="px-4 py-2 rounded-lg text-sm font-medium text-light-textSec dark:text-dark-textSec hover:text-light-text dark:hover:text-dark-text hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+          className="px-4 py-2 rounded-lg text-sm font-medium text-light-textSec dark:text-dark-textSec hover:text-light-text dark:hover:text-dark-text hover:bg-light-bg dark:hover:bg-dark-bg transition-colors"
         >
           {t('common.cancel')}
         </button>
         <button
           type="submit"
-          className="px-4 py-2 rounded-lg text-sm font-medium bg-primary-500 text-white hover:bg-primary-600 transition-colors shadow-sm"
+          className="px-4 py-2 rounded-lg text-sm font-medium bg-primary text-white hover:bg-[color:var(--iris)]/85 transition-colors shadow-sm"
         >
           {t('common.save')}
         </button>

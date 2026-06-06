@@ -44,10 +44,10 @@ export const UserGuide: React.FC<UserGuideProps> = ({ isOpen, onClose }) => {
   const activeTopic = topics.find(t => t.id === activeTopicId) || topics[0];
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={t('guide.title')}>
+    <Modal isOpen={isOpen} onClose={onClose} title={t('guide.title')} size="lg">
       <div className="flex flex-col md:flex-row h-[60vh] -mx-6 -mb-4">
         {/* Sidebar Topics */}
-        <div className="w-full md:w-1/3 border-r border-light-border dark:border-dark-border bg-gray-50 dark:bg-gray-800/50 overflow-y-auto">
+        <div className="w-full md:w-1/3 border-r border-light-border dark:border-dark-border bg-light-hover dark:bg-dark-hover overflow-y-auto">
           {topics.map(topic => (
             <button
               key={topic.id}
@@ -55,7 +55,7 @@ export const UserGuide: React.FC<UserGuideProps> = ({ isOpen, onClose }) => {
               className={`w-full flex items-center px-4 py-3 text-sm font-medium transition-colors border-l-4 text-left ${
                 activeTopicId === topic.id
                   ? 'bg-white dark:bg-dark-card border-primary text-primary'
-                  : 'border-transparent text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700'
+                  : 'border-transparent text-light-textSec dark:text-dark-textSec hover:bg-light-hover dark:hover:bg-dark-hover'
               }`}
             >
               <div className="w-6 flex-shrink-0">
