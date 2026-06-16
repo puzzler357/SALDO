@@ -80,6 +80,17 @@ export interface AccountMapping {
 export interface SystemSettings {
   companyName: string;
   taxId: string;
+  phone?: string;
+  email?: string;
+  legalAddress?: string;
+  physicalAddress?: string;
+  bankName?: string;
+  bankAddress?: string;
+  bankCode?: string;
+  swift?: string;
+  accountNumber?: string;
+  currencyAccountNumber?: string;
+  correspondentAccount?: string;
   defaultTaxRate: number;
   accountMapping: AccountMapping;
   exchangeRates: Record<string, number>;
@@ -199,6 +210,15 @@ export interface Contact {
   email?: string;
   taxId?: string;
   address?: string;
+  legalAddress?: string;
+  physicalAddress?: string;
+  bankName?: string;
+  bankAddress?: string;
+  bankCode?: string;
+  swift?: string;
+  accountNumber?: string;
+  currencyAccountNumber?: string;
+  correspondentAccount?: string;
   notes?: string;
 }
 
@@ -240,6 +260,7 @@ export interface Employee {
   id: string;
   firstName: string;
   lastName: string;
+  middleName?: string;
   position: string;
   department: string;
   salary: number;

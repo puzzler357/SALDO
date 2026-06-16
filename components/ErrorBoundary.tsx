@@ -87,20 +87,20 @@ export class ErrorBoundary extends Component<Props, State> {
 
       // Default fallback UI
       return (
-        <div className="min-h-screen bg-light-bg dark:bg-dark-bg flex flex-col items-center justify-center p-4">
-          <div className="bg-white dark:bg-dark-card p-8 rounded-xl shadow-xl max-w-2xl w-full border border-light-border dark:border-dark-border">
+        <div className="min-h-screen bg-[var(--bg-canvas)]  flex flex-col items-center justify-center p-4">
+          <div className="bg-[var(--bg-surface)] p-8 rounded-xl shadow-xl max-w-2xl w-full border border-[var(--border-hair)] ">
             <div className="flex items-start gap-4">
               <div className="flex-shrink-0">
-                <div className="w-12 h-12 bg-[color:var(--coral)]/15 dark:bg-[color:var(--coral)]/30 rounded-full flex items-center justify-center">
-                  <Icon name="warning" className="w-6 h-6 text-[var(--coral)] dark:text-[var(--coral)]" />
+                <div className="w-12 h-12 bg-[color:var(--coral)]/15 rounded-full flex items-center justify-center">
+                  <Icon name="warning" className="w-6 h-6 text-[var(--coral)]" />
                 </div>
               </div>
               
               <div className="flex-1">
-                <h1 className="text-2xl font-bold text-light-text dark:text-dark-text mb-2">
+                <h1 className="text-2xl font-bold text-[var(--text-1)]  mb-2">
                   Something went wrong
                 </h1>
-                <p className="text-light-textSec dark:text-dark-textSec mb-4">
+                <p className="text-[var(--text-2)]  mb-4">
                   {this.props.module 
                     ? `Произошла ошибка в модуле ${this.props.module}. / An error occurred in the ${this.props.module} module.`
                     : 'Произошла непредвиденная ошибка. / An unexpected error occurred.'}
@@ -109,22 +109,22 @@ export class ErrorBoundary extends Component<Props, State> {
                 {/* Error details */}
                 {(this.props.showDetails || process.env.NODE_ENV === 'development') && this.state.error && (
                   <details className="mb-4" open={process.env.NODE_ENV === 'development'}>
-                    <summary className="cursor-pointer text-sm font-medium text-light-textSec dark:text-dark-textSec mb-2">
+                    <summary className="cursor-pointer text-sm font-medium text-[var(--text-2)]  mb-2">
                       Technical Details {process.env.NODE_ENV === 'development' && '(Development Only)'}
                     </summary>
-                    <div className="bg-light-hover dark:bg-dark-surface rounded p-4 text-sm font-mono overflow-auto max-h-96">
-                      <p className="text-[var(--coral)] dark:text-[var(--coral)] font-bold mb-2">
+                    <div className="bg-[var(--bg-sunken)] rounded p-4 text-sm font-mono overflow-auto max-h-96">
+                      <p className="text-[var(--coral)] font-bold mb-2">
                         {this.state.error.message}
                       </p>
-                      <pre className="text-xs text-light-textSec dark:text-dark-textSec whitespace-pre-wrap">
+                      <pre className="text-xs text-[var(--text-2)]  whitespace-pre-wrap">
                         {this.state.error.stack}
                       </pre>
                       {this.state.errorInfo && (
                         <>
-                          <p className="text-light-textSec dark:text-dark-textSec font-bold mt-4 mb-2">
+                          <p className="text-[var(--text-2)]  font-bold mt-4 mb-2">
                             Component Stack:
                           </p>
-                          <pre className="text-xs text-light-textSec dark:text-dark-textSec whitespace-pre-wrap">
+                          <pre className="text-xs text-[var(--text-2)]  whitespace-pre-wrap">
                             {this.state.errorInfo.componentStack}
                           </pre>
                         </>
@@ -137,7 +137,7 @@ export class ErrorBoundary extends Component<Props, State> {
                 <div className="flex flex-wrap gap-3">
                   <button
                     onClick={this.handleReset}
-                    className="px-4 py-2 bg-primary text-white rounded-lg hover:bg-[color:var(--iris)]/85 transition-colors flex items-center gap-2"
+                    className="px-4 py-2 bg-[var(--iris)] text-white rounded-lg hover:bg-[var(--iris-hover,#4a5ae8)] transition-colors flex items-center gap-2"
                   >
                     <Icon name="refresh" className="w-4 h-4" />
                     Try Again
@@ -145,7 +145,7 @@ export class ErrorBoundary extends Component<Props, State> {
                   
                   <button
                     onClick={this.handleReload}
-                    className="px-4 py-2 bg-light-hover dark:bg-dark-hover text-light-textSec dark:text-dark-textSec rounded-lg hover:bg-light-border dark:hover:bg-dark-border transition-colors flex items-center gap-2"
+                    className="px-4 py-2 bg-[var(--bg-sunken)] text-[var(--text-2)]  rounded-lg hover:bg-[var(--border-hair)] dark:hover:bg-dark-border transition-colors flex items-center gap-2"
                   >
                     <Icon name="refresh" className="w-4 h-4" />
                     Reload Page
@@ -153,7 +153,7 @@ export class ErrorBoundary extends Component<Props, State> {
 
                   <a
                     href="/"
-                    className="px-4 py-2 bg-light-hover dark:bg-dark-hover text-light-textSec dark:text-dark-textSec rounded-lg hover:bg-light-border dark:hover:bg-dark-border transition-colors flex items-center gap-2"
+                    className="px-4 py-2 bg-[var(--bg-sunken)] text-[var(--text-2)]  rounded-lg hover:bg-[var(--border-hair)] dark:hover:bg-dark-border transition-colors flex items-center gap-2"
                   >
                     <Icon name="home" className="w-4 h-4" />
                     Go Home
@@ -161,14 +161,14 @@ export class ErrorBoundary extends Component<Props, State> {
 
                   <button
                     onClick={this.handleHardReset}
-                    className="px-4 py-2 bg-white dark:bg-dark-card border border-[color:var(--coral)]/35 dark:border-[color:var(--coral)]/40 text-[var(--coral)] dark:text-[var(--coral)] hover:bg-[color:var(--coral)]/12 dark:hover:bg-[color:var(--coral)]/20 rounded-lg transition-colors"
+                    className="px-4 py-2 bg-[var(--bg-surface)] border border-[color:var(--coral)]/35 dark:border-[color:var(--coral)]/40 text-[var(--coral)] hover:bg-[color:var(--coral)]/12 dark:hover:bg-[color:var(--coral)]/20 rounded-lg transition-colors"
                   >
                     Emergency Reset
                   </button>
                 </div>
 
                 {/* Help text */}
-                <p className="mt-6 text-sm text-light-textSec dark:text-dark-textSec">
+                <p className="mt-6 text-sm text-[var(--text-2)] ">
                   If this problem persists, please check the browser console for more details.
                 </p>
               </div>

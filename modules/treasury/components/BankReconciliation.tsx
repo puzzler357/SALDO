@@ -132,10 +132,10 @@ export const BankReconciliation: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col md:flex-row justify-between items-center gap-4 bg-light-card dark:bg-dark-card p-4 rounded-xl border border-light-border dark:border-dark-border">
+      <div className="flex flex-col md:flex-row justify-between items-center gap-4 bg-[var(--bg-surface)] p-4 rounded-xl border border-[var(--border-hair)]">
         <div>
-          <h2 className="text-lg font-bold text-light-text dark:text-dark-text">{t('treasury.tab.reconcile')}</h2>
-          <p className="text-sm text-light-textSec dark:text-dark-textSec">{t('treasury.recon.select_hint')}</p>
+          <h2 className="text-lg font-bold text-[var(--text-1)]">{t('treasury.tab.reconcile')}</h2>
+          <p className="text-sm text-[var(--text-2)]">{t('treasury.recon.select_hint')}</p>
         </div>
         <div className="flex gap-2">
           <Select
@@ -148,19 +148,19 @@ export const BankReconciliation: React.FC = () => {
               { value: '__none', label: t('treasury.recon.select_placeholder') },
               ...bankAccounts.map((a) => ({ value: a.id, label: a.name })),
             ]}
-            triggerClassName="min-w-[200px] bg-light-bg dark:bg-dark-bg border-light-border dark:border-dark-border text-light-text dark:text-dark-text"
+            triggerClassName="min-w-[200px] bg-[var(--bg-sunken)] border-[var(--border-hair)] text-[var(--text-1)]"
           />
           <button 
             onClick={simulateBankFeed} 
             disabled={!selectedAccountId}
-            className="px-4 py-2 bg-[color:var(--iris)]/15 text-[var(--iris)] dark:bg-[color:var(--iris)]/25 dark:text-[var(--iris)] rounded-lg font-medium hover:bg-[color:var(--iris)]/25 dark:hover:bg-[color:var(--iris)]/35 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="px-4 py-2 bg-[color:var(--iris)]/15 text-[var(--iris)] rounded-lg font-medium hover:bg-[color:var(--iris)]/25 dark:hover:bg-[color:var(--iris)]/35 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {t('treasury.recon.load_demo')}
           </button>
           <button 
             onClick={autoMatch} 
             disabled={bankLines.length === 0}
-            className="px-4 py-2 bg-[color:var(--iris)]/15 text-[var(--iris)] dark:bg-[color:var(--iris)]/20 dark:text-[var(--iris)] rounded-lg font-medium hover:bg-[color:var(--iris)]/25 dark:hover:bg-[color:var(--iris)]/30 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="px-4 py-2 bg-[color:var(--iris)]/15 text-[var(--iris)] rounded-lg font-medium hover:bg-[color:var(--iris)]/25 dark:hover:bg-[color:var(--iris)]/30 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {t('treasury.recon.auto_match')}
           </button>
@@ -169,42 +169,42 @@ export const BankReconciliation: React.FC = () => {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 h-[calc(100vh-300px)]">
         {/* Left: Bank Lines */}
-        <div className="bg-light-card dark:bg-dark-card rounded-xl border border-light-border dark:border-dark-border flex flex-col overflow-hidden">
-          <div className="p-3 bg-light-bg dark:bg-dark-bg border-b border-light-border dark:border-dark-border font-bold text-light-text dark:text-dark-text flex justify-between">
+        <div className="bg-[var(--bg-surface)] rounded-xl border border-[var(--border-hair)] flex flex-col overflow-hidden">
+          <div className="p-3 bg-[var(--bg-sunken)] border-b border-[var(--border-hair)] font-bold text-[var(--text-1)] flex justify-between">
             <span>{t('treasury.recon.bank_stmt')}</span>
             <span className="text-xs font-normal opacity-70">{bankLines.length} {t('treasury.recon.lines_count')}</span>
           </div>
           <div className="flex-1 overflow-y-auto p-2 space-y-2">
-            {bankLines.length === 0 && <div className="text-center text-light-textSec dark:text-dark-textSec py-8">{t('treasury.recon.no_stmt')}</div>}
+            {bankLines.length === 0 && <div className="text-center text-[var(--text-2)] py-8">{t('treasury.recon.no_stmt')}</div>}
             {bankLines.map(line => (
               <div 
                 key={line.id} 
                 className={`p-3 rounded-lg border transition-all ${
                   line.matchedTxId 
-                    ? 'bg-[color:var(--mint)]/10 dark:bg-[color:var(--mint)]/12 border-[color:var(--mint)]/35 dark:border-[color:var(--mint)]/35' 
-                    : 'bg-light-bg dark:bg-dark-bg border-light-border dark:border-dark-border'
+                    ? 'bg-[color:var(--mint)]/10 border-[color:var(--mint)]/35 dark:border-[color:var(--mint)]/35' 
+                    : 'bg-[var(--bg-sunken)] border-[var(--border-hair)]'
                 }`}
               >
                 <div className="flex justify-between items-start mb-1">
-                  <span className="font-mono text-xs text-light-textSec dark:text-dark-textSec">{line.date}</span>
+                  <span className="font-mono text-xs text-[var(--text-2)]">{line.date}</span>
                   <span className={`font-bold font-mono ${line.amount > 0 ? 'text-[var(--mint)]' : 'text-[var(--coral)]'}`}>
                     {formatCurrency(line.amount)}
                   </span>
                 </div>
-                <div className="text-sm text-light-text dark:text-dark-text mb-2">{line.description}</div>
+                <div className="text-sm text-[var(--text-1)] mb-2">{line.description}</div>
                 
                 {!line.matchedTxId && (
                   <div className="flex justify-end gap-2">
                     <button 
                       onClick={() => handleCreateTx(line)}
-                      className="text-xs px-2 py-1 bg-[color:var(--iris)]/12 dark:bg-[color:var(--iris)]/20 text-[var(--iris)] dark:text-[var(--iris)] rounded hover:bg-[color:var(--iris)]/20 dark:hover:bg-[color:var(--iris)]/30 transition-colors"
+                      className="text-xs px-2 py-1 bg-[color:var(--iris)]/12 text-[var(--iris)] rounded hover:bg-[color:var(--iris)]/20 dark:hover:bg-[color:var(--iris)]/30 transition-colors"
                     >
                       {t('treasury.recon.create_tx')}
                     </button>
                   </div>
                 )}
                 {line.matchedTxId && (
-                  <div className="text-xs text-[var(--mint)] dark:text-[var(--mint)] flex items-center">
+                  <div className="text-xs text-[var(--mint)] flex items-center">
                     <Icon name="scan" className="w-3 h-3 mr-1" /> {t('treasury.recon.matched')}
                   </div>
                 )}
@@ -214,13 +214,13 @@ export const BankReconciliation: React.FC = () => {
         </div>
 
         {/* Right: System Transactions */}
-        <div className="bg-light-card dark:bg-dark-card rounded-xl border border-light-border dark:border-dark-border flex flex-col overflow-hidden">
-          <div className="p-3 bg-light-bg dark:bg-dark-bg border-b border-light-border dark:border-dark-border font-bold text-light-text dark:text-dark-text flex justify-between">
+        <div className="bg-[var(--bg-surface)] rounded-xl border border-[var(--border-hair)] flex flex-col overflow-hidden">
+          <div className="p-3 bg-[var(--bg-sunken)] border-b border-[var(--border-hair)] font-bold text-[var(--text-1)] flex justify-between">
             <span>{t('treasury.recon.system_unrec')}</span>
             <span className="text-xs font-normal opacity-70">{systemTransactions.length} {t('treasury.recon.tx_count')}</span>
           </div>
           <div className="flex-1 overflow-y-auto p-2 space-y-2">
-            {systemTransactions.length === 0 && <div className="text-center text-light-textSec dark:text-dark-textSec py-8">{t('treasury.recon.all_matched')}</div>}
+            {systemTransactions.length === 0 && <div className="text-center text-[var(--text-2)] py-8">{t('treasury.recon.all_matched')}</div>}
             {systemTransactions.map(tx => {
                const isDebit = tx.debitAccountId === selectedAccountId;
                const amount = isDebit ? tx.amount : -tx.amount;
@@ -233,18 +233,18 @@ export const BankReconciliation: React.FC = () => {
                   key={tx.id} 
                   className={`p-3 rounded-lg border transition-all ${
                     isMatched
-                      ? 'bg-[color:var(--mint)]/10 dark:bg-[color:var(--mint)]/12 border-[color:var(--mint)]/35 dark:border-[color:var(--mint)]/35 opacity-70' 
-                      : 'bg-light-bg dark:bg-dark-bg border-light-border dark:border-dark-border'
+                      ? 'bg-[color:var(--mint)]/10 border-[color:var(--mint)]/35 dark:border-[color:var(--mint)]/35 opacity-70' 
+                      : 'bg-[var(--bg-sunken)] border-[var(--border-hair)]'
                   }`}
                 >
                   <div className="flex justify-between items-start mb-1">
-                    <span className="font-mono text-xs text-light-textSec dark:text-dark-textSec">{tx.date}</span>
+                    <span className="font-mono text-xs text-[var(--text-2)]">{tx.date}</span>
                     <span className={`font-bold font-mono ${amount > 0 ? 'text-[var(--mint)]' : 'text-[var(--coral)]'}`}>
                       {formatCurrency(amount)}
                     </span>
                   </div>
-                  <div className="text-sm text-light-text dark:text-dark-text">{tx.description}</div>
-                  <div className="text-xs text-light-textSec dark:text-dark-textSec mt-1">{isDebit ? t('treasury.recon.in') : t('treasury.recon.out')}</div>
+                  <div className="text-sm text-[var(--text-1)]">{tx.description}</div>
+                  <div className="text-xs text-[var(--text-2)] mt-1">{isDebit ? t('treasury.recon.in') : t('treasury.recon.out')}</div>
                 </div>
               );
             })}

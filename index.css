@@ -119,6 +119,15 @@
     --gradient-brand: linear-gradient(135deg, var(--iris) 0%, var(--mint) 100%);
     --gradient-surface: linear-gradient(180deg, var(--bg-surface) 0%, var(--bg-canvas) 100%);
     
+    /* === Motion === */
+    --ease-standard: cubic-bezier(0.32, 0.72, 0, 1);
+    --ease-emphatic: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-snappy: cubic-bezier(0.4, 0, 0.2, 1);
+    --dur-fast: 120ms;
+    --dur-base: 200ms;
+    --dur-slow: 320ms;
+    --dur-shimmer: 1200ms;
+
     /* Backward compatibility */
     --gas-primary: var(--iris);
     --gas-secondary: var(--mint);
@@ -203,6 +212,13 @@
     /* === Gradients === */
     --gradient-brand: linear-gradient(135deg, var(--iris) 0%, var(--mint) 100%);
     --gradient-surface: linear-gradient(180deg, var(--bg-surface) 0%, var(--bg-canvas) 100%);
+
+    /* === Dark shadow overrides === */
+    --shadow-sm: 0 1px 0 rgba(0,0,0,.4);
+    --shadow-md: 0 1px 0 rgba(0,0,0,.4), 0 8px 16px -8px rgba(0,0,0,.5);
+    --shadow-lg: 0 1px 0 rgba(0,0,0,.4), 0 16px 32px -12px rgba(0,0,0,.6);
+    --shadow-xl: 0 1px 0 rgba(0,0,0,.5), 0 32px 64px -16px rgba(0,0,0,.7);
+    --shadow-glass: 0 1px 0 rgba(255,255,255,.06) inset, 0 24px 64px -16px rgba(0,0,0,.7);
   }
 
   * {
@@ -415,8 +431,42 @@
 }
 
 /* ========================================
+   CUSTOM SCROLLBAR
+   ======================================== */
+
+.custom-scrollbar::-webkit-scrollbar { width: 4px; height: 4px; }
+.custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 999px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover { background: var(--text-3); }
+
+/* Thin scrollbar on all overflow-auto elements */
+* { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+
+/* ========================================
+   PRINT UTILITIES
+   ======================================== */
+@media print {
+  .no-print { display: none !important; }
+  body { background: white !important; color: black !important; }
+}
+
+/* ========================================
    ANIMATIONS
    ======================================== */
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+@keyframes hz-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+.animate-shake { animation: hz-shake 360ms var(--ease-snappy, ease-out); }
 
 .animate-fadeIn {
   animation: fadeIn 0.5s ease-in-out;

@@ -92,28 +92,28 @@ export const ContactStatementPaper: React.FC<ContactStatementPaperProps> = ({ co
   return (
     <div className="bg-white text-black p-8 max-w-[210mm] mx-auto min-h-[297mm] relative text-sm" id="statement-print-area">
       {/* Header */}
-      <div className="flex justify-between items-start mb-8 border-b-2 border-light-text pb-4">
+      <div className="flex justify-between items-start mb-8 border-b-2 border-[var(--text-1)] pb-4">
         <div>
           <h1 className="text-2xl font-bold uppercase tracking-wider mb-1">АКТ СВЕРКИ</h1>
-          <div className="text-light-textSec dark:text-dark-textSec">STATEMENT OF ACCOUNT</div>
+          <div className="text-[var(--text-2)]">STATEMENT OF ACCOUNT</div>
         </div>
         <div className="text-right">
           <h2 className="font-bold text-lg">{settings.companyName || 'Наша Компания'}</h2>
-          <p className="text-light-textSec dark:text-dark-textSec text-xs">{settings.taxId}</p>
-          <p className="text-light-textSec dark:text-dark-textSec text-xs">Date: {currentDate}</p>
+          <p className="text-[var(--text-2)] text-xs">{settings.taxId}</p>
+          <p className="text-[var(--text-2)] text-xs">Date: {currentDate}</p>
         </div>
       </div>
 
       {/* Info Block */}
       <div className="flex justify-between mb-8">
-        <div className="w-1/2 p-4 border border-light-border dark:border-dark-border rounded-lg bg-light-bg dark:bg-dark-bg">
-          <div className="text-xs text-light-textSec dark:text-dark-textSec uppercase font-bold mb-1">Контрагент / To:</div>
+        <div className="w-1/2 p-4 border border-[var(--border-hair)] rounded-lg bg-[var(--bg-sunken)]">
+          <div className="text-xs text-[var(--text-2)] uppercase font-bold mb-1">Контрагент / To:</div>
           <div className="text-lg font-medium">{contact.name}</div>
-          <div className="text-sm text-light-textSec dark:text-dark-textSec">{contact.address}</div>
-          <div className="text-sm text-light-textSec dark:text-dark-textSec">{contact.phone}</div>
+          <div className="text-sm text-[var(--text-2)]">{contact.address}</div>
+          <div className="text-sm text-[var(--text-2)]">{contact.phone}</div>
         </div>
         <div className="w-1/3 text-right">
-          <div className="text-xs text-light-textSec dark:text-dark-textSec uppercase font-bold mb-1">Итоговое Сальдо:</div>
+          <div className="text-xs text-[var(--text-2)] uppercase font-bold mb-1">Итоговое Сальдо:</div>
           <div className="text-2xl font-bold">{formatCurrency(runningBalance)}</div>
         </div>
       </div>
@@ -121,7 +121,7 @@ export const ContactStatementPaper: React.FC<ContactStatementPaperProps> = ({ co
       {/* Table */}
       <table className="w-full mb-8 border-collapse text-sm">
         <thead>
-          <tr className="bg-light-bg dark:bg-dark-bg border-b border-light-border dark:border-dark-border">
+          <tr className="bg-[var(--bg-sunken)] border-b border-[var(--border-hair)]">
             <th className="py-2 px-2 text-left font-bold w-24">Дата</th>
             <th className="py-2 px-2 text-left font-bold w-24">Док №</th>
             <th className="py-2 px-2 text-left font-bold">Описание</th>
@@ -132,7 +132,7 @@ export const ContactStatementPaper: React.FC<ContactStatementPaperProps> = ({ co
         </thead>
         <tbody>
           {statementRows.map((row) => (
-            <tr key={row.id} className="border-b border-light-border dark:border-dark-border">
+            <tr key={row.id} className="border-b border-[var(--border-hair)]">
               <td className="py-2 px-2 whitespace-nowrap">{new Date(row.date).toLocaleDateString()}</td>
               <td className="py-2 px-2 font-mono text-xs">{row.reference}</td>
               <td className="py-2 px-2">{row.description}</td>
@@ -143,14 +143,14 @@ export const ContactStatementPaper: React.FC<ContactStatementPaperProps> = ({ co
           ))}
           {statementRows.length === 0 && (
             <tr>
-              <td colSpan={6} className="py-8 text-center text-light-textSec dark:text-dark-textSec italic">Нет операций за выбранный период</td>
+              <td colSpan={6} className="py-8 text-center text-[var(--text-2)] italic">Нет операций за выбранный период</td>
             </tr>
           )}
         </tbody>
       </table>
 
       {/* Signatures */}
-      <div className="grid grid-cols-2 gap-12 mt-16 pt-8 border-t border-light-border dark:border-dark-border">
+      <div className="grid grid-cols-2 gap-12 mt-16 pt-8 border-t border-[var(--border-hair)]">
         <div>
           <div className="text-sm font-bold mb-8">{settings.companyName}</div>
           <div className="border-t border-black w-3/4 pt-2 text-xs uppercase">Подпись / М.П.</div>
@@ -162,7 +162,7 @@ export const ContactStatementPaper: React.FC<ContactStatementPaperProps> = ({ co
       </div>
 
       {/* Footer */}
-      <div className="absolute bottom-0 left-0 w-full text-center text-xs text-light-textSec dark:text-dark-textSec pb-8 print:block hidden">
+      <div className="absolute bottom-0 left-0 w-full text-center text-xs text-[var(--text-2)] pb-8 print:block hidden">
         Generated by GAS • {currentDate}
       </div>
     </div>

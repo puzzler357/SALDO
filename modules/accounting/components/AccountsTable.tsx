@@ -46,51 +46,51 @@ export const AccountsTable: React.FC<AccountsTableProps> = ({ accounts, onDelete
       <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse">
         <thead>
-          <tr className="border-b border-light-border dark:border-dark-border text-light-textSec dark:text-dark-textSec text-sm">
-            <th className="py-3 px-4 font-semibold w-10 text-center">
+          <tr className="border-b border-[var(--border-hair)] text-[var(--text-2)] text-sm">
+            <th className="py-3 px-4 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)] w-10 text-center">
               <input
                 type="checkbox"
                 checked={areAllSelected(accounts.map((account) => account.id))}
                 onChange={(event) => selectAll(accounts.map((account) => account.id), event.target.checked)}
-                className="h-4 w-4 rounded border-light-border text-[var(--iris)] focus:ring-[var(--iris)]"
+                className="h-4 w-4 rounded border-[var(--border-hair)] text-[var(--iris)] focus:ring-[var(--iris)]"
                 aria-label={t('common.select_all')}
               />
             </th>
-            <th className="py-3 px-4 font-semibold w-24">{t('accounting.table.code')}</th>
-            <th className="py-3 px-4 font-semibold">{t('accounting.table.name')}</th>
-            <th className="py-3 px-4 font-semibold">{t('accounting.table.type')}</th>
-            <th className="py-3 px-4 font-semibold text-right">{t('accounting.table.balance')}</th>
-            <th className="py-3 px-4 font-semibold w-24 text-center">{t('common.actions')}</th>
+            <th className="py-3 px-4 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)] w-24">{t('accounting.table.code')}</th>
+            <th className="py-3 px-4 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)]">{t('accounting.table.name')}</th>
+            <th className="py-3 px-4 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)]">{t('accounting.table.type')}</th>
+            <th className="py-3 px-4 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)] text-right">{t('accounting.table.balance')}</th>
+            <th className="py-3 px-4 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)] w-24 text-center">{t('common.actions')}</th>
           </tr>
         </thead>
         <tbody>
           {accounts.map((account) => (
             <tr 
               key={account.id} 
-              className="border-b border-light-border dark:border-dark-border last:border-0 hover:bg-light-bg dark:hover:bg-dark-bg transition-colors group"
+              className="border-b border-[var(--border-hair)] last:border-0 hover:bg-[var(--bg-sunken)] transition-colors group"
             >
               <td className="py-3 px-4 text-center">
                 <input
                   type="checkbox"
                   checked={isSelected(account.id)}
                   onChange={(event) => toggleSelection(account.id, event.target.checked)}
-                  className="h-4 w-4 rounded border-light-border text-[var(--iris)] focus:ring-[var(--iris)]"
+                  className="h-4 w-4 rounded border-[var(--border-hair)] text-[var(--iris)] focus:ring-[var(--iris)]"
                   aria-label={`Select account ${account.code}`}
                 />
               </td>
-              <td className="py-3 px-4 text-light-text dark:text-dark-text font-mono text-sm">
+              <td className="py-3 px-4 text-[var(--text-1)] font-mono text-sm">
                 {account.code}
               </td>
-              <td className="py-3 px-4 text-light-text dark:text-dark-text font-medium">
+              <td className="py-3 px-4 text-[var(--text-1)] font-medium">
                 {account.name}
-                {account.description && <div className="text-xs text-light-textSec dark:text-dark-textSec font-normal">{account.description}</div>}
+                {account.description && <div className="text-xs text-[var(--text-2)] font-normal">{account.description}</div>}
               </td>
               <td className="py-3 px-4">
                 <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getAccountTypeColor(account.type)}`}>
                   {t(getAccountTypeLabel(account.type))}
                 </span>
               </td>
-              <td className="py-3 px-4 text-right text-light-text dark:text-dark-text font-mono">
+              <td className="py-3 px-4 text-right text-[var(--text-1)] font-mono">
                 {formatCurrency(account.balance)}
               </td>
               <td className="py-3 px-4 text-center">
@@ -115,7 +115,7 @@ export const AccountsTable: React.FC<AccountsTableProps> = ({ accounts, onDelete
           ))}
           {accounts.length === 0 && (
             <tr>
-              <td colSpan={6} className="py-8 text-center text-light-textSec dark:text-dark-textSec">
+              <td colSpan={6} className="py-8 text-center text-[var(--text-2)]">
                 {t('accounts.empty')}
               </td>
             </tr>

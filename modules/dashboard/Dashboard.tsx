@@ -89,7 +89,7 @@ export const Dashboard: React.FC = () => {
     backgroundColor: 'var(--surface-elevated)',
     border: '1px solid var(--border-strong)',
     borderRadius: '8px',
-    color: 'var(--text-primary)',
+    color: 'var(--text-[var(--iris)])',
     fontSize: '12px',
   } as const;
 
@@ -153,13 +153,13 @@ export const Dashboard: React.FC = () => {
     return (
       <div className="p-4 md:p-6 space-y-6">
         <div className="flex justify-between items-center">
-          <div className="h-8 w-48 bg-light-border dark:bg-dark-border rounded animate-pulse" />
-          <div className="h-6 w-32 bg-light-border dark:bg-dark-border rounded animate-pulse" />
+          <div className="h-8 w-48 bg-[var(--border-hair)] rounded animate-pulse" />
+          <div className="h-6 w-32 bg-[var(--border-hair)] rounded animate-pulse" />
         </div>
         <StatsSkeleton count={4} />
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="h-80 bg-light-border dark:bg-dark-border rounded-xl animate-pulse" />
-          <div className="h-80 bg-light-border dark:bg-dark-border rounded-xl animate-pulse" />
+          <div className="h-80 bg-[var(--border-hair)] rounded-xl animate-pulse" />
+          <div className="h-80 bg-[var(--border-hair)] rounded-xl animate-pulse" />
         </div>
       </div>
     );
@@ -169,8 +169,8 @@ export const Dashboard: React.FC = () => {
     <div className="p-4 md:p-6 space-y-6 space-x-0 max-w-[100vw] overflow-x-hidden pb-20">
       {/* Header */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-2">
-        <h1 className="text-2xl font-bold text-light-text dark:text-dark-text">{t('nav.dashboard')}</h1>
-        <div className="text-sm text-light-textSec dark:text-dark-textSec flex flex-col items-end">
+        <h1 className="text-2xl font-bold text-[var(--text-1)]">{t('nav.dashboard')}</h1>
+        <div className="text-sm text-[var(--text-2)] flex flex-col items-end">
           <span>{t('dashboard.updated')}: {new Date().toLocaleDateString()}</span>
           <span className="text-xs opacity-75">{t('dashboard.transactions_count')}: {transactions.length}</span>
         </div>
@@ -194,14 +194,14 @@ export const Dashboard: React.FC = () => {
         {/* Receivables Alert */}
         <div 
           onClick={() => navigate('/invoices')}
-          className="bg-[color:var(--mint)]/12 dark:bg-[color:var(--mint)]/20 border border-[color:var(--mint)]/35 dark:border-[color:var(--mint)]/40 rounded-xl p-4 flex items-center justify-between cursor-pointer hover:shadow-md transition-shadow"
+          className="bg-[color:var(--mint)]/12 border border-[color:var(--mint)]/35 dark:border-[color:var(--mint)]/40 rounded-xl p-4 flex items-center justify-between cursor-pointer hover:shadow-md transition-shadow"
         >
           <div>
-            <div className="text-xs font-bold text-[var(--mint)] dark:text-[var(--mint)] uppercase tracking-wide">{t('dashboard.receivables')}</div>
-            <div className="text-xl font-bold text-[var(--mint)] dark:text-[var(--mint)] font-mono mt-1">
+            <div className="text-xs font-bold text-[var(--mint)] uppercase tracking-wide">{t('dashboard.receivables')}</div>
+            <div className="text-xl font-bold text-[var(--mint)] font-mono mt-1">
               {formatCurrency(totalReceivables)}
             </div>
-            <div className="text-xs text-[var(--mint)] dark:text-[var(--mint)] mt-1">{unpaidInvoicesCount}</div>
+            <div className="text-xs text-[var(--mint)] mt-1">{unpaidInvoicesCount}</div>
           </div>
           <Icon name="arrowRight" className="w-5 h-5 text-[var(--mint)] transform -rotate-45" />
         </div>
@@ -209,32 +209,32 @@ export const Dashboard: React.FC = () => {
         {/* Payables Alert */}
         <div 
           onClick={() => navigate('/purchases')}
-          className="bg-[color:var(--coral)]/12 dark:bg-[color:var(--coral)]/20 border border-[color:var(--coral)]/35 dark:border-[color:var(--coral)]/40 rounded-xl p-4 flex items-center justify-between cursor-pointer hover:shadow-md transition-shadow"
+          className="bg-[color:var(--coral)]/12 border border-[color:var(--coral)]/35 dark:border-[color:var(--coral)]/40 rounded-xl p-4 flex items-center justify-between cursor-pointer hover:shadow-md transition-shadow"
         >
           <div>
-            <div className="text-xs font-bold text-[var(--coral)] dark:text-[var(--coral)] uppercase tracking-wide">{t('dashboard.payables')}</div>
-            <div className="text-xl font-bold text-[var(--coral)] dark:text-[var(--coral)] font-mono mt-1">
+            <div className="text-xs font-bold text-[var(--coral)] uppercase tracking-wide">{t('dashboard.payables')}</div>
+            <div className="text-xl font-bold text-[var(--coral)] font-mono mt-1">
               {formatCurrency(totalPayables)}
             </div>
-            <div className="text-xs text-[var(--coral)] dark:text-[var(--coral)] mt-1">{unpaidBillsCount}</div>
+            <div className="text-xs text-[var(--coral)] mt-1">{unpaidBillsCount}</div>
           </div>
           <Icon name="arrowRight" className="w-5 h-5 text-[var(--coral)] transform rotate-45" />
         </div>
 
         {/* Net Cash Forecast */}
-        <div className="bg-[color:var(--iris)]/12 dark:bg-[color:var(--iris)]/20 border border-[color:var(--iris)]/35 dark:border-[color:var(--iris)]/40 rounded-xl p-4 flex flex-col justify-center">
-          <div className="text-xs font-bold text-[var(--iris)] dark:text-[var(--iris)] uppercase tracking-wide">{t('dashboard.net_forecast')}</div>
-          <div className={`text-xl font-bold font-mono mt-1 ${totalReceivables - totalPayables >= 0 ? 'text-[var(--iris)] dark:text-[var(--iris)]' : 'text-[var(--coral)]'}`}>
+        <div className="bg-[color:var(--iris)]/12 border border-[color:var(--iris)]/35 dark:border-[color:var(--iris)]/40 rounded-xl p-4 flex flex-col justify-center">
+          <div className="text-xs font-bold text-[var(--iris)] uppercase tracking-wide">{t('dashboard.net_forecast')}</div>
+          <div className={`text-xl font-bold font-mono mt-1 ${totalReceivables - totalPayables >= 0 ? 'text-[var(--iris)]' : 'text-[var(--coral)]'}`}>
             {formatCurrency(totalReceivables - totalPayables)}
           </div>
-          <div className="text-xs text-[var(--iris)] dark:text-[var(--iris)] mt-1">AR - AP</div>
+          <div className="text-xs text-[var(--iris)] mt-1">AR - AP</div>
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-4">
         {/* Revenue Dynamics (Area) */}
-        <div className="lg:col-span-2 bg-light-card dark:bg-dark-card p-6 rounded-xl border border-light-border dark:border-dark-border shadow-sm overflow-hidden">
-          <h3 className="text-lg font-semibold text-light-text dark:text-dark-text mb-6">{t('dashboard.financial_dynamics')}</h3>
+        <div className="lg:col-span-2 bg-[var(--bg-surface)] p-6 rounded-xl border border-[var(--border-hair)] shadow-sm overflow-hidden">
+          <h3 className="text-lg font-semibold text-[var(--text-1)] mb-6">{t('dashboard.financial_dynamics')}</h3>
           <div className="h-[250px] w-full">
             <ResponsiveContainer width="100%" height={250} debounce={1}>
               <AreaChart data={revenueHistory} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
@@ -261,8 +261,8 @@ export const Dashboard: React.FC = () => {
         </div>
 
         {/* Inventory Warehouse Structure (Pie) */}
-        <div className="lg:col-span-1 bg-light-card dark:bg-dark-card p-6 rounded-xl border border-light-border dark:border-dark-border shadow-sm flex flex-col">
-          <h3 className="text-lg font-semibold text-light-text dark:text-dark-text mb-2">{t('dashboard.inventory_structure')}</h3>
+        <div className="lg:col-span-1 bg-[var(--bg-surface)] p-6 rounded-xl border border-[var(--border-hair)] shadow-sm flex flex-col">
+          <h3 className="text-lg font-semibold text-[var(--text-1)] mb-2">{t('dashboard.inventory_structure')}</h3>
           <div className="h-[250px] w-full">
             {inventoryByWarehouse.length > 0 ? (
               <ResponsiveContainer width="100%" height={250} debounce={1}>
@@ -288,7 +288,7 @@ export const Dashboard: React.FC = () => {
                 </PieChart>
               </ResponsiveContainer>
             ) : (
-              <div className="h-full flex items-center justify-center text-light-textSec dark:text-dark-textSec text-sm">No data</div>
+              <div className="h-full flex items-center justify-center text-[var(--text-2)] text-sm">No data</div>
             )}
           </div>
         </div>
@@ -296,8 +296,8 @@ export const Dashboard: React.FC = () => {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-4">
         {/* AR vs AP Chart (Bar) */}
-        <div className="lg:col-span-1 bg-light-card dark:bg-dark-card p-6 rounded-xl border border-light-border dark:border-dark-border shadow-sm flex flex-col">
-          <h3 className="text-lg font-semibold text-light-text dark:text-dark-text mb-2">{t('dashboard.cash_health')}</h3>
+        <div className="lg:col-span-1 bg-[var(--bg-surface)] p-6 rounded-xl border border-[var(--border-hair)] shadow-sm flex flex-col">
+          <h3 className="text-lg font-semibold text-[var(--text-1)] mb-2">{t('dashboard.cash_health')}</h3>
           <div className="h-[250px] w-full">
              <ResponsiveContainer width="100%" height={250} debounce={1}>
                <BarChart data={cashFlowData} margin={{top: 20, right: 30, left: 0, bottom: 5}}>
@@ -316,22 +316,22 @@ export const Dashboard: React.FC = () => {
         </div>
 
         {/* Recent Transactions (Table) */}
-        <div className="lg:col-span-2 bg-light-card dark:bg-dark-card rounded-xl border border-light-border dark:border-dark-border shadow-sm overflow-hidden">
-          <div className="p-6 border-b border-light-border dark:border-dark-border flex justify-between items-center">
-            <h3 className="text-lg font-semibold text-light-text dark:text-dark-text">{t('dashboard.recent_tx')}</h3>
-            <button onClick={() => navigate('/accounting')} className="text-sm text-primary hover:underline">{t('dashboard.all_tx')}</button>
+        <div className="lg:col-span-2 bg-[var(--bg-surface)] rounded-xl border border-[var(--border-hair)] shadow-sm overflow-hidden">
+          <div className="p-6 border-b border-[var(--border-hair)] flex justify-between items-center">
+            <h3 className="text-lg font-semibold text-[var(--text-1)]">{t('dashboard.recent_tx')}</h3>
+            <button onClick={() => navigate('/accounting')} className="text-sm text-[var(--iris)] hover:underline">{t('dashboard.all_tx')}</button>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
-              <tbody className="divide-y divide-light-border dark:divide-dark-border">
+              <tbody className="divide-y divide-[var(--border-hair)]">
                 {recentTransactions.map(tx => (
-                  <tr key={tx.id} className="hover:bg-light-bg dark:hover:bg-dark-bg/30 transition-colors">
-                    <td className="py-3 px-6 text-sm text-light-text dark:text-dark-text w-32">{new Date(tx.date).toLocaleDateString()}</td>
-                    <td className="py-3 px-6 text-sm text-light-text dark:text-dark-text">
+                  <tr key={tx.id} className="hover:bg-[var(--bg-sunken)]/30 transition-colors">
+                    <td className="py-3 px-6 text-sm text-[var(--text-1)] w-32">{new Date(tx.date).toLocaleDateString()}</td>
+                    <td className="py-3 px-6 text-sm text-[var(--text-1)]">
                       <div className="font-medium">{tx.description}</div>
-                      <div className="text-xs text-light-textSec dark:text-dark-textSec">{tx.debitAccountName || 'Dr'} → {tx.creditAccountName || 'Cr'}</div>
+                      <div className="text-xs text-[var(--text-2)]">{tx.debitAccountName || 'Dr'} → {tx.creditAccountName || 'Cr'}</div>
                     </td>
-                    <td className="py-3 px-6 text-right text-sm font-mono font-bold text-light-text dark:text-dark-text">
+                    <td className="py-3 px-6 text-right text-sm font-mono font-bold text-[var(--text-1)]">
                       {formatCurrency(tx.amount)}
                     </td>
                   </tr>

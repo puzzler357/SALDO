@@ -1,12 +1,4 @@
-
 import React, { useState, useMemo } from 'react';
-import { AppShell } from '../../components/layout/AppShell';
-import { NavRail } from '../../components/layout/NavRail';
-import { HeaderRail } from '../../components/layout/HeaderRail';
-import { TasksDock } from '../../components/layout/TasksDock';
-import { EntityList } from '../../components/layout/EntityList';
-import { DetailCanvas } from '../../components/layout/DetailCanvas';
-import { InspectorPanel } from '../../components/layout/InspectorPanel';
 import { AccountsTable } from './components/AccountsTable';
 import { JournalTable } from './components/JournalTable';
 import { AccountLedger } from './components/AccountLedger';
@@ -20,36 +12,34 @@ import { useLanguage } from '../../context/LanguageContext';
 import { Account, Transaction, RecurringTemplate } from '../../types';
 import { useNotification } from '../../context/NotificationContext';
 import { FinancialAnalytics } from '../../components/FinancialAnalytics';
-import { ExportManager } from '../../components/ExportManager';
-import { ExportColumn } from '../../utils/export';
 import { Select } from '../../components/primitives';
 import { Icon } from '../../components/Icons';
+import { Dialog } from '../../components/primitives/Dialog';
 
 type View = 'accounts' | 'journal' | 'recurring' | 'analytics';
 type ModalType = 'transaction' | 'account' | 'recurring' | 'detail' | null;
-
 
 export const Accounting: React.FC = () => {
   const { t } = useLanguage();
   const {
     accounts, transactions, settings, recurringTemplates, projects,
     addTransaction, voidTransaction, addAccount, deleteAccount,
-    addRecurringTemplate, updateRecurringTemplate, deleteRecurringTemplate, processRecurring
+    addRecurringTemplate, updateRecurringTemplate, deleteRecurringTemplate, processRecurring,
   } = useAccounting();
   const { notify } = useNotification();
 
-  // Workspace state
   const [view, setView] = useState<View>('accounts');
   const [searchQuery, setSearchQuery] = useState('');
   const [modalType, setModalType] = useState<ModalType>(null);
+  const [confirmDialog, setConfirmDialog] = useState<{ open: boolean; title: string; description: string; confirmLabel: string; action: (() => void) | null }>({ open: false, title: '', description: '', confirmLabel: '', action: null });
+  const openConfirm = (title: string, description: string, confirmLabel: string, action: () => void) => setConfirmDialog({ open: true, title, description, confirmLabel, action });
+  const handleConfirm = () => { confirmDialog.action?.(); setConfirmDialog({ open: false, title: '', description: '', confirmLabel: '', action: null }); };
   const [selectedAccount, setSelectedAccount] = useState<Account | null>(null);
   const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
-  const [inspectorOpen, setInspectorOpen] = useState(false);
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [selectedProjectId, setSelectedProjectId] = useState('');
 
-  // Фильтрация
   const filteredAccounts = useMemo(() => {
     return accounts.filter(acc =>
       acc.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -59,190 +49,218 @@ export const Accounting: React.FC = () => {
 
   const filteredTransactions = useMemo(() => {
     return transactions.filter(tx => {
-      const matchesSearch = tx.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      const matchesSearch =
+        tx.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
         tx.reference?.toLowerCase().includes(searchQuery.toLowerCase());
-      const matchesStart = startDate ? tx.date >= startDate : true;
-      const matchesEnd = endDate ? tx.date <= endDate : true;
+      const matchesStart   = startDate ? tx.date >= startDate : true;
+      const matchesEnd     = endDate   ? tx.date <= endDate   : true;
       const matchesProject = selectedProjectId ? tx.projectId === selectedProjectId : true;
       return matchesSearch && matchesStart && matchesEnd && matchesProject;
     }).sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
   }, [transactions, searchQuery, startDate, endDate, selectedProjectId]);
 
-  // Обработчики
   const handleSaveTransaction = (data: any) => {
     try {
       addTransaction(data);
       notify('Транзакция создана', 'success');
       setModalType(null);
       setView('journal');
-    } catch (e: any) {
-      notify(e.message, 'error');
-    }
+    } catch (e: any) { notify(e.message, 'error'); }
   };
+
   const handleSaveAccount = (data: any) => {
     try {
       addAccount(data);
       notify('Счёт добавлен', 'success');
       setModalType(null);
-    } catch (e: any) {
-      notify(e.message, 'error');
-    }
+    } catch (e: any) { notify(e.message, 'error'); }
   };
+
   const handleSaveRecurring = (data: any) => {
     addRecurringTemplate(data);
     notify('Шаблон создан', 'success');
     setModalType(null);
   };
+
   const handleProcessRecurring = (template: RecurringTemplate) => {
-    if (confirm(t('common.confirm'))) {
-      processRecurring(template);
-      notify('Проведена регулярная операция', 'success');
-    }
+    openConfirm(
+      t('accounting.recurring'),
+      `Провести шаблон «${template.description}»?`,
+      t('common.confirm'),
+      () => {
+        processRecurring(template);
+        notify('Проведена регулярная операция', 'success');
+      }
+    );
   };
+
   const handleDeleteAccount = (id: string) => {
     const success = deleteAccount(id);
-    if (!success) {
-      notify('Нельзя удалить счёт с историей или балансом', 'error');
-    } else {
-      notify('Счёт удалён', 'success');
-    }
+    if (!success) notify('Нельзя удалить счёт с историей или балансом', 'error');
+    else notify('Счёт удалён', 'success');
   };
+
   const handleVoidTransaction = (id: string) => {
-    if (confirm(t('accounting.void_confirm'))) {
-      try {
-        voidTransaction(id);
-        notify('Проводка аннулирована', 'warning');
-      } catch (e: any) {
-        notify(e.message, 'error');
+    openConfirm(
+      t('accounting.void'),
+      t('accounting.void_confirm'),
+      t('accounting.void'),
+      () => {
+        try {
+          voidTransaction(id);
+          notify('Проводка аннулирована', 'warning');
+        } catch (e: any) { notify(e.message, 'error'); }
       }
-    }
+    );
   };
+
   const handleBulkVoidTransactions = (ids: string[]) => {
     if (ids.length === 0) return;
-    if (!confirm(t('accounting.void_confirm'))) return;
-    let successCount = 0;
-    ids.forEach((id) => {
-      try {
-        voidTransaction(id);
-        successCount += 1;
-      } catch {}
-    });
-    if (successCount > 0) {
-      notify(`Аннулировано: ${successCount}`, 'warning');
-    } else {
-      notify('Ни одна проводка не аннулирована', 'error');
-    }
+    openConfirm(
+      t('accounting.void'),
+      t('accounting.void_confirm'),
+      t('accounting.void'),
+      () => {
+        let successCount = 0;
+        ids.forEach((id) => { try { voidTransaction(id); successCount++; } catch {} });
+        if (successCount > 0) notify(`Аннулировано: ${successCount}`, 'warning');
+        else notify('Ни одна проводка не аннулирована', 'error');
+      }
+    );
   };
+
   const handleViewTransaction = (tx: Transaction) => {
     setSelectedTransaction(tx);
     setModalType('detail');
-    setInspectorOpen(true);
   };
+
   const getModalTitle = () => {
     if (modalType === 'transaction') return t('accounting.new_tx');
-    if (modalType === 'account') return t('accounting.new_account');
-    if (modalType === 'recurring') return t('accounting.new_template');
+    if (modalType === 'account')     return t('accounting.new_account');
+    if (modalType === 'recurring')   return t('accounting.new_template');
     return '';
   };
 
-  // Workspace layout
+  const viewTabs: { key: View; label: string; accent: string }[] = [
+    { key: 'accounts',  label: t('accounting.accounts'),  accent: 'var(--iris)'  },
+    { key: 'journal',   label: t('accounting.journal'),   accent: 'var(--iris)'  },
+    { key: 'recurring', label: t('accounting.recurring'), accent: 'var(--amber)' },
+    { key: 'analytics', label: t('analytics'),            accent: 'var(--mint)'  },
+  ];
+
+  const createButtonLabel = () => {
+    if (view === 'accounts')  return t('accounting.new_account');
+    if (view === 'recurring') return t('accounting.new_template');
+    if (view === 'journal')   return t('accounting.new_tx');
+    return null;
+  };
+
+  const handleCreate = () => {
+    if (view === 'accounts')  setModalType('account');
+    else if (view === 'recurring') setModalType('recurring');
+    else if (view === 'journal')   setModalType('transaction');
+  };
+
+  const showCreate = view !== 'analytics';
+
   return (
-    <AppShell
-      navRail={<NavRail isOpen={true} setIsOpen={() => {}} currentPage="/accounting" onNavigate={() => {}} onOpenHelp={() => {}} />}
-      headerRail={<HeaderRail currentPath="/accounting" onOpenNav={() => {}} onOpenCopilot={() => {}} isCopilotOpen={false} />}
-      tasksDock={<TasksDock />}
-    >
-      <div className="flex h-full">
-        {/* EntityList слева */}
-        <EntityList
-          title={
-            view === 'accounts' ? t('accounting.accounts') :
-            view === 'journal' ? t('accounting.journal') :
-            view === 'recurring' ? t('accounting.recurring') :
-            t('analytics')
-          }
-          count={
-            view === 'accounts' ? filteredAccounts.length :
-            view === 'journal' ? filteredTransactions.length :
-            view === 'recurring' ? recurringTemplates.length :
-            0
-          }
-          onCreate={() => {
-            if (view === 'accounts') setModalType('account');
-            else if (view === 'recurring') setModalType('recurring');
-            else setModalType('transaction');
-          }}
-          searchQuery={searchQuery}
-          onSearch={setSearchQuery}
-          filters={view === 'journal' && (
-            <div className="flex flex-col gap-2">
-              <Select
-                value={selectedProjectId || '__all'}
-                onValueChange={(value) => setSelectedProjectId(value === '__all' ? '' : value)}
-                options={[
-                  { value: '__all', label: t('accounting.filter.project') },
-                  ...projects.map((p) => ({ value: p.id, label: p.code })),
-                ]}
-                triggerClassName="w-32"
+    <>
+      <div className="p-4 md:p-6 space-y-6">
+        {/* Заголовок */}
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-bold text-[var(--text-1)]">{t('nav.accounting')}</h1>
+            <p className="mt-1 text-sm text-[var(--text-2)]">
+              {view === 'accounts'  ? t('accounting.accounts_subtitle')  || 'План счетов и остатки' :
+               view === 'journal'   ? t('accounting.journal_subtitle')   || 'Все проводки и операции' :
+               view === 'recurring' ? t('accounting.recurring_subtitle') || 'Повторяющиеся операции' :
+               t('accounting.analytics_subtitle') || 'Финансовая аналитика'}
+            </p>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            {showCreate && (
+              <button
+                onClick={handleCreate}
+                className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold text-white bg-[var(--iris)] hover:bg-[var(--iris-hover,#4a5ae8)] transition-colors shadow-sm"
+              >
+                <Icon name="plus" className="w-4 h-4" />
+                <span className="hidden sm:inline">{createButtonLabel()}</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Вкладки */}
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+          <div className="flex border-b border-[var(--border-hair)]">
+            {viewTabs.map(({ key, label }) => (
+              <button
+                key={key}
+                onClick={() => { setView(key); setSelectedAccount(null); setSearchQuery(''); }}
+                className={`px-5 py-2 text-sm font-semibold border-b-2 transition-colors ${
+                  view === key
+                    ? 'border-[var(--iris)] text-[var(--iris)]'
+                    : 'border-transparent text-[var(--text-2)] hover:text-[var(--text-1)]'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          {/* Поиск (не для аналитики) */}
+          {view !== 'analytics' && (
+            <div className="relative sm:ml-auto">
+              <Icon name="search" className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-3)]" />
+              <input
+                type="text"
+                placeholder={t('common.search')}
+                value={searchQuery}
+                onChange={e => setSearchQuery(e.target.value)}
+                className="pl-9 pr-3 py-2 rounded-lg border border-[var(--border-hair)] bg-[var(--bg-canvas)] text-sm text-[var(--text-1)] placeholder:text-[var(--text-3)] focus:outline-none focus:border-[var(--iris)] transition-colors w-full sm:w-60"
               />
-              <div className="flex items-center gap-2">
-                <input
-                  type="date"
-                  value={startDate}
-                  onChange={e => setStartDate(e.target.value)}
-                  className="bg-transparent text-sm px-2 py-1 outline-none border rounded"
-                />
-                <span>-</span>
-                <input
-                  type="date"
-                  value={endDate}
-                  onChange={e => setEndDate(e.target.value)}
-                  className="bg-transparent text-sm px-2 py-1 outline-none border rounded"
-                />
-                {(startDate || endDate) && (
-                  <button onClick={() => { setStartDate(''); setEndDate(''); }} className="p-1 text-[var(--coral)]">
-                    <Icon name="close" className="w-4 h-4" />
-                  </button>
-                )}
-              </div>
             </div>
           )}
-        >
-          {/* Список элементов */}
-          {view === 'accounts' && filteredAccounts.map(acc => (
-            <div key={acc.id} className="px-4 py-2 hover:bg-[var(--bg-sunken)] cursor-pointer rounded"
-              onClick={() => setSelectedAccount(acc)}>
-              <span className="font-medium">{acc.name}</span>
-              <span className="ml-2 text-xs text-[var(--text-3)]">{acc.code}</span>
-            </div>
-          ))}
-          {view === 'journal' && filteredTransactions.map(tx => (
-            <div key={tx.id} className="px-4 py-2 hover:bg-[var(--bg-sunken)] cursor-pointer rounded"
-              onClick={() => handleViewTransaction(tx)}>
-              <span className="font-medium">{tx.description}</span>
-              <span className="ml-2 text-xs text-[var(--text-3)]">{tx.date}</span>
-            </div>
-          ))}
-          {view === 'recurring' && recurringTemplates.map(tpl => (
-            <div key={tpl.id} className="px-4 py-2 hover:bg-[var(--bg-sunken)] cursor-pointer rounded">
-              <span className="font-medium">{tpl.description}</span>
-            </div>
-          ))}
-        </EntityList>
+        </div>
 
-        {/* DetailCanvas центр */}
-        <DetailCanvas
-          breadcrumb={<div className="text-xs text-[var(--text-2)]">{t('nav.accounting')}</div>}
-          toolbar={
-            <div className="flex gap-2">
-              <button className="px-3 py-1 rounded bg-[var(--iris)] text-white text-xs" onClick={() => setView('accounts')}>{t('accounting.accounts')}</button>
-              <button className="px-3 py-1 rounded bg-[var(--iris)] text-white text-xs" onClick={() => setView('journal')}>{t('accounting.journal')}</button>
-              <button className="px-3 py-1 rounded bg-[var(--amber)] text-white text-xs" onClick={() => setView('recurring')}>{t('accounting.recurring')}</button>
-              <button className="px-3 py-1 rounded bg-[var(--mint)] text-white text-xs" onClick={() => setView('analytics')}>{t('analytics')}</button>
-            </div>
-          }
-        >
-          {/* Контент по центру */}
+        {/* Фильтры журнала */}
+        {view === 'journal' && (
+          <div className="flex flex-wrap items-center gap-3">
+            <Select
+              value={selectedProjectId || '__all'}
+              onValueChange={(v) => setSelectedProjectId(v === '__all' ? '' : v)}
+              options={[
+                { value: '__all', label: t('accounting.filter.project') },
+                ...projects.map(p => ({ value: p.id, label: p.code })),
+              ]}
+              triggerClassName="w-40"
+            />
+            <input
+              type="date"
+              value={startDate}
+              onChange={e => setStartDate(e.target.value)}
+              className="bg-[var(--bg-surface)] text-[var(--text-1)] text-sm px-3 py-2 outline-none border border-[var(--border-hair)] rounded-lg focus:border-[var(--iris)] transition-colors"
+            />
+            <span className="text-[var(--text-3)]">–</span>
+            <input
+              type="date"
+              value={endDate}
+              onChange={e => setEndDate(e.target.value)}
+              className="bg-[var(--bg-surface)] text-[var(--text-1)] text-sm px-3 py-2 outline-none border border-[var(--border-hair)] rounded-lg focus:border-[var(--iris)] transition-colors"
+            />
+            {(startDate || endDate) && (
+              <button
+                onClick={() => { setStartDate(''); setEndDate(''); }}
+                className="p-1.5 text-[var(--coral)] hover:bg-[color:rgba(255,75,75,0.08)] rounded-lg transition-colors"
+              >
+                <Icon name="close" className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* Контент */}
+        <div>
           {view === 'accounts' && selectedAccount && (
             <AccountLedger
               account={selectedAccount}
@@ -274,25 +292,11 @@ export const Accounting: React.FC = () => {
               onToggle={(id, active) => updateRecurringTemplate(id, { active })}
             />
           )}
-          {view === 'analytics' && (
-            <FinancialAnalytics />
-          )}
-        </DetailCanvas>
-
-        {/* InspectorPanel справа (xl+) */}
-        <InspectorPanel open={inspectorOpen} onClose={() => setInspectorOpen(false)}>
-          {selectedTransaction && (
-            <div>
-              <div className="font-semibold mb-2">{t('accounting.journal')}</div>
-              <div className="mb-2">{selectedTransaction.description}</div>
-              <div className="text-xs text-[var(--text-3)]">{selectedTransaction.date}</div>
-              {/* Здесь можно добавить детали, вложения, историю, CoPilotCard */}
-            </div>
-          )}
-        </InspectorPanel>
+          {view === 'analytics' && <FinancialAnalytics />}
+        </div>
       </div>
 
-      {/* Sheet для создания/редактирования */}
+      {/* Детальный просмотр транзакции */}
       <TransactionDetailModal
         isOpen={modalType === 'detail'}
         onClose={() => setModalType(null)}
@@ -300,11 +304,34 @@ export const Accounting: React.FC = () => {
         accounts={accounts}
         companyName={settings.companyName || 'My Company'}
       />
-      {/* Sheet для создания сущностей */}
-      {/* Можно вынести в отдельный компонент */}
+
+      {/* Диалог подтверждения */}
+      <Dialog
+        open={confirmDialog.open}
+        onOpenChange={(open) => !open && setConfirmDialog({ open: false, title: '', description: '', confirmLabel: '', action: null })}
+        title={confirmDialog.title}
+        description={confirmDialog.description}
+      >
+        <div className="flex justify-end gap-3 mt-2">
+          <button
+            onClick={() => setConfirmDialog({ open: false, title: '', description: '', confirmLabel: '', action: null })}
+            className="px-4 py-2 rounded-lg text-sm font-medium text-[var(--text-2)] hover:bg-[var(--bg-sunken)] transition-colors"
+          >
+            {t('common.cancel')}
+          </button>
+          <button
+            onClick={handleConfirm}
+            className="px-4 py-2 rounded-lg text-sm font-medium bg-[var(--coral,#e53935)] text-white hover:opacity-90 transition-opacity"
+          >
+            {confirmDialog.confirmLabel}
+          </button>
+        </div>
+      </Dialog>
+
+      {/* Модальные окна создания */}
       {modalType && modalType !== 'detail' && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30">
-          <div className="bg-white dark:bg-[var(--bg-surface)] rounded-xl shadow-xl p-6 min-w-[340px] max-w-[90vw]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-sm">
+          <div className="bg-[var(--bg-surface)] rounded-xl shadow-xl p-6 min-w-[340px] max-w-[90vw]">
             <div className="font-semibold mb-4">{getModalTitle()}</div>
             {modalType === 'transaction' && (
               <TransactionForm
@@ -329,8 +356,6 @@ export const Accounting: React.FC = () => {
           </div>
         </div>
       )}
-    </AppShell>
+    </>
   );
 };
-
-

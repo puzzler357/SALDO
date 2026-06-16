@@ -9,8 +9,6 @@ import { useLanguage } from '../../context/LanguageContext';
 interface HeaderRailProps {
   currentPath: string;
   onOpenNav: () => void;
-  onOpenCopilot: () => void;
-  isCopilotOpen: boolean;
 }
 
 function pageTitle(path: string, t: (key: string) => string) {
@@ -36,7 +34,7 @@ function pageTitle(path: string, t: (key: string) => string) {
   return map[path] || 'GAS';
 }
 
-export function HeaderRail({ currentPath, onOpenNav, onOpenCopilot, isCopilotOpen }: HeaderRailProps) {
+export function HeaderRail({ currentPath, onOpenNav }: HeaderRailProps) {
   const navigate = useNavigate();
   const { t, locale } = useLanguage();
   const [isOnline, setIsOnline] = useState(
@@ -110,17 +108,6 @@ export function HeaderRail({ currentPath, onOpenNav, onOpenCopilot, isCopilotOpe
           <div className="hidden lg:block">
             <NetworkStatus />
           </div>
-
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={onOpenCopilot}
-            aria-pressed={isCopilotOpen}
-            title={isCopilotOpen ? 'Hide Co-pilot' : 'Show Co-pilot'}
-          >
-            <Icon name="grid" className="h-4 w-4" />
-            <span className="hidden sm:inline">Co-pilot</span>
-          </Button>
 
           {canCreate ? (
             <Button variant="primary" size="sm" onClick={() => navigate('/accounting')}>

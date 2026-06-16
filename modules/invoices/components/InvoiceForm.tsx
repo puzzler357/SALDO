@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Invoice, InvoiceItem, InventoryItem } from '../../../types';
 import { useLanguage } from '../../../context/LanguageContext';
 import { Icon } from '../../../components/Icons';
@@ -9,6 +9,8 @@ import { Field } from '../../../components/Field';
 import { Input } from '../../../components/Input';
 import { Button } from '../../../components/Button';
 import { Select } from '../../../components/primitives';
+import { Dialog } from '../../../components/primitives/Dialog';
+import { useNotification } from '../../../context/NotificationContext';
 
 interface InvoiceFormProps {
   onSave: (invoice: Omit<Invoice, 'id' | 'status'>) => void;
@@ -17,11 +19,17 @@ interface InvoiceFormProps {
 
 export const InvoiceForm: React.FC<InvoiceFormProps> = ({ onSave, onCancel }) => {
   const { t } = useLanguage();
-  const { settings, warehouses } = useAccounting();
+  const { notify } = useNotification();
+  const { settings, warehouses, contacts } = useAccounting();
+  const [pendingItem, setPendingItem] = useState<InvoiceItem | null>(null);
+  const [stockWarnMsg, setStockWarnMsg] = useState('');
   const [items, setItems] = useState<InvoiceItem[]>([]);
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
 
   const [customerName, setCustomerName] = useState('');
+  const [contactId, setContactId] = useState('');
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const customerRef = useRef<HTMLDivElement>(null);
   const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
   const [dueDate, setDueDate] = useState(new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]);
   const [invNumber, setInvNumber] = useState(`INV-${Date.now().toString().slice(-6)}`);
@@ -53,18 +61,27 @@ export const InvoiceForm: React.FC<InvoiceFormProps> = ({ onSave, onCancel }) =>
     }
   }, [settings.defaultTaxRate, warehouses]);
 
+  const customers = contacts.filter(c => c.type === 'CUSTOMER' || c.type === 'BOTH');
+  const filteredCustomers = customerName.trim()
+    ? customers.filter(c => c.name.toLowerCase().includes(customerName.toLowerCase()))
+    : customers;
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (customerRef.current && !customerRef.current.contains(e.target as Node)) {
+        setShowSuggestions(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
   const handleAddItem = () => {
     if (!selectedItemId) return;
     const invItem = inventory.find((item) => item.id === selectedItemId);
     if (!invItem) return;
 
     const available = invItem.stockByLocation?.[warehouseId] || 0;
-    if (available < qty) {
-      if (!confirm(`Warning: Only ${available} available at this warehouse. Continue?`)) {
-        return;
-      }
-    }
-
     const newItem: InvoiceItem = {
       id: Date.now().toString(),
       inventoryItemId: invItem.id,
@@ -74,7 +91,23 @@ export const InvoiceForm: React.FC<InvoiceFormProps> = ({ onSave, onCancel }) =>
       total: qty * price,
     };
 
-    setItems([...items, newItem]);
+    if (available < qty) {
+      setPendingItem(newItem);
+      setStockWarnMsg(`На складе доступно только ${available} ед. товара «${invItem.name}». Добавить всё равно?`);
+      return;
+    }
+
+    setItems(prev => [...prev, newItem]);
+    setSelectedItemId('');
+    setQty(1);
+    setPrice(0);
+  };
+
+  const confirmAddItem = () => {
+    if (!pendingItem) return;
+    setItems(prev => [...prev, pendingItem]);
+    setPendingItem(null);
+    setStockWarnMsg('');
     setSelectedItemId('');
     setQty(1);
     setPrice(0);
@@ -95,7 +128,7 @@ export const InvoiceForm: React.FC<InvoiceFormProps> = ({ onSave, onCancel }) =>
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!customerName || items.length === 0) {
-      alert(t('invoices.error.required'));
+      notify(t('invoices.error.required') || 'Заполните клиента и добавьте товары', 'warning');
       return;
     }
 
@@ -109,6 +142,7 @@ export const InvoiceForm: React.FC<InvoiceFormProps> = ({ onSave, onCancel }) =>
       date,
       dueDate,
       customerName,
+      contactId: contactId || undefined,
       warehouseId,
       items,
       subtotal,
@@ -124,16 +158,35 @@ export const InvoiceForm: React.FC<InvoiceFormProps> = ({ onSave, onCancel }) =>
   const grandTotal = subtotal * (isTaxable ? (1 + taxRate / 100) : 1);
 
   return (
-    <form onSubmit={handleSubmit} className="flex h-full flex-col space-y-6">
+    <>
+    <form onSubmit={handleSubmit} className="space-y-4">
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <Field label={t('invoices.form.customer')} required>
-          <Input
-            type="text"
-            required
-            value={customerName}
-            onChange={(e) => setCustomerName(e.target.value)}
-            placeholder="Ex: Customer Name"
-          />
+          <div ref={customerRef} className="relative">
+            <input
+              type="text"
+              required
+              value={customerName}
+              onChange={(e) => { setCustomerName(e.target.value); setContactId(''); setShowSuggestions(true); }}
+              onFocus={() => setShowSuggestions(true)}
+              placeholder={t('invoices.form.customer')}
+              className="h-12 w-full rounded-xl bg-[var(--bg-sunken)] border border-[var(--border-hair)] px-3 text-sm text-[var(--text-1)] placeholder:text-[var(--text-3)] outline-none focus:ring-2 focus:ring-[var(--iris)]"
+            />
+            {showSuggestions && filteredCustomers.length > 0 && (
+              <ul className="absolute z-50 mt-1 w-full rounded-xl border border-[var(--border-hair)] bg-[var(--bg-surface)] shadow-lg max-h-48 overflow-y-auto">
+                {filteredCustomers.map(c => (
+                  <li
+                    key={c.id}
+                    onMouseDown={() => { setCustomerName(c.name); setContactId(c.id); setShowSuggestions(false); }}
+                    className="cursor-pointer px-3 py-2.5 text-sm text-[var(--text-1)] hover:bg-[var(--bg-sunken)] flex items-center gap-2"
+                  >
+                    <span className="w-1.5 h-1.5 rounded-full bg-[var(--iris)] shrink-0" />
+                    {c.name}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         </Field>
 
         <Field label={t('invoices.table.number')} required>
@@ -253,47 +306,43 @@ export const InvoiceForm: React.FC<InvoiceFormProps> = ({ onSave, onCancel }) =>
         </div>
       </div>
 
-      <div className="max-h-64 flex-1 overflow-auto rounded-xl border border-[var(--border-hair)] bg-[var(--bg-surface)]">
-        <table className="w-full text-left text-sm">
-          <thead className="sticky top-0 bg-[var(--bg-sunken)] text-xs uppercase text-[var(--text-3)]">
-            <tr>
-              <th className="px-4 py-2">{t('common.description')}</th>
-              <th className="px-4 py-2 text-right">{t('common.quantity')}</th>
-              <th className="px-4 py-2 text-right">{t('common.price')}</th>
-              <th className="px-4 py-2 text-right">{t('common.total')}</th>
-              <th className="w-10 px-4 py-2"></th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[var(--border-hair)]">
+      {/* Добавленные позиции — всегда видны */}
+      <div className="rounded-xl border border-[var(--border-hair)] bg-[var(--bg-surface)] overflow-hidden">
+        <div className="px-4 py-2 bg-[var(--bg-sunken)] text-xs font-semibold uppercase tracking-wide text-[var(--text-3)] flex justify-between items-center">
+          <span>{t('common.description')}</span>
+          <span>{items.length > 0 ? `${items.length} поз.` : ''}</span>
+        </div>
+        {items.length === 0 ? (
+          <div className="py-6 text-center text-sm text-[var(--text-3)]">
+            Добавьте товары выше
+          </div>
+        ) : (
+          <ul className="divide-y divide-[var(--border-hair)]">
             {items.map((item) => (
-              <tr key={item.id}>
-                <td className="px-4 py-2 text-[var(--text-1)]">{item.description}</td>
-                <td className="px-4 py-2 text-right text-[var(--text-1)]">{item.quantity}</td>
-                <td className="px-4 py-2 text-right text-[var(--text-1)]">{formatCurrency(item.unitPrice)}</td>
-                <td className="px-4 py-2 text-right font-medium text-[var(--text-1)]">{formatCurrency(item.total)}</td>
-                <td className="px-4 py-2 text-center">
-                  <button onClick={() => handleRemoveItem(item.id)} className="text-[var(--coral)] hover:brightness-110" type="button">
-                    <Icon name="close" className="h-4 w-4" />
-                  </button>
-                </td>
-              </tr>
+              <li key={item.id} className="flex items-center gap-2 px-4 py-2.5 hover:bg-[var(--bg-sunken)]/50 transition-colors">
+                <div className="flex-1 min-w-0">
+                  <div className="text-sm font-medium text-[var(--text-1)] truncate">{item.description}</div>
+                  <div className="text-xs text-[var(--text-3)]">{item.quantity} × {formatCurrency(item.unitPrice)}</div>
+                </div>
+                <div className="text-sm font-bold text-[var(--text-1)] shrink-0">{formatCurrency(item.total)}</div>
+                <button
+                  type="button"
+                  onClick={() => handleRemoveItem(item.id)}
+                  className="p-1.5 rounded text-[var(--text-3)] hover:text-[var(--coral)] hover:bg-[color:var(--coral)]/10 transition-colors shrink-0"
+                  title={t('common.delete')}
+                >
+                  <Icon name="trash" className="h-4 w-4" />
+                </button>
+              </li>
             ))}
-            {items.length === 0 && (
-              <tr>
-                <td colSpan={5} className="py-8 text-center text-[var(--text-3)]">
-                  {t('common.no_items')}
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
+          </ul>
+        )}
       </div>
 
       <div className="flex items-end justify-between border-t border-[var(--border-hair)] pt-4">
         <Button type="button" onClick={onCancel} variant="ghost">
           {t('common.cancel')}
         </Button>
-
         <div className="space-y-1 text-right">
           <div className="flex justify-between gap-8 text-sm text-[var(--text-2)]">
             <span>{t('pos.subtotal')}:</span>
@@ -314,5 +363,28 @@ export const InvoiceForm: React.FC<InvoiceFormProps> = ({ onSave, onCancel }) =>
         </div>
       </div>
     </form>
+
+    <Dialog
+      open={!!pendingItem}
+      onOpenChange={(open) => { if (!open) { setPendingItem(null); setStockWarnMsg(''); } }}
+      title="Недостаточно на складе"
+      description={stockWarnMsg}
+    >
+      <div className="flex justify-end gap-3 mt-2">
+        <button
+          onClick={() => { setPendingItem(null); setStockWarnMsg(''); }}
+          className="px-4 py-2 rounded-lg text-sm font-medium text-[var(--text-2)] hover:bg-[var(--bg-sunken)] transition-colors"
+        >
+          {t('common.cancel')}
+        </button>
+        <button
+          onClick={confirmAddItem}
+          className="px-4 py-2 rounded-lg text-sm font-medium bg-[var(--amber,#f59e0b)] text-white hover:opacity-90 transition-opacity"
+        >
+          Добавить всё равно
+        </button>
+      </div>
+    </Dialog>
+    </>
   );
 };

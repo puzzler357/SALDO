@@ -26,12 +26,12 @@ export const PieceRateModal: React.FC<PieceRateModalProps> = ({ employees, onCon
 
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-      <div className="bg-light-card dark:bg-dark-card rounded-xl shadow-xl w-full max-w-lg">
-        <div className="p-6 border-b border-light-border dark:border-dark-border">
-          <h2 className="text-xl font-bold text-light-text dark:text-dark-text">
+      <div className="bg-[var(--bg-surface)] rounded-xl shadow-xl w-full max-w-lg">
+        <div className="p-6 border-b border-[var(--border-hair)]">
+          <h2 className="text-xl font-bold text-[var(--text-1)]">
             Сдельные сотрудники — введите выработку
           </h2>
-          <p className="text-sm text-light-textSec dark:text-dark-textSec mt-1">
+          <p className="text-sm text-[var(--text-2)] mt-1">
             Укажите количество единиц, выполненных каждым сотрудником за период
           </p>
         </div>
@@ -42,12 +42,12 @@ export const PieceRateModal: React.FC<PieceRateModalProps> = ({ employees, onCon
             const rate = emp.pieceRate ?? 0;
             const amount = qty * rate;
             return (
-              <div key={emp.id} className="flex items-center gap-4 p-3 bg-light-hover dark:bg-dark-hover rounded-lg">
+              <div key={emp.id} className="flex items-center gap-4 p-3 bg-[var(--bg-sunken)] rounded-lg">
                 <div className="flex-1 min-w-0">
-                  <p className="font-medium text-light-text dark:text-dark-text truncate">
+                  <p className="font-medium text-[var(--text-1)] truncate">
                     {emp.firstName} {emp.lastName}
                   </p>
-                  <p className="text-xs text-light-textSec dark:text-dark-textSec">
+                  <p className="text-xs text-[var(--text-2)]">
                     {emp.position} • {rate.toLocaleString('ru-RU', { minimumFractionDigits: 2 })} ТМТ/ед
                   </p>
                 </div>
@@ -59,16 +59,16 @@ export const PieceRateModal: React.FC<PieceRateModalProps> = ({ employees, onCon
                     value={units[emp.id]}
                     onChange={e => setUnits(prev => ({ ...prev, [emp.id]: e.target.value }))}
                     placeholder="0"
-                    className="w-24 bg-light-card dark:bg-dark-card border border-light-border dark:border-dark-border rounded-lg px-3 py-1.5 text-right font-mono text-light-text dark:text-dark-text outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-24 bg-[var(--bg-surface)] border border-[var(--border-hair)] rounded-lg px-3 py-1.5 text-right font-mono text-[var(--text-1)] outline-none focus:ring-2 focus:ring-[var(--iris)]"
                   />
-                  <span className="text-xs text-light-textSec dark:text-dark-textSec w-6">ед</span>
+                  <span className="text-xs text-[var(--text-2)] w-6">ед</span>
                 </div>
                 {qty > 0 && (
                   <div className="text-right w-28">
-                    <p className="text-sm font-semibold text-[var(--mint)] dark:text-[var(--mint)] font-mono">
+                    <p className="text-sm font-semibold text-[var(--mint)] font-mono">
                       = {amount.toLocaleString('ru-RU', { minimumFractionDigits: 2 })}
                     </p>
-                    <p className="text-xs text-light-textSec dark:text-dark-textSec">ТМТ</p>
+                    <p className="text-xs text-[var(--text-2)]">ТМТ</p>
                   </div>
                 )}
               </div>
@@ -76,10 +76,10 @@ export const PieceRateModal: React.FC<PieceRateModalProps> = ({ employees, onCon
           })}
         </div>
 
-        <div className="p-6 border-t border-light-border dark:border-dark-border">
+        <div className="p-6 border-t border-[var(--border-hair)]">
           <div className="flex justify-between items-center mb-4">
-            <span className="text-sm text-light-textSec dark:text-dark-textSec">Итого к выплате (сдельные):</span>
-            <span className="text-lg font-bold text-light-text dark:text-dark-text font-mono">
+            <span className="text-sm text-[var(--text-2)]">Итого к выплате (сдельные):</span>
+            <span className="text-lg font-bold text-[var(--text-1)] font-mono">
               {employees.reduce((sum, emp) => {
                 const qty = Number(units[emp.id]) || 0;
                 return sum + qty * (emp.pieceRate ?? 0);
@@ -89,14 +89,14 @@ export const PieceRateModal: React.FC<PieceRateModalProps> = ({ employees, onCon
           <div className="flex gap-3 justify-end">
             <button
               onClick={onCancel}
-              className="px-4 py-2 rounded-lg border border-light-border dark:border-dark-border text-light-text dark:text-dark-text hover:bg-light-hover dark:hover:bg-dark-hover transition-colors"
+              className="px-4 py-2 rounded-lg border border-[var(--border-hair)] text-[var(--text-1)] hover:bg-[var(--bg-sunken)] transition-colors"
             >
               Отмена
             </button>
             <button
               onClick={handleConfirm}
               disabled={!allFilled}
-              className="px-4 py-2 rounded-lg bg-primary hover:bg-[color:var(--iris)]/85 disabled:opacity-50 disabled:cursor-not-allowed text-white font-medium transition-colors"
+              className="px-4 py-2 rounded-lg bg-[var(--iris)] hover:bg-[var(--iris-hover,#4a5ae8)] disabled:opacity-50 disabled:cursor-not-allowed text-white font-medium transition-colors"
             >
               Начислить зарплату
             </button>

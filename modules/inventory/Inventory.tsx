@@ -25,18 +25,14 @@ import { Input } from '../../components/Input';
 import { Button, IconButton } from '../../components/Button';
 import { BulkSelectionToolbar } from '../../components/BulkSelectionToolbar';
 import { useSelectableIds } from '../../hooks/useSelectableIds';
+import { Dialog } from '../../components/primitives/Dialog';
 
 type InventoryTab = 'items' | 'analytics';
 
-const INITIAL_INVENTORY: InventoryItem[] = [
-  { id: 'i1', sku: 'LAP-001', name: 'Ноутбук Office Basic', unit: 'шт', quantity: 10, averageCost: 4500, salesPrice: 5500, category: 'Электроника' },
-  { id: 'i2', sku: 'PRN-050', name: 'Лазерный принтер', unit: 'шт', quantity: 3, averageCost: 2200, salesPrice: 3000, category: 'Электроника' },
-  { id: 'i3', sku: 'DESK-W', name: 'Стол деревянный', unit: 'шт', quantity: 15, averageCost: 1200, salesPrice: 2000, category: 'Мебель' },
-];
 
 export const Inventory: React.FC = () => {
   const { t } = useLanguage();
-  const { addTransaction, accounts, settings, warehouses, transferStock, adjustStock, invoices, bills, auditLog } = useAccounting();
+  const { addTransaction, accounts, settings, warehouses, transferStock, adjustStock, invoices, bills, auditLog, deleteInventoryItem } = useAccounting();
   const { notify } = useNotification();
   
   const [activeTab, setActiveTab] = useState<InventoryTab>('items');
@@ -55,7 +51,11 @@ export const Inventory: React.FC = () => {
   const [selectionMode, setSelectionMode] = useState<'single' | 'multi'>('single');
   const [bulkCategory, setBulkCategory] = useState('');
   const [useVirtualScrolling, setUseVirtualScrolling] = useState(false);
-  
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteConfirm, setDeleteConfirm] = useState<{ open: boolean; id: string | null; isBulk: boolean }>({
+    open: false, id: null, isBulk: false,
+  });
+
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [operationModal, setOperationModal] = useState<{
     isOpen: boolean;
@@ -76,10 +76,10 @@ export const Inventory: React.FC = () => {
     const loadItems = async () => {
       try {
         const dbItems = await InventoryDB.getAll();
-        setItems(dbItems.length > 0 ? dbItems : INITIAL_INVENTORY);
+        setItems(dbItems);
       } catch (error) {
         console.error('[Inventory] Failed to load items:', error);
-        setItems(INITIAL_INVENTORY);
+        setItems([]);
       } finally {
         setIsLoading(false);
       }
@@ -235,6 +235,40 @@ export const Inventory: React.FC = () => {
     setBulkCategory('');
   }, [clearSelection]);
 
+  const handleDelete = useCallback((id: string) => {
+    if (isDeleting) return;
+    setDeleteConfirm({ open: true, id, isBulk: false });
+  }, [isDeleting]);
+
+  const handleBulkDelete = useCallback(() => {
+    if (isDeleting) return;
+    if (selectedRowIds.length === 0) {
+      notify(t('common.no_items_selected'), 'error');
+      return;
+    }
+    setDeleteConfirm({ open: true, id: null, isBulk: true });
+  }, [isDeleting, selectedRowIds.length, notify, t]);
+
+  const handleConfirmDelete = useCallback(async () => {
+    setDeleteConfirm(prev => ({ ...prev, open: false }));
+    setIsDeleting(true);
+    try {
+      if (deleteConfirm.isBulk) {
+        await Promise.all(selectedRowIds.map(id => deleteInventoryItem(id)));
+        setItems(prev => prev.filter(item => !selectedRowIds.includes(item.id)));
+        clearSelection();
+      } else if (deleteConfirm.id) {
+        await deleteInventoryItem(deleteConfirm.id);
+        setItems(prev => prev.filter(item => item.id !== deleteConfirm.id));
+      }
+      notify(t('inventory.deleted'), 'success');
+    } catch (error: any) {
+      notify(error?.message || 'Ошибка удаления', 'error');
+    } finally {
+      setIsDeleting(false);
+    }
+  }, [deleteConfirm, selectedRowIds, deleteInventoryItem, clearSelection, notify, t]);
+
   const handleImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -348,8 +382,8 @@ export const Inventory: React.FC = () => {
       <div className="p-4 md:p-6 space-y-6">
         <div className="flex justify-between items-center">
           <div className="space-y-2">
-            <div className="h-8 w-48 bg-light-bg dark:bg-dark-bg rounded animate-pulse" />
-            <div className="h-4 w-64 bg-light-bg dark:bg-dark-bg rounded animate-pulse" />
+            <div className="h-8 w-48 bg-[var(--bg-sunken)] rounded animate-pulse" />
+            <div className="h-4 w-64 bg-[var(--bg-sunken)] rounded animate-pulse" />
           </div>
         </div>
         <TableSkeleton rows={10} columns={6} />
@@ -464,6 +498,8 @@ export const Inventory: React.FC = () => {
           onPrimaryAction={handleBulkCategoryUpdate}
           secondaryActionLabel={t('common.clear')}
           onSecondaryAction={clearSelection}
+          tertiaryActionLabel={t('inventory.bulk_delete')}
+          onTertiaryAction={handleBulkDelete}
           selectedLabel={t('common.selected')}
         />
       )}
@@ -516,7 +552,7 @@ export const Inventory: React.FC = () => {
                 header: t('inventory.table.sku'),
                 width: '150px',
                 render: (item) => (
-                  <span className="font-mono text-sm text-light-textSec dark:text-dark-textSec">
+                  <span className="font-mono text-sm text-[var(--text-2)]">
                     {item.sku}
                   </span>
                 )
@@ -529,8 +565,8 @@ export const Inventory: React.FC = () => {
                 parseValue: (raw) => raw.trim(),
                 render: (item) => (
                   <div>
-                    <div className="font-medium text-light-text dark:text-dark-text">{item.name}</div>
-                    <div className="text-xs text-light-textSec dark:text-dark-textSec">{item.category}</div>
+                    <div className="font-medium text-[var(--text-1)]">{item.name}</div>
+                    <div className="text-xs text-[var(--text-2)]">{item.category}</div>
                   </div>
                 )
               },
@@ -541,7 +577,7 @@ export const Inventory: React.FC = () => {
                 align: 'right',
                 render: (item) => (
                   <span className={`font-bold ${item.quantity <= 5 ? 'text-[var(--coral)]' : ''}`}>
-                    {item.quantity} <span className="text-xs font-normal text-light-textSec dark:text-dark-textSec">{item.unit}</span>
+                    {item.quantity} <span className="text-xs font-normal text-[var(--text-2)]">{item.unit}</span>
                   </span>
                 )
               },
@@ -551,7 +587,7 @@ export const Inventory: React.FC = () => {
                 width: '120px',
                 align: 'right',
                 render: (item) => (
-                  <span className="text-sm text-light-textSec dark:text-dark-textSec">
+                  <span className="text-sm text-[var(--text-2)]">
                     {formatCurrency(item.averageCost)}
                   </span>
                 )
@@ -601,10 +637,18 @@ export const Inventory: React.FC = () => {
                     </button>
                     <button 
                       onClick={() => setAdjustmentModal({ isOpen: true, item })}
-                      className="p-1.5 rounded-md text-light-textSec dark:text-dark-textSec hover:bg-light-bg dark:hover:bg-dark-bg transition-colors"
+                      className="p-1.5 rounded-md text-[var(--text-2)] hover:bg-[var(--bg-sunken)] transition-colors"
                       title={t('inventory.adjust')}
                     >
                       <Icon name="settings" className="w-4 h-4" />
+                    </button>
+                    <button 
+                      onClick={() => handleDelete(item.id)}
+                      disabled={isDeleting}
+                      className="p-1.5 rounded-md text-[var(--coral)] hover:bg-[color:rgba(255,99,71,0.14)] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                      title={t('inventory.delete')}
+                    >
+                      <Icon name="trash" className="w-4 h-4" />
                     </button>
                   </div>
                 )
@@ -625,12 +669,12 @@ export const Inventory: React.FC = () => {
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-[var(--border-hair)] bg-[var(--bg-sunken)] text-xs uppercase text-[var(--text-3)]">
-                  <th className="py-3 px-4 font-semibold w-32">{t('inventory.table.sku')}</th>
-                  <th className="py-3 px-4 font-semibold">{t('inventory.table.name')}</th>
-                  <th className="py-3 px-4 font-semibold text-right">{t('inventory.table.quantity')}</th>
-                  <th className="py-3 px-4 font-semibold text-right">{t('inventory.table.cost')}</th>
-                  <th className="py-3 px-4 font-semibold text-right">{t('inventory.table.price')}</th>
-                  <th className="py-3 px-4 font-semibold text-center w-48">{t('common.actions')}</th>
+                  <th className="py-3 px-4 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)] w-32">{t('inventory.table.sku')}</th>
+                  <th className="py-3 px-4 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)]">{t('inventory.table.name')}</th>
+                  <th className="py-3 px-4 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)] text-right">{t('inventory.table.quantity')}</th>
+                  <th className="py-3 px-4 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)] text-right">{t('inventory.table.cost')}</th>
+                  <th className="py-3 px-4 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)] text-right">{t('inventory.table.price')}</th>
+                  <th className="py-3 px-4 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)] text-center w-48">{t('common.actions')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border-hair)]">
@@ -674,7 +718,7 @@ export const Inventory: React.FC = () => {
                           onClick={() => setTransferModal({ isOpen: true, item })}
                           size="xs"
                           variant="ghost"
-                          className="text-[var(--amber)] hover:bg-[color:var(--amber)]/14 dark:text-[var(--amber)] dark:hover:bg-[color:var(--amber)]/20"
+                          className="text-[var(--amber)] hover:bg-[color:var(--amber)]/14 dark:hover:bg-[color:var(--amber)]/20"
                           title={t('inventory.transfer')}
                           icon="cube"
                         />
@@ -685,6 +729,15 @@ export const Inventory: React.FC = () => {
                           className="text-[var(--text-2)]"
                           title={t('inventory.adjust')}
                           icon="settings"
+                        />
+                        <IconButton
+                          onClick={() => handleDelete(item.id)}
+                          disabled={isDeleting}
+                          size="xs"
+                          variant="ghost"
+                          className="text-[var(--coral)] hover:bg-[color:rgba(255,99,71,0.14)]"
+                          title={t('inventory.delete')}
+                          icon="trash"
                         />
                       </div>
                     </td>
@@ -773,6 +826,33 @@ export const Inventory: React.FC = () => {
           />
         )}
       </Sheet>
+
+      <Dialog
+        open={deleteConfirm.open}
+        onOpenChange={(open) => setDeleteConfirm(prev => ({ ...prev, open }))}
+        title={t('inventory.delete')}
+        description={
+          deleteConfirm.isBulk
+            ? `${t('inventory.bulk_delete')} (${selectedRowIds.length})?`
+            : t('inventory.delete_confirm')
+        }
+      >
+        <div className="flex justify-end gap-3">
+          <Button
+            variant="ghost"
+            onClick={() => setDeleteConfirm(prev => ({ ...prev, open: false }))}
+          >
+            {t('common.cancel')}
+          </Button>
+          <Button
+            variant="destructive"
+            onClick={handleConfirmDelete}
+            disabled={isDeleting}
+          >
+            {t('common.delete')}
+          </Button>
+        </div>
+      </Dialog>
     </div>
   );
 };

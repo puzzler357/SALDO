@@ -55,64 +55,64 @@ export const RecurringList: React.FC<RecurringListProps> = ({ templates, account
       <div className="overflow-x-auto">
       <table className="w-full text-left border-collapse">
         <thead>
-          <tr className="bg-light-bg dark:bg-dark-bg border-b border-light-border dark:border-dark-border text-light-textSec dark:text-dark-textSec text-xs uppercase">
-            <th className="py-3 px-4 w-10 text-center">
+          <tr className="bg-[var(--bg-sunken)] border-b border-[var(--border-hair)] text-[var(--text-2)] text-xs uppercase">
+            <th className="py-3 px-4 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)] w-10 text-center">
               <input
                 type="checkbox"
                 checked={areAllSelected(templates.map((template) => template.id))}
                 onChange={(event) => selectAll(templates.map((template) => template.id), event.target.checked)}
-                className="h-4 w-4 rounded border-light-border text-[var(--iris)] focus:ring-[var(--iris)]"
+                className="h-4 w-4 rounded border-[var(--border-hair)] text-[var(--iris)] focus:ring-[var(--iris)]"
                 aria-label={t('common.select_all')}
               />
             </th>
-            <th className="py-3 px-4">{t('common.description')}</th>
-            <th className="py-3 px-4">{t('recurring.form.frequency')}</th>
-            <th className="py-3 px-4 text-right">{t('common.amount')}</th>
-            <th className="py-3 px-4">{t('accounting.form.debit')} / {t('accounting.form.credit')}</th>
-            <th className="py-3 px-4">{t('recurring.form.next_date')}</th>
-            <th className="py-3 px-4 text-center">{t('common.status')}</th>
-            <th className="py-3 px-4 text-center">{t('common.actions')}</th>
+            <th className="py-3 px-4 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)]">{t('common.description')}</th>
+            <th className="py-3 px-4 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)]">{t('recurring.form.frequency')}</th>
+            <th className="py-3 px-4 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)] text-right">{t('common.amount')}</th>
+            <th className="py-3 px-4 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)]">{t('accounting.form.debit')} / {t('accounting.form.credit')}</th>
+            <th className="py-3 px-4 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)]">{t('recurring.form.next_date')}</th>
+            <th className="py-3 px-4 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)] text-center">{t('common.status')}</th>
+            <th className="py-3 px-4 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)] text-center">{t('common.actions')}</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-light-border dark:divide-dark-border">
+        <tbody className="divide-y divide-[var(--border-hair)]">
           {templates.map(tpl => (
-            <tr key={tpl.id} className="hover:bg-light-bg dark:hover:bg-dark-bg transition-colors">
-              <td className="py-3 px-4 text-center">
+            <tr key={tpl.id} className="hover:bg-[var(--bg-sunken)] transition-colors">
+              <td className="py-3 px-4 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)] text-center">
                 <input
                   type="checkbox"
                   checked={isSelected(tpl.id)}
                   onChange={(event) => toggleSelection(tpl.id, event.target.checked)}
-                  className="h-4 w-4 rounded border-light-border text-[var(--iris)] focus:ring-[var(--iris)]"
+                  className="h-4 w-4 rounded border-[var(--border-hair)] text-[var(--iris)] focus:ring-[var(--iris)]"
                   aria-label={`${t('common.select')}: ${tpl.description}`}
                 />
               </td>
-              <td className="py-3 px-4 text-light-text dark:text-dark-text font-medium">
+              <td className="py-3 px-4 text-[var(--text-1)] font-medium">
                 {tpl.description}
               </td>
-              <td className="py-3 px-4 text-light-text dark:text-dark-text text-sm">
-                <span className="px-2 py-1 rounded bg-[color:var(--iris)]/12 dark:bg-[color:var(--iris)]/30 text-[var(--iris)] dark:text-[var(--iris)] text-xs font-bold">
+              <td className="py-3 px-4 text-[var(--text-1)] text-sm">
+                <span className="px-2 py-1 rounded bg-[color:var(--iris)]/12 text-[var(--iris)] text-xs font-bold">
                   {t(`freq.${tpl.frequency.toLowerCase()}` as any)}
                 </span>
               </td>
-              <td className="py-3 px-4 text-right font-mono font-bold text-light-text dark:text-dark-text">
+              <td className="py-3 px-4 text-right font-mono font-bold text-[var(--text-1)]">
                 {formatCurrency(tpl.amount)}
               </td>
-              <td className="py-3 px-4 text-sm text-light-textSec dark:text-dark-textSec">
+              <td className="py-3 px-4 text-sm text-[var(--text-2)]">
                 {getAccountName(tpl.debitAccountId)} <br/>
                 <span className="opacity-50">{t('common.from').toLowerCase()}</span> {getAccountName(tpl.creditAccountId)}
               </td>
-              <td className={`py-3 px-4 text-sm ${isDue(tpl.nextRunDate) ? 'text-[var(--coral)] font-bold' : 'text-light-text dark:text-dark-text'}`}>
+              <td className={`py-3 px-4 text-sm ${isDue(tpl.nextRunDate) ? 'text-[var(--coral)] font-bold' : 'text-[var(--text-1)]'}`}>
                 {new Date(tpl.nextRunDate).toLocaleDateString()}
               </td>
-              <td className="py-3 px-4 text-center">
+              <td className="py-3 px-4 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)] text-center">
                 <button 
                   onClick={() => onToggle(tpl.id, !tpl.active)}
-                  className={`w-8 h-4 rounded-full relative transition-colors ${tpl.active ? 'bg-[color:var(--mint)]' : 'bg-light-border dark:bg-dark-border'}`}
+                  className={`w-8 h-4 rounded-full relative transition-colors ${tpl.active ? 'bg-[color:var(--mint)]' : 'bg-[var(--border-hair)]'}`}
                 >
                   <div className={`w-3 h-3 bg-white rounded-full absolute top-0.5 transition-transform ${tpl.active ? 'left-4.5' : 'left-0.5'}`} />
                 </button>
               </td>
-              <td className="py-3 px-4 text-center">
+              <td className="py-3 px-4 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)] text-center">
                 <div className="flex items-center justify-center space-x-2">
                   <button
                     onClick={() => onProcess(tpl)}
@@ -134,7 +134,7 @@ export const RecurringList: React.FC<RecurringListProps> = ({ templates, account
             </tr>
           ))}
           {templates.length === 0 && (
-            <tr><td colSpan={8} className="py-8 text-center text-light-textSec dark:text-dark-textSec">{t('recurring.empty')}</td></tr>
+            <tr><td colSpan={8} className="py-8 text-center text-[var(--text-2)]">{t('recurring.empty')}</td></tr>
           )}
         </tbody>
       </table>

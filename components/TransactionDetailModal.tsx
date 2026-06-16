@@ -42,49 +42,49 @@ export const TransactionDetailModal: React.FC<TransactionDetailModalProps> = ({
         </div>
 
         {/* Voucher Info */}
-        <div className="flex justify-between items-start bg-light-hover dark:bg-dark-hover p-4 rounded-lg print:bg-white print:border print:border-black/20">
+        <div className="flex justify-between items-start bg-[var(--bg-sunken)] p-4 rounded-lg print:bg-white print:border print:border-black/20">
           <div>
-            <div className="text-sm text-light-textSec dark:text-dark-textSec">{t('common.date')}</div>
-            <div className="font-mono font-medium text-lg dark:text-white">
+            <div className="text-sm text-[var(--text-2)] ">{t('common.date')}</div>
+            <div className="font-mono font-medium text-lg">
               {new Date(transaction.date).toLocaleDateString()}
             </div>
           </div>
           <div className="text-right">
-            <div className="text-sm text-light-textSec dark:text-dark-textSec">{t('voucher.ref')}</div>
-            <div className="font-mono font-medium text-lg dark:text-white">
+            <div className="text-sm text-[var(--text-2)] ">{t('voucher.ref')}</div>
+            <div className="font-mono font-medium text-lg">
               {transaction.reference || `#${transaction.id.slice(-6)}`}
             </div>
           </div>
         </div>
 
         {/* Amount Box */}
-        <div className="text-center py-6 border-y border-dashed border-light-border dark:border-dark-border">
-          <div className="text-sm text-light-textSec dark:text-dark-textSec mb-1">{t('common.amount')}</div>
-          <div className="text-3xl font-bold text-primary dark:text-[var(--iris)] font-mono">
+        <div className="text-center py-6 border-y border-dashed border-[var(--border-hair)] ">
+          <div className="text-sm text-[var(--text-2)]  mb-1">{t('common.amount')}</div>
+          <div className="text-3xl font-bold text-[var(--iris)] font-mono">
             {formatCurrency(transaction.amount)}
           </div>
         </div>
 
         {/* Accounts Matrix */}
-        <div className="grid grid-cols-2 gap-0 border border-light-border dark:border-dark-border rounded-lg overflow-hidden">
+        <div className="grid grid-cols-2 gap-0 border border-[var(--border-hair)]  rounded-lg overflow-hidden">
           {/* Debit Side */}
-          <div className="p-4 bg-[color:var(--mint)]/12 dark:bg-[color:var(--mint)]/10 border-r border-light-border dark:border-dark-border">
-            <div className="text-xs font-bold text-[var(--mint)] dark:text-[var(--mint)] uppercase tracking-wider mb-2">{t('accounting.debit')}</div>
-            <div className="font-mono text-lg font-bold text-light-text dark:text-dark-text">
+          <div className="p-4 bg-[color:var(--mint)]/12 border-r border-[var(--border-hair)] ">
+            <div className="text-xs font-bold text-[var(--mint)] uppercase tracking-wider mb-2">{t('accounting.debit')}</div>
+            <div className="font-mono text-lg font-bold text-[var(--text-1)] ">
               {debitAcc?.code || transaction.debitAccountName}
             </div>
-            <div className="text-sm text-light-textSec dark:text-dark-textSec mt-1">
+            <div className="text-sm text-[var(--text-2)]  mt-1">
               {debitAcc?.name}
             </div>
           </div>
 
           {/* Credit Side */}
-          <div className="p-4 bg-[color:var(--coral)]/12 dark:bg-[color:var(--coral)]/10">
-            <div className="text-xs font-bold text-[var(--coral)] dark:text-[var(--coral)] uppercase tracking-wider mb-2">{t('accounting.credit')}</div>
-            <div className="font-mono text-lg font-bold text-light-text dark:text-dark-text">
+          <div className="p-4 bg-[color:var(--coral)]/12">
+            <div className="text-xs font-bold text-[var(--coral)] uppercase tracking-wider mb-2">{t('accounting.credit')}</div>
+            <div className="font-mono text-lg font-bold text-[var(--text-1)] ">
               {creditAcc?.code || transaction.creditAccountName}
             </div>
-            <div className="text-sm text-light-textSec dark:text-dark-textSec mt-1">
+            <div className="text-sm text-[var(--text-2)]  mt-1">
               {creditAcc?.name}
             </div>
           </div>
@@ -92,8 +92,8 @@ export const TransactionDetailModal: React.FC<TransactionDetailModalProps> = ({
 
         {/* Description */}
         <div>
-          <label className="block text-xs font-bold text-light-textSec dark:text-dark-textSec uppercase tracking-wider mb-1">{t('common.description')}</label>
-          <div className="p-3 bg-light-hover dark:bg-dark-hover rounded border border-light-border dark:border-dark-border text-light-text dark:text-dark-text">
+          <label className="block text-xs font-bold text-[var(--text-2)]  uppercase tracking-wider mb-1">{t('common.description')}</label>
+          <div className="p-3 bg-[var(--bg-sunken)] rounded border border-[var(--border-hair)]  text-[var(--text-1)] ">
             {transaction.description}
           </div>
         </div>
@@ -105,7 +105,7 @@ export const TransactionDetailModal: React.FC<TransactionDetailModalProps> = ({
            </div>
         )}
         {transaction.status === 'VOID' && (
-            <div className="p-2 bg-light-hover dark:bg-dark-hover text-light-text dark:text-dark-text text-center font-bold border border-light-border dark:border-dark-border rounded">
+            <div className="p-2 bg-[var(--bg-sunken)] text-[var(--text-1)]  text-center font-bold border border-[var(--border-hair)]  rounded">
              {t('status.reversal')}
            </div>
         )}
@@ -123,16 +123,16 @@ export const TransactionDetailModal: React.FC<TransactionDetailModalProps> = ({
         </div>
 
         {/* Actions (Hidden on Print) */}
-        <div className="flex justify-end gap-3 pt-4 border-t border-light-border dark:border-dark-border print:hidden">
+        <div className="flex justify-end gap-3 pt-4 border-t border-[var(--border-hair)]  print:hidden">
           <button
             onClick={onClose}
-            className="px-4 py-2 rounded-lg text-sm font-medium text-light-textSec dark:text-dark-textSec hover:bg-light-hover dark:hover:bg-dark-hover transition-colors"
+            className="px-4 py-2 rounded-lg text-sm font-medium text-[var(--text-2)]  hover:bg-[var(--bg-sunken)] transition-colors"
           >
             {t('common.close')}
           </button>
           <button
             onClick={handlePrint}
-            className="flex items-center px-4 py-2 rounded-lg text-sm font-medium bg-dark-card text-white hover:bg-black transition-colors"
+            className="flex items-center px-4 py-2 rounded-lg text-sm font-medium bg-[var(--bg-elev)] text-[var(--text-1)] hover:bg-[var(--border-hair)] transition-colors"
           >
             <Icon name="document-text" className="w-4 h-4 mr-2" />
             {t('common.print')}

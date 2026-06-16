@@ -8,24 +8,40 @@ import { Select } from '../../../components/primitives';
 interface EmployeeFormProps {
   onSave: (data: Omit<Employee, 'id'>) => void;
   onCancel: () => void;
+  initialData?: Employee;
 }
 
-export const EmployeeForm: React.FC<EmployeeFormProps> = ({ onSave, onCancel }) => {
+export const EmployeeForm: React.FC<EmployeeFormProps> = ({ onSave, onCancel, initialData }) => {
   const { t } = useLanguage();
   const [formData, setFormData] = useState({
-    firstName: '',
-    lastName: '',
-    position: '',
-    department: '',
-    salary: '',
-    status: 'ACTIVE' as EmployeeStatus,
-    joinedDate: new Date().toISOString().split('T')[0],
-    payType: 'FIXED' as EmployeePayType,
-    pieceRate: '',
-    bonusRate: '0',
-    incomeTaxRate: '10',
-    socialRate: '2',
+    firstName: initialData?.firstName ?? '',
+    lastName: initialData?.lastName ?? '',
+    middleName: initialData?.middleName ?? '',
+    position: initialData?.position ?? '',
+    department: initialData?.department ?? '',
+    salary: initialData?.salary?.toString() ?? '',
+    status: (initialData?.status ?? 'ACTIVE') as EmployeeStatus,
+    joinedDate: initialData?.joinedDate ?? new Date().toISOString().split('T')[0],
+    payType: (initialData?.payType ?? 'FIXED') as EmployeePayType,
+    pieceRate: initialData?.pieceRate?.toString() ?? '',
+    bonusRate: initialData?.bonusRate?.toString() ?? '0',
+    incomeTaxRate: initialData?.incomeTaxRate?.toString() ?? '10',
+    socialRate: initialData?.socialRate?.toString() ?? '2',
   });
+
+  const handleArrowNav = (e: React.KeyboardEvent<HTMLFormElement>) => {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    const active = document.activeElement as HTMLElement;
+    if (active.tagName !== 'INPUT') return;
+    const inputs = Array.from(
+      e.currentTarget.querySelectorAll<HTMLInputElement>('input:not([disabled]):not([type="hidden"])')
+    );
+    const idx = inputs.indexOf(active as HTMLInputElement);
+    if (idx === -1) return;
+    e.preventDefault();
+    const next = e.key === 'ArrowDown' ? inputs[idx + 1] : inputs[idx - 1];
+    next?.focus();
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -51,7 +67,7 @@ export const EmployeeForm: React.FC<EmployeeFormProps> = ({ onSave, onCancel }) 
   const netSalary = grossSalary - incomeTax - social;
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
+    <form onSubmit={handleSubmit} onKeyDown={handleArrowNav} className="space-y-5">
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <Field label={t('payroll.form.firstname')} required>
           <Input
@@ -72,6 +88,16 @@ export const EmployeeForm: React.FC<EmployeeFormProps> = ({ onSave, onCancel }) 
           />
         </Field>
       </div>
+
+      <Field label="Отчество">
+        <Input
+          type="text"
+          value={formData.middleName}
+          onChange={e => setFormData({ ...formData, middleName: e.target.value })}
+          variant="toolbar"
+          placeholder="Байрамович"
+        />
+      </Field>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <Field label={t('payroll.form.position')} required>

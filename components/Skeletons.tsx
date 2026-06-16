@@ -15,7 +15,7 @@ interface CardSkeletonProps {
 
 export const CardSkeleton: React.FC<CardSkeletonProps> = ({ rows = 3 }) => {
   return (
-    <div className="bg-light-card dark:bg-dark-card rounded-xl border border-light-border dark:border-dark-border shadow-sm p-6 space-y-4">
+    <div className="bg-[var(--bg-surface)]  rounded-xl border border-[var(--border-hair)]  shadow-sm p-6 space-y-4">
       <Skeleton className="h-6 w-1/3" />
       {Array.from({ length: rows }).map((_, i) => (
         <div key={i} className="space-y-2">
@@ -34,11 +34,11 @@ interface TableSkeletonProps {
 
 export const TableSkeleton: React.FC<TableSkeletonProps> = ({ rows = 5, columns = 4 }) => {
   return (
-    <div className="bg-light-card dark:bg-dark-card rounded-xl border border-light-border dark:border-dark-border shadow-sm overflow-hidden">
+    <div className="bg-[var(--bg-surface)]  rounded-xl border border-[var(--border-hair)]  shadow-sm overflow-hidden">
       <div className="overflow-x-auto">
         <table className="w-full">
           <thead>
-            <tr className="bg-light-hover dark:bg-dark-hover border-b border-light-border dark:border-dark-border">
+            <tr className="bg-[var(--bg-sunken)] border-b border-[var(--border-hair)] ">
               {Array.from({ length: columns }).map((_, i) => (
                 <th key={i} className="py-3 px-4">
                   <Skeleton className="h-4 w-24" />
@@ -46,7 +46,7 @@ export const TableSkeleton: React.FC<TableSkeletonProps> = ({ rows = 5, columns 
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-light-border dark:divide-dark-border">
+          <tbody className="divide-y divide-[var(--border-hair)] ">
             {Array.from({ length: rows }).map((_, rowIdx) => (
               <tr key={rowIdx}>
                 {Array.from({ length: columns }).map((_, colIdx) => (
@@ -73,7 +73,7 @@ export const StatsSkeleton: React.FC<StatsSkeletonProps> = ({ count = 4 }) => {
       {Array.from({ length: count }).map((_, i) => (
         <div
           key={i}
-          className="bg-light-card dark:bg-dark-card rounded-xl border border-light-border dark:border-dark-border shadow-sm p-4"
+          className="bg-[var(--bg-surface)]  rounded-xl border border-[var(--border-hair)]  shadow-sm p-4"
         >
           <Skeleton className="h-4 w-1/2 mb-3" />
           <Skeleton className="h-8 w-3/4 mb-2" />

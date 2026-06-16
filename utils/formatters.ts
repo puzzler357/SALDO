@@ -94,11 +94,11 @@ export const getAccountTypeLabel = (type: AccountType): string => {
 
 export const getAccountTypeColor = (type: AccountType): string => {
   const map: Record<AccountType, string> = {
-    'ASSET': 'bg-[color:var(--iris)]/15 text-[var(--iris)] dark:bg-[color:var(--iris)]/30 dark:text-[var(--iris)]',
-    'LIABILITY': 'bg-[color:var(--coral)]/15 text-[var(--coral)] dark:bg-[color:var(--coral)]/30 dark:text-[var(--coral)]',
-    'EQUITY': 'bg-[color:var(--iris)]/15 text-[var(--iris)] dark:bg-[color:var(--iris)]/25 dark:text-[var(--iris)]',
-    'REVENUE': 'bg-[color:var(--mint)]/15 text-[var(--mint)] dark:bg-[color:var(--mint)]/30 dark:text-[var(--mint)]',
-    'EXPENSE': 'bg-[color:var(--amber)]/15 text-[var(--amber)] dark:bg-[color:var(--amber)]/30 dark:text-[var(--amber)]',
+    'ASSET': 'bg-[color:var(--iris)]/15 text-[var(--iris)]',
+    'LIABILITY': 'bg-[color:var(--coral)]/15 text-[var(--coral)]',
+    'EQUITY': 'bg-[color:var(--iris)]/15 text-[var(--iris)]',
+    'REVENUE': 'bg-[color:var(--mint)]/15 text-[var(--mint)]',
+    'EXPENSE': 'bg-[color:var(--amber)]/15 text-[var(--amber)]',
   };
-  return map[type] || 'bg-light-hover dark:bg-dark-hover text-light-text dark:text-dark-text';
+  return map[type] || 'bg-[var(--bg-sunken)] text-[var(--text-2)]';
 };

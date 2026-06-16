@@ -46,17 +46,9 @@ export const Manufacturing: React.FC = () => {
   } = useSelectableIds();
 
   useEffect(() => {
-    const loadInventory = async () => {
-      try {
-        const items = await InventoryDB.getAll();
-        setInventory(items);
-      } catch (error) {
-        console.error('[Manufacturing] Failed to load inventory:', error);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-    loadInventory();
+    const items = JSON.parse(localStorage.getItem('gas_inventory') || '[]') as InventoryItem[];
+    setInventory(items);
+    setIsLoading(false);
   }, [boms]);
 
   const handleSaveBOM = (data: Omit<BillOfMaterials, 'id'>) => {
@@ -77,9 +69,9 @@ export const Manufacturing: React.FC = () => {
       setProductionBOM(null);
       setActiveWO(null);
       notify(t('pos.success'), 'success');
-      
-      // Reload inventory from Dexie
-      const items = await InventoryDB.getAll();
+
+      // Reload inventory from localStorage
+      const items = JSON.parse(localStorage.getItem('gas_inventory') || '[]') as InventoryItem[];
       setInventory(items);
     } catch (e: any) {
       notify(e.message, 'error');
@@ -123,11 +115,11 @@ export const Manufacturing: React.FC = () => {
 
   const getStatusColor = (status: WorkOrderStatus) => {
     switch (status) {
-      case 'PLANNED': return 'bg-light-bg text-light-textSec dark:bg-dark-bg dark:text-dark-textSec';
-      case 'IN_PROGRESS': return 'bg-[color:var(--iris)]/15 text-[var(--iris)] dark:bg-[color:var(--iris)]/30 dark:text-[var(--iris)]';
-      case 'COMPLETED': return 'bg-[color:var(--mint)]/15 text-[var(--mint)] dark:bg-[color:var(--mint)]/30 dark:text-[var(--mint)]';
-      case 'CANCELLED': return 'bg-[color:var(--coral)]/15 text-[var(--coral)] dark:bg-[color:var(--coral)]/30 dark:text-[var(--coral)]';
-      default: return 'bg-light-bg dark:bg-dark-bg';
+      case 'PLANNED': return 'bg-[var(--bg-sunken)] text-[var(--text-2)]';
+      case 'IN_PROGRESS': return 'bg-[color:var(--iris)]/15 text-[var(--iris)]';
+      case 'COMPLETED': return 'bg-[color:var(--mint)]/15 text-[var(--mint)]';
+      case 'CANCELLED': return 'bg-[color:var(--coral)]/15 text-[var(--coral)]';
+      default: return 'bg-[var(--bg-sunken)]';
     }
   };
 
@@ -136,8 +128,8 @@ export const Manufacturing: React.FC = () => {
       <div className="p-4 md:p-6 space-y-6">
         <div className="flex justify-between items-center">
           <div className="space-y-2">
-            <div className="h-8 w-48 bg-light-border dark:bg-dark-border rounded animate-pulse" />
-            <div className="h-4 w-64 bg-light-border dark:bg-dark-border rounded animate-pulse" />
+            <div className="h-8 w-48 bg-[var(--border-hair)] rounded animate-pulse" />
+            <div className="h-4 w-64 bg-[var(--border-hair)] rounded animate-pulse" />
           </div>
         </div>
         <TableSkeleton rows={8} columns={6} />
@@ -149,14 +141,14 @@ export const Manufacturing: React.FC = () => {
     <div className="p-4 md:p-6 space-y-6">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-light-text dark:text-dark-text">{t('mfg.title')}</h1>
-          <p className="text-light-textSec dark:text-dark-textSec text-sm">{t('mfg.subtitle')}</p>
+          <h1 className="text-2xl font-bold text-[var(--text-1)]">{t('mfg.title')}</h1>
+          <p className="text-[var(--text-2)] text-sm">{t('mfg.subtitle')}</p>
         </div>
         <div className="flex gap-2">
           {activeTab === 'bom' && (
             <button 
               onClick={() => setIsBOMModalOpen(true)}
-              className="flex items-center px-4 py-2 rounded-lg font-medium transition-colors shadow-sm text-white bg-primary hover:bg-[color:var(--iris)]/85"
+              className="flex items-center px-4 py-2 rounded-lg font-medium transition-colors shadow-sm text-white bg-[var(--iris)] hover:bg-[var(--iris-hover,#4a5ae8)]"
             >
               <Icon name="plus" className="w-5 h-5 mr-2" />
               <span className="hidden sm:inline">{t('mfg.new_bom')}</span>
@@ -165,7 +157,7 @@ export const Manufacturing: React.FC = () => {
           {activeTab === 'wo' && (
             <button 
               onClick={() => setIsWOModalOpen(true)}
-              className="flex items-center px-4 py-2 rounded-lg font-medium transition-colors shadow-sm text-white bg-primary hover:bg-[color:var(--iris)]/85"
+              className="flex items-center px-4 py-2 rounded-lg font-medium transition-colors shadow-sm text-white bg-[var(--iris)] hover:bg-[var(--iris-hover,#4a5ae8)]"
             >
               <Icon name="plus" className="w-5 h-5 mr-2" />
               <span className="hidden sm:inline">{t('mfg.new_wo')}</span>
@@ -174,11 +166,11 @@ export const Manufacturing: React.FC = () => {
         </div>
       </div>
 
-      <div className="flex space-x-2 border-b border-light-border dark:border-dark-border">
+      <div className="flex space-x-2 border-b border-[var(--border-hair)]">
         <button
           onClick={() => setActiveTab('wo')}
           className={`px-4 py-3 rounded-t-lg text-sm font-medium border-b-2 transition-colors ${
-            activeTab === 'wo' ? 'bg-[color:var(--iris)]/15 text-[var(--iris)] border-b-2 border-[color:var(--iris)]' : 'text-light-textSec dark:text-dark-textSec hover:text-light-text dark:hover:text-dark-text hover:bg-light-bg dark:hover:bg-dark-bg'
+            activeTab === 'wo' ? 'bg-[color:var(--iris)]/15 text-[var(--iris)] border-b-2 border-[color:var(--iris)]' : 'text-[var(--text-2)] hover:text-[var(--text-1)] hover:bg-[var(--bg-sunken)]'
           }`}
         >
           {t('mfg.tab.wo')}
@@ -186,7 +178,7 @@ export const Manufacturing: React.FC = () => {
         <button
           onClick={() => setActiveTab('run')}
           className={`px-4 py-3 rounded-t-lg text-sm font-medium border-b-2 transition-colors ${
-            activeTab === 'run' ? 'bg-[color:var(--iris)]/15 text-[var(--iris)] border-b-2 border-[color:var(--iris)]' : 'text-light-textSec dark:text-dark-textSec hover:text-light-text dark:hover:text-dark-text hover:bg-light-bg dark:hover:bg-dark-bg'
+            activeTab === 'run' ? 'bg-[color:var(--iris)]/15 text-[var(--iris)] border-b-2 border-[color:var(--iris)]' : 'text-[var(--text-2)] hover:text-[var(--text-1)] hover:bg-[var(--bg-sunken)]'
           }`}
         >
           {t('mfg.tab.run')}
@@ -194,7 +186,7 @@ export const Manufacturing: React.FC = () => {
         <button
           onClick={() => setActiveTab('bom')}
           className={`px-4 py-3 rounded-t-lg text-sm font-medium border-b-2 transition-colors ${
-            activeTab === 'bom' ? 'bg-[color:var(--iris)]/15 text-[var(--iris)] border-b-2 border-[color:var(--iris)]' : 'text-light-textSec dark:text-dark-textSec hover:text-light-text dark:hover:text-dark-text hover:bg-light-bg dark:hover:bg-dark-bg'
+            activeTab === 'bom' ? 'bg-[color:var(--iris)]/15 text-[var(--iris)] border-b-2 border-[color:var(--iris)]' : 'text-[var(--text-2)] hover:text-[var(--text-1)] hover:bg-[var(--bg-sunken)]'
           }`}
         >
           {t('mfg.tab.bom')}
@@ -213,58 +205,58 @@ export const Manufacturing: React.FC = () => {
             showInput={false}
           />
 
-          <div className="bg-light-card dark:bg-dark-card rounded-xl border border-light-border dark:border-dark-border shadow-sm overflow-hidden">
+          <div className="bg-[var(--bg-surface)] rounded-xl border border-[var(--border-hair)] shadow-sm overflow-hidden">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-light-bg dark:bg-dark-bg/50 text-xs uppercase text-light-textSec dark:text-dark-textSec border-b border-light-border dark:border-dark-border">
-                <th className="py-3 px-4 text-center w-10">
+              <tr className="bg-[var(--bg-sunken)]/50 text-xs uppercase text-[var(--text-2)] border-b border-[var(--border-hair)]">
+                <th className="py-3 px-4 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)] text-center w-10">
                   <input
                     type="checkbox"
                     checked={areAllWorkOrdersSelected(workOrders.map((wo) => wo.id))}
                     onChange={(event) => selectAllWorkOrders(workOrders.map((wo) => wo.id), event.target.checked)}
-                    className="h-4 w-4 rounded border-light-border text-[var(--iris)] focus:ring-[var(--iris)]"
+                    className="h-4 w-4 rounded border-[var(--border-hair)] text-[var(--iris)] focus:ring-[var(--iris)]"
                     aria-label={t('common.select_all')}
                   />
                 </th>
-                <th className="py-3 px-4">{t('invoices.table.number')}</th>
-                <th className="py-3 px-4">{t('mfg.table.product_recipe')}</th>
-                <th className="py-3 px-4 text-center">{t('common.quantity')}</th>
-                <th className="py-3 px-4">{t('mfg.table.due')}</th>
-                <th className="py-3 px-4 text-center">{t('common.status')}</th>
-                <th className="py-3 px-4 text-center">{t('common.actions')}</th>
+                <th className="py-3 px-4 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)]">{t('invoices.table.number')}</th>
+                <th className="py-3 px-4 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)]">{t('mfg.table.product_recipe')}</th>
+                <th className="py-3 px-4 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)] text-center">{t('common.quantity')}</th>
+                <th className="py-3 px-4 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)]">{t('mfg.table.due')}</th>
+                <th className="py-3 px-4 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)] text-center">{t('common.status')}</th>
+                <th className="py-3 px-4 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)] text-center">{t('common.actions')}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-light-border dark:divide-dark-border text-sm">
+            <tbody className="divide-y divide-[var(--border-hair)] text-sm">
               {workOrders.map(wo => (
-                <tr key={wo.id} className="hover:bg-light-bg dark:hover:bg-dark-bg/30 transition-colors">
+                <tr key={wo.id} className="hover:bg-[var(--bg-sunken)]/30 transition-colors">
                   <td className="py-3 px-4 text-center align-top">
                     <input
                       type="checkbox"
                       checked={isWorkOrderSelected(wo.id)}
                       onChange={(event) => toggleWorkOrderSelection(wo.id, event.target.checked)}
-                      className="h-4 w-4 rounded border-light-border text-[var(--iris)] focus:ring-[var(--iris)]"
+                      className="h-4 w-4 rounded border-[var(--border-hair)] text-[var(--iris)] focus:ring-[var(--iris)]"
                       aria-label={`Select work order ${wo.number}`}
                     />
                   </td>
-                  <td className="py-3 px-4 font-mono text-light-text dark:text-dark-text font-bold">{wo.number}</td>
-                  <td className="py-3 px-4 text-light-text dark:text-dark-text">{wo.bomName}</td>
-                  <td className="py-3 px-4 text-center">{wo.quantity}</td>
-                  <td className="py-3 px-4 text-light-textSec dark:text-dark-textSec">{new Date(wo.dueDate).toLocaleDateString()}</td>
-                  <td className="py-3 px-4 text-center">
+                  <td className="py-3 px-4 font-mono text-[var(--text-1)] font-bold">{wo.number}</td>
+                  <td className="py-3 px-4 text-[var(--text-1)]">{wo.bomName}</td>
+                  <td className="py-3 px-4 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)] text-center">{wo.quantity}</td>
+                  <td className="py-3 px-4 text-[var(--text-2)]">{new Date(wo.dueDate).toLocaleDateString()}</td>
+                  <td className="py-3 px-4 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)] text-center">
                     <span className={`px-2 py-1 rounded text-xs font-bold ${getStatusColor(wo.status)}`}>
-                      {wo.status}
+                      {wo.status === 'PLANNED' ? 'Запланирован' : wo.status === 'IN_PROGRESS' ? 'В работе' : wo.status === 'COMPLETED' ? 'Завершён' : wo.status === 'CANCELLED' ? 'Отменён' : wo.status}
                     </span>
                   </td>
-                  <td className="py-3 px-4 text-center">
+                  <td className="py-3 px-4 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)] text-center">
                     <div className="flex justify-center gap-2">
                       {wo.status === 'PLANNED' && (
                         <button onClick={() => handleWorkOrderAction(wo)} className="text-[var(--iris)] hover:underline">{t('mfg.wo.start')}</button>
                       )}
                       {wo.status === 'IN_PROGRESS' && (
-                        <button onClick={() => handleWorkOrderAction(wo)} className="text-[var(--mint)] hover:underline font-bold">{t('mfg.produce')}</button>
+                        <button onClick={() => handleWorkOrderAction(wo)} className="text-[var(--mint)] hover:underline font-bold">{t('mfg.wo.complete')}</button>
                       )}
                       {wo.status === 'COMPLETED' && (
-                        <span className="text-[var(--mint)] text-xs">Done {wo.producedDate}</span>
+                        <span className="text-[var(--mint)] text-xs">Выполнен {wo.producedDate}</span>
                       )}
                       {(wo.status === 'PLANNED' || wo.status === 'IN_PROGRESS') && (
                         <button
@@ -283,7 +275,7 @@ export const Manufacturing: React.FC = () => {
                 </tr>
               ))}
               {workOrders.length === 0 && (
-                <tr><td colSpan={7} className="py-8 text-center text-light-textSec dark:text-dark-textSec">{t('mfg.no_active_orders')}</td></tr>
+                <tr><td colSpan={7} className="py-8 text-center text-[var(--text-2)]">{t('mfg.no_active_orders')}</td></tr>
               )}
             </tbody>
           </table>
@@ -305,13 +297,13 @@ export const Manufacturing: React.FC = () => {
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {boms.map(bom => (
-            <div key={bom.id} className="bg-light-card dark:bg-dark-card p-6 rounded-xl border border-light-border dark:border-dark-border shadow-sm flex flex-col">
-              <label className="mb-3 inline-flex items-center gap-2 text-xs font-medium text-light-textSec dark:text-dark-textSec">
+            <div key={bom.id} className="bg-[var(--bg-surface)] p-6 rounded-xl border border-[var(--border-hair)] shadow-sm flex flex-col">
+              <label className="mb-3 inline-flex items-center gap-2 text-xs font-medium text-[var(--text-2)]">
                 <input
                   type="checkbox"
                   checked={isBomSelected(bom.id)}
                   onChange={(event) => toggleBomSelection(bom.id, event.target.checked)}
-                  className="h-4 w-4 rounded border-light-border text-[var(--iris)] focus:ring-[var(--iris)]"
+                  className="h-4 w-4 rounded border-[var(--border-hair)] text-[var(--iris)] focus:ring-[var(--iris)]"
                   aria-label={`Select BOM ${bom.name}`}
                 />
                 <span>{t('common.select')}</span>
@@ -319,41 +311,39 @@ export const Manufacturing: React.FC = () => {
 
               <div className="flex justify-between items-start mb-4">
                 <div>
-                  <h3 className="text-lg font-bold text-light-text dark:text-dark-text">{bom.name}</h3>
-                  <div className="text-sm text-light-textSec dark:text-dark-textSec mt-1">
-                    Product: {getProductName(bom.finishedGoodId)}
+                  <h3 className="text-lg font-bold text-[var(--text-1)]">{bom.name}</h3>
+                  <div className="text-sm text-[var(--text-2)] mt-1">
+                    {t('mfg.bom.finished_good')}: {getProductName(bom.finishedGoodId)}
                   </div>
                 </div>
-                <div className="bg-[color:var(--iris)]/12 dark:bg-[color:var(--iris)]/20 text-[var(--iris)] dark:text-[var(--iris)] px-2 py-1 rounded text-xs font-bold">
+                <div className="bg-[color:var(--iris)]/12 text-[var(--iris)] px-2 py-1 rounded text-xs font-bold">
                   {bom.components.length} {t('mfg.bom.components').toLowerCase().slice(0, 4)}.
                 </div>
               </div>
 
               <div className="flex-1 space-y-2 mb-4">
-                <div className="text-xs font-bold uppercase text-light-textSec dark:text-dark-textSec">{t('mfg.bom.components')}:</div>
+                <div className="text-xs font-bold uppercase text-[var(--text-2)]">{t('mfg.bom.components')}:</div>
                 {bom.components.map((c, i) => (
-                  <div key={i} className="flex justify-between text-sm border-b border-dashed border-light-border dark:border-dark-border py-1 last:border-0">
-                    <span className="text-light-text dark:text-dark-text">{getProductName(c.inventoryItemId)}</span>
-                    <span className="font-mono text-light-textSec dark:text-dark-textSec">{c.quantity}</span>
+                  <div key={i} className="flex justify-between text-sm border-b border-dashed border-[var(--border-hair)] py-1 last:border-0">
+                    <span className="text-[var(--text-1)]">{getProductName(c.inventoryItemId)}</span>
+                    <span className="font-mono text-[var(--text-2)]">{c.quantity}</span>
                   </div>
                 ))}
               </div>
 
-              <div className="flex justify-end gap-2 mt-auto pt-4 border-t border-light-border dark:border-dark-border">
+              <div className="flex justify-end gap-2 mt-auto pt-4 border-t border-[var(--border-hair)]">
                 <button
                   onClick={() => setProductionBOM(bom)}
-                  className="w-full py-2 bg-[color:var(--mint)] hover:bg-[color:var(--mint)]/85 text-white rounded-lg font-medium transition-colors flex items-center justify-center"
+                  className="w-full py-2 bg-[color:var(--mint)] hover:bg-[var(--mint-hover,#1a9e7a)] text-white rounded-lg font-medium transition-colors flex items-center justify-center"
                 >
                   <Icon name="hammer" className="w-4 h-4 mr-2" />
                   {t('mfg.produce')}
                 </button>
                 <button
-                  onClick={() => {
-                    if (confirm(t('common.delete_confirm'))) {
-                      deleteBOM(bom.id);
-                      removeBomSelection(bom.id);
-                    }
-                  }}
+                  onClick={() => openConfirm(() => {
+                    deleteBOM(bom.id);
+                    removeBomSelection(bom.id);
+                  })}
                   className="p-2 text-[var(--coral)] hover:bg-[color:var(--coral)]/12 dark:hover:bg-[color:var(--coral)]/20 rounded-lg transition-colors"
                 >
                   <Icon name="trash" className="w-5 h-5" />
@@ -362,7 +352,7 @@ export const Manufacturing: React.FC = () => {
             </div>
           ))}
           {boms.length === 0 && (
-            <div className="col-span-full py-12 text-center text-light-textSec dark:text-dark-textSec">
+            <div className="col-span-full py-12 text-center text-[var(--text-2)]">
               {t('mfg.empty.bom')}
             </div>
           )}
@@ -371,8 +361,44 @@ export const Manufacturing: React.FC = () => {
       )}
 
       {activeTab === 'run' && (
-        <div className="text-center py-12 text-light-textSec dark:text-dark-textSec">
-          {t('mfg.empty.instruction')}
+        <div className="space-y-3">
+          <p className="text-sm text-[var(--text-2)]">Выберите спецификацию и нажмите «Произвести» для запуска производственной партии.</p>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {boms.map(bom => (
+              <div key={bom.id} className="bg-[var(--bg-surface)] p-6 rounded-xl border border-[var(--border-hair)] shadow-sm flex flex-col">
+                <div className="flex justify-between items-start mb-4">
+                  <div>
+                    <h3 className="text-lg font-bold text-[var(--text-1)]">{bom.name}</h3>
+                    <div className="text-sm text-[var(--text-2)] mt-1">
+                      {t('mfg.bom.finished_good')}: {getProductName(bom.finishedGoodId)}
+                    </div>
+                  </div>
+                  <div className="bg-[color:var(--iris)]/12 text-[var(--iris)] px-2 py-1 rounded text-xs font-bold">
+                    {bom.components.length} {t('mfg.bom.components').toLowerCase().slice(0, 4)}.
+                  </div>
+                </div>
+                <div className="flex-1 space-y-2 mb-4">
+                  <div className="text-xs font-bold uppercase text-[var(--text-2)]">{t('mfg.bom.components')}:</div>
+                  {bom.components.map((c, i) => (
+                    <div key={i} className="flex justify-between text-sm border-b border-dashed border-[var(--border-hair)] py-1 last:border-0">
+                      <span className="text-[var(--text-1)]">{getProductName(c.inventoryItemId)}</span>
+                      <span className="font-mono text-[var(--text-2)]">{c.quantity}</span>
+                    </div>
+                  ))}
+                </div>
+                <button
+                  onClick={() => setProductionBOM(bom)}
+                  className="w-full py-2 bg-[color:var(--mint)] hover:bg-[var(--mint-hover,#1a9e7a)] text-white rounded-lg font-medium transition-colors flex items-center justify-center"
+                >
+                  <Icon name="hammer" className="w-4 h-4 mr-2" />
+                  {t('mfg.produce')}
+                </button>
+              </div>
+            ))}
+            {boms.length === 0 && (
+              <div className="col-span-full py-12 text-center text-[var(--text-2)]">{t('mfg.empty.bom')}</div>
+            )}
+          </div>
         </div>
       )}
 

@@ -24,15 +24,18 @@ export const ProductionModal: React.FC<ProductionModalProps> = ({ bom, accounts,
 
   // Auto-select accounts and warehouses
   useEffect(() => {
-    const invAcc = accounts.find(a => a.type === 'ASSET' && (a.code.startsWith('12') || a.name.includes('Sklad') || a.name.includes('Inventory')));
-    if (invAcc) {
-      setSourceAccountId(invAcc.id);
-      setTargetAccountId(invAcc.id);
-    }
+    // Счет списания (Кредит) — себестоимость/расходы
+    const expAcc = accounts.find(a => a.type === 'EXPENSE' && (a.code.startsWith('50') || a.name.toLowerCase().includes('себестоим')));
+    if (expAcc) setSourceAccountId(expAcc.id);
+    // Счет актива (Дебет) — ТМЗ/готовая продукция
+    const assetAcc = accounts.find(a => a.type === 'ASSET' && a.code.startsWith('12'));
+    if (assetAcc) setTargetAccountId(assetAcc.id);
+
     if (warehouses.length > 0) {
       const def = warehouses.find(w => w.isDefault);
       setSourceWhId(def ? def.id : warehouses[0].id);
-      setTargetWhId(def ? def.id : warehouses[0].id);
+      const gpWh = warehouses.find(w => w.name.toLowerCase().includes('гп') || w.name.toLowerCase().includes('готов'));
+      setTargetWhId(gpWh ? gpWh.id : (def ? def.id : warehouses[0].id));
     }
   }, [accounts, warehouses]);
 
@@ -62,79 +65,86 @@ export const ProductionModal: React.FC<ProductionModalProps> = ({ bom, accounts,
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (quantity <= 0 || !sourceAccountId || !targetAccountId || !sourceWhId || !targetWhId) return;
-    if (quantity > maxPossible) {
-      alert(`Not enough raw materials. Max possible: ${maxPossible}`);
-      return;
-    }
     onProduce(bom.id, quantity, sourceAccountId, targetAccountId, sourceWhId, targetWhId);
   };
 
-  const inventoryAccounts = accounts.filter(a => a.type === 'ASSET');
+  const allAccounts = accounts.filter(a => a.type === 'ASSET' || a.type === 'EXPENSE' || a.type === 'LIABILITY');
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <div className="bg-light-bg dark:bg-dark-bg/50 p-3 rounded-lg border border-light-border dark:border-dark-border mb-2">
-        <h4 className="font-bold text-light-text dark:text-dark-text">{bom.name}</h4>
-        <div className="text-sm text-light-textSec dark:text-dark-textSec mt-1">
+      <div className="bg-[var(--bg-sunken)]/50 p-3 rounded-lg border border-[var(--border-hair)] mb-2">
+        <h4 className="font-bold text-[var(--text-1)]">{bom.name}</h4>
+        <div className="text-sm text-[var(--text-2)] mt-1">
           {t('mfg.prod.available')} ({t('inventory.location')}): <span className="font-bold">{maxPossible} {t('common.unit')}</span>
         </div>
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-light-textSec dark:text-dark-textSec mb-1">
+        <label className="block text-sm font-medium text-[var(--text-2)] mb-1">
           {t('mfg.prod.qty_to_produce')}
         </label>
-        <input
-          type="number"
-          min="1"
-          max={maxPossible}
-          value={quantity}
-          onChange={e => setQuantity(Number(e.target.value))}
-          className="w-full bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg px-3 py-2 text-light-text dark:text-dark-text outline-none focus:ring-2 focus:ring-primary font-mono text-lg"
-        />
+        <div className="flex items-center border border-[var(--border-hair)] rounded-lg overflow-hidden bg-[var(--bg-sunken)]">
+          <button
+            type="button"
+            onClick={() => setQuantity(q => Math.max(1, q - 1))}
+            className="px-4 py-3 text-xl text-[var(--text-2)] hover:text-[var(--text-1)] hover:bg-[var(--bg-surface)] transition-colors select-none"
+          >−</button>
+          <input
+            type="number"
+            min="1"
+            value={quantity}
+            onChange={e => setQuantity(Math.max(1, Number(e.target.value)))}
+            className="flex-1 bg-transparent px-2 py-3 text-[var(--text-1)] outline-none font-mono text-lg text-center"
+          />
+          <button
+            type="button"
+            onClick={() => setQuantity(q => q + 1)}
+            className="px-4 py-3 text-xl text-[var(--text-2)] hover:text-[var(--text-1)] hover:bg-[var(--bg-surface)] transition-colors select-none"
+          >+</button>
+        </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-4 border-b border-light-border dark:border-dark-border pb-4">
+      <div className="grid grid-cols-2 gap-4 border-b border-[var(--border-hair)] pb-4">
         <div>
-          <label className="block text-xs font-bold text-light-textSec dark:text-dark-textSec uppercase tracking-wider mb-2">
+          <label className="block text-xs font-bold text-[var(--text-2)] uppercase tracking-wider mb-2">
             {t('mfg.prod.write_off')}
           </label>
           <div className="space-y-2">
-             <div className="text-xs text-light-textSec dark:text-dark-textSec">{t('mfg.prod.source_wh')}:</div>
+             <div className="text-xs text-[var(--text-2)]">{t('mfg.prod.source_wh')}:</div>
              <Select
                 value={sourceWhId || '__none'}
                 onValueChange={(value) => setSourceWhId(value === '__none' ? '' : value)}
                 options={warehouses.map((w) => ({ value: w.id, label: w.name }))}
-                triggerClassName="w-full bg-light-bg dark:bg-dark-bg border-light-border dark:border-dark-border text-light-text dark:text-dark-text text-sm"
+                triggerClassName="w-full bg-[var(--bg-sunken)] border-[var(--border-hair)] text-[var(--text-1)] text-sm"
               />
-              <div className="text-xs text-light-textSec dark:text-dark-textSec">{t('mfg.prod.write_off_acc')}:</div>
+              <div className="text-xs text-[var(--text-2)]">{t('mfg.prod.write_off_acc')}:</div>
               <Select
                 value={sourceAccountId || '__none'}
                 onValueChange={(value) => setSourceAccountId(value === '__none' ? '' : value)}
-                options={inventoryAccounts.map((a) => ({ value: a.id, label: `${a.code} - ${a.name}` }))}
-                triggerClassName="w-full bg-light-bg dark:bg-dark-bg border-light-border dark:border-dark-border text-light-text dark:text-dark-text text-xs"
+                options={allAccounts.map((a) => ({ value: a.id, label: `${a.code} — ${a.name}` }))}
+                triggerClassName="w-full bg-[var(--bg-sunken)] border-[var(--border-hair)] text-[var(--text-1)] text-xs"
               />
           </div>
         </div>
 
         <div>
-          <label className="block text-xs font-bold text-light-textSec dark:text-dark-textSec uppercase tracking-wider mb-2">
+          <label className="block text-xs font-bold text-[var(--text-2)] uppercase tracking-wider mb-2">
             {t('mfg.prod.receipt')}
           </label>
           <div className="space-y-2">
-             <div className="text-xs text-light-textSec dark:text-dark-textSec">{t('mfg.prod.target_wh')}:</div>
+             <div className="text-xs text-[var(--text-2)]">{t('mfg.prod.target_wh')}:</div>
              <Select
                 value={targetWhId || '__none'}
                 onValueChange={(value) => setTargetWhId(value === '__none' ? '' : value)}
                 options={warehouses.map((w) => ({ value: w.id, label: w.name }))}
-                triggerClassName="w-full bg-light-bg dark:bg-dark-bg border-light-border dark:border-dark-border text-light-text dark:text-dark-text text-sm"
+                triggerClassName="w-full bg-[var(--bg-sunken)] border-[var(--border-hair)] text-[var(--text-1)] text-sm"
               />
-              <div className="text-xs text-light-textSec dark:text-dark-textSec">{t('mfg.prod.asset_acc')}:</div>
+              <div className="text-xs text-[var(--text-2)]">{t('mfg.prod.asset_acc')}:</div>
               <Select
                 value={targetAccountId || '__none'}
                 onValueChange={(value) => setTargetAccountId(value === '__none' ? '' : value)}
-                options={inventoryAccounts.map((a) => ({ value: a.id, label: `${a.code} - ${a.name}` }))}
-                triggerClassName="w-full bg-light-bg dark:bg-dark-bg border-light-border dark:border-dark-border text-light-text dark:text-dark-text text-xs"
+                options={allAccounts.map((a) => ({ value: a.id, label: `${a.code} — ${a.name}` }))}
+                triggerClassName="w-full bg-[var(--bg-sunken)] border-[var(--border-hair)] text-[var(--text-1)] text-xs"
               />
           </div>
         </div>
@@ -142,21 +152,23 @@ export const ProductionModal: React.FC<ProductionModalProps> = ({ bom, accounts,
 
       <div className="flex justify-between items-center pt-4 mt-2">
         <div>
-          <div className="text-xs text-light-textSec dark:text-dark-textSec">{t('mfg.prod.est_cost')}</div>
-          <div className="text-lg font-bold text-light-text dark:text-dark-text">{formatCurrency(totalCost)}</div>
+          <div className="text-xs text-[var(--text-2)]">{t('mfg.prod.est_cost')}</div>
+          <div className="text-lg font-bold text-[var(--text-1)]">{formatCurrency(totalCost)}</div>
+          {maxPossible < quantity && maxPossible >= 0 && (
+            <div className="text-xs text-[var(--amber)] mt-1">⚠ На складе: {maxPossible} ед.</div>
+          )}
         </div>
         <div className="flex space-x-3">
           <button
             type="button"
             onClick={onCancel}
-            className="px-4 py-2 rounded-lg text-sm font-medium text-light-textSec dark:text-dark-textSec hover:text-light-text dark:hover:text-dark-text hover:bg-light-bg dark:hover:bg-dark-bg transition-colors"
+            className="px-4 py-2 rounded-lg text-sm font-medium text-[var(--text-2)] hover:text-[var(--text-1)] hover:bg-[var(--bg-sunken)] transition-colors"
           >
             {t('common.cancel')}
           </button>
           <button
             type="submit"
-            disabled={quantity > maxPossible}
-            className="px-4 py-2 rounded-lg text-sm font-medium bg-primary text-white hover:bg-[color:var(--iris)]/85 transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+            className="px-4 py-2 rounded-lg text-sm font-medium bg-[var(--iris)] text-white hover:bg-[var(--iris-hover,#4a5ae8)] transition-colors shadow-sm"
           >
             {t('mfg.prod.btn')}
           </button>

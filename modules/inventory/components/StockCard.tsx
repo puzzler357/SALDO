@@ -315,13 +315,13 @@ export const StockCard: React.FC<StockCardProps> = ({ item, invoices, bills, aud
               <table className="w-full text-left border-collapse text-sm">
                 <thead className="border-b border-[var(--border-hair)] bg-[var(--bg-sunken)] font-medium text-[var(--text-3)]">
                   <tr>
-                    <th className="py-3 px-4 w-32">{t('stock.table.date')}</th>
-                    <th className="py-3 px-4 w-24">{t('stock.table.type')}</th>
-                    <th className="py-3 px-4 w-32">{t('stock.table.doc')}</th>
-                    <th className="py-3 px-4">{t('stock.table.desc')}</th>
-                    <th className="py-3 px-4">{t('stock.table.wh')}</th>
-                    <th className="py-3 px-4 text-right">{t('stock.table.qty')}</th>
-                    <th className="py-3 px-4 text-right font-bold">{t('stock.table.balance')}</th>
+                    <th className="py-3 px-4 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)] w-32">{t('stock.table.date')}</th>
+                    <th className="py-3 px-4 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)] w-24">{t('stock.table.type')}</th>
+                    <th className="py-3 px-4 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)] w-32">{t('stock.table.doc')}</th>
+                    <th className="py-3 px-4 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)]">{t('stock.table.desc')}</th>
+                    <th className="py-3 px-4 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)]">{t('stock.table.wh')}</th>
+                    <th className="py-3 px-4 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)] text-right">{t('stock.table.qty')}</th>
+                    <th className="py-3 px-4 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)] text-right">{t('stock.table.balance')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--border-hair)]">
@@ -406,13 +406,13 @@ export const StockCard: React.FC<StockCardProps> = ({ item, invoices, bills, aud
                   dataKey="date" 
                   type="category" 
                   allowDuplicatedCategory={false}
-                  stroke="var(--text-secondary)" 
+                  stroke="var(--text-[var(--mint)])" 
                   fontSize={12}
                 />
-                <YAxis stroke="var(--text-secondary)" fontSize={12} />
+                <YAxis stroke="var(--text-[var(--mint)])" fontSize={12} />
                 <Tooltip 
-                  contentStyle={{ backgroundColor: 'var(--surface)', border: 'none', borderRadius: '8px', color: 'var(--text-primary)' }}
-                  labelStyle={{ color: 'var(--text-secondary)' }}
+                  contentStyle={{ backgroundColor: 'var(--surface)', border: 'none', borderRadius: '8px', color: 'var(--text-[var(--iris)])' }}
+                  labelStyle={{ color: 'var(--text-[var(--mint)])' }}
                 />
                 <Area 
                   data={predictionData.historyData} 

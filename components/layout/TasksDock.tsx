@@ -95,9 +95,9 @@ export function TasksDock() {
   }, [language, t, totalTasks]);
 
   return (
-    <div className="pointer-events-none fixed bottom-4 left-1/2 z-40 w-[min(96vw,1100px)] -translate-x-1/2 px-1 pb-[max(env(safe-area-inset-bottom),0px)] no-print">
-      <div className="pointer-events-auto rounded-[var(--radius-xl)] border border-[var(--border-hair)] bg-[var(--bg-elev)] px-3 py-2 shadow-glass backdrop-blur-xl">
-        <div className="flex items-center gap-2 overflow-x-auto whitespace-nowrap">
+    <div className="pointer-events-none fixed bottom-3 left-1/2 z-40 w-[min(94vw,900px)] -translate-x-1/2 px-1 pb-[max(env(safe-area-inset-bottom),0px)] no-print">
+      <div className="pointer-events-auto rounded-[var(--radius-lg)] border border-[var(--border-hair)] bg-[var(--bg-elev)] px-2.5 py-1.5 shadow-glass backdrop-blur-xl">
+        <div className="flex flex-wrap items-center gap-1.5">
           {visibleTasks.length ? (
             visibleTasks.map(task => (
               <button
@@ -105,10 +105,10 @@ export function TasksDock() {
                 key={task.id}
                 onClick={() => navigate(task.path, { state: { taskIntent: task.intent } })}
                 aria-label={`${task.label}: ${task.count}`}
-                className="inline-flex shrink-0 items-center gap-2 rounded-[var(--radius-pill)] border border-[var(--border-hair)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-2)] transition-colors hover:text-[var(--text-1)]"
+                className="inline-flex items-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--border-hair)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs font-medium text-[var(--text-2)] transition-colors hover:text-[var(--text-1)]"
               >
-                <Icon name="clock" className="h-3.5 w-3.5" />
-                <span>{task.label}</span>
+                <Icon name="clock" className="h-3 w-3 shrink-0" />
+                <span className="whitespace-nowrap">{task.label}</span>
                 <Badge variant="info">{task.count}</Badge>
               </button>
             ))
@@ -119,7 +119,7 @@ export function TasksDock() {
           <Button
             variant="ghost"
             size="sm"
-            className="ml-auto shrink-0"
+            className="ml-auto shrink-0 text-xs"
             onClick={() => navigate('/reports', { state: { taskIntent: ALL_TASKS_INTENT } })}
           >
             {allTasksLabel}

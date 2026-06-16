@@ -93,7 +93,7 @@ export const microInteractions = {
   cardHover: 'hover:shadow-lg hover:-translate-y-1 transition-all duration-200',
   
   // Icon hover
-  iconHover: 'hover:text-primary transition-colors duration-150',
+  iconHover: 'hover:text-[var(--iris)] transition-colors duration-150',
   
   // Fade hover
   fadeHover: 'hover:opacity-80 transition-opacity duration-150',

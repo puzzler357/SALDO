@@ -45,24 +45,24 @@ export const BatchActionsBar: React.FC<BatchActionsBarProps> = ({
   const getVariantClasses = (variant?: 'primary' | 'secondary' | 'danger') => {
     switch (variant) {
       case 'primary':
-        return 'bg-primary text-white hover:bg-[color:var(--iris)]/85';
+        return 'bg-[var(--iris)] text-white hover:bg-[var(--iris-hover,#4a5ae8)]';
       case 'danger':
         return 'bg-[color:var(--coral)] text-white hover:bg-[color:var(--coral)]/85';
       case 'secondary':
       default:
-        return 'bg-light-hover dark:bg-dark-hover text-light-textSec dark:text-dark-textSec hover:bg-light-border dark:hover:bg-dark-border';
+        return 'bg-[var(--bg-sunken)] text-[var(--text-2)]  hover:bg-[var(--border-hair)] dark:hover:bg-dark-border';
     }
   };
 
   return (
     <div className="fixed bottom-6 left-1/2 transform -translate-x-1/2 z-50 animate-in slide-in-from-bottom-4">
-      <div className="bg-light-card dark:bg-dark-card rounded-xl shadow-2xl border border-light-border dark:border-dark-border px-6 py-4 flex items-center gap-4">
+      <div className="bg-[var(--bg-surface)]  rounded-xl shadow-2xl border border-[var(--border-hair)]  px-6 py-4 flex items-center gap-4">
         {/* Selected Count */}
-        <div className="flex items-center gap-2 pr-4 border-r border-light-border dark:border-dark-border">
-          <div className="w-8 h-8 bg-primary/10 rounded-full flex items-center justify-center">
-            <Icon name="check" className="w-4 h-4 text-primary" />
+        <div className="flex items-center gap-2 pr-4 border-r border-[var(--border-hair)] ">
+          <div className="w-8 h-8 bg-[color:var(--iris)]/10 rounded-full flex items-center justify-center">
+            <Icon name="check" className="w-4 h-4 text-[var(--iris)]" />
           </div>
-          <span className="font-semibold text-light-text dark:text-dark-text">
+          <span className="font-semibold text-[var(--text-1)] ">
             {selectedCount} {selectedCountLabel}
           </span>
         </div>
@@ -138,7 +138,7 @@ export const BatchActionsBar: React.FC<BatchActionsBarProps> = ({
           <button
             onClick={onDeselectAll}
             disabled={isProcessing}
-            className={`px-3 py-2 rounded-lg font-medium transition-colors flex items-center gap-2 border border-light-border dark:border-dark-border ${getVariantClasses('secondary')} ${
+            className={`px-3 py-2 rounded-lg font-medium transition-colors flex items-center gap-2 border border-[var(--border-hair)]  ${getVariantClasses('secondary')} ${
               isProcessing ? 'opacity-50 cursor-not-allowed' : ''
             }`}
             title={deselectLabel}
@@ -172,8 +172,8 @@ export const SelectionCheckbox: React.FC<{
         <div
           className={`w-5 h-5 border-2 rounded transition-all ${
             checked
-              ? 'bg-primary border-primary'
-              : 'bg-white dark:bg-dark-card border-light-border dark:border-dark-border group-hover:border-primary'
+              ? 'bg-[var(--iris)] border-[var(--iris)]'
+              : 'bg-[var(--bg-surface)]  border-[var(--border-hair)]  group-hover:border-[var(--iris)]'
           }`}
         >
           {checked && (
@@ -182,7 +182,7 @@ export const SelectionCheckbox: React.FC<{
         </div>
       </div>
       {label && (
-        <span className="ml-2 text-sm text-light-textSec dark:text-dark-textSec">
+        <span className="ml-2 text-sm text-[var(--text-2)] ">
           {label}
         </span>
       )}
@@ -211,8 +211,8 @@ export const SelectAllCheckbox: React.FC<{
         <div
           className={`w-5 h-5 border-2 rounded transition-all ${
             checked || indeterminate
-              ? 'bg-primary border-primary'
-              : 'bg-white dark:bg-dark-card border-light-border dark:border-dark-border group-hover:border-primary'
+              ? 'bg-[var(--iris)] border-[var(--iris)]'
+              : 'bg-[var(--bg-surface)]  border-[var(--border-hair)]  group-hover:border-[var(--iris)]'
           }`}
         >
           {indeterminate && !checked && (
@@ -226,7 +226,7 @@ export const SelectAllCheckbox: React.FC<{
         </div>
       </div>
       {label && (
-        <span className="ml-2 text-sm font-medium text-light-textSec dark:text-dark-textSec">
+        <span className="ml-2 text-sm font-medium text-[var(--text-2)] ">
           {label}
         </span>
       )}

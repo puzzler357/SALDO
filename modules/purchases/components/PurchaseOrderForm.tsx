@@ -23,11 +23,12 @@ export const PurchaseOrderForm: React.FC<PurchaseOrderFormProps> = ({ onSave, on
   const [supplierId, setSupplierId] = useState('');
   const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
   const [expectedDate, setExpectedDate] = useState(new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]);
-  const [poNumber, setPoNumber] = useState(`PO-${Date.now().toString().slice(-6)}`);
+  const [poNumber, setPoNumber] = useState(`ЗП-${new Date().getFullYear()}-${Date.now().toString().slice(-3).padStart(3, '0')}`);
   const [warehouseId, setWarehouseId] = useState('');
   const [selectedItemId, setSelectedItemId] = useState('');
   const [qty, setQty] = useState(1);
   const [price, setPrice] = useState(0);
+  const [taxRate, setTaxRate] = useState(0);
 
   const suppliers = contacts.filter((contact) => contact.type === 'SUPPLIER' || contact.type === 'BOTH');
 
@@ -82,7 +83,8 @@ export const PurchaseOrderForm: React.FC<PurchaseOrderFormProps> = ({ onSave, on
     if (!supplierId || items.length === 0) return;
 
     const supplier = contacts.find((contact) => contact.id === supplierId);
-    const total = items.reduce((sum, item) => sum + item.total, 0);
+    const subtotalAmt = items.reduce((sum, item) => sum + item.total, 0);
+    const taxAmt = Math.round(subtotalAmt * taxRate) / 100;
 
     onSave({
       number: poNumber,
@@ -92,15 +94,19 @@ export const PurchaseOrderForm: React.FC<PurchaseOrderFormProps> = ({ onSave, on
       contactId: supplierId,
       warehouseId,
       items,
-      subtotal: total,
-      taxAmount: 0,
-      taxRate: 0,
-      total,
+      subtotal: subtotalAmt,
+      taxAmount: taxAmt,
+      taxRate,
+      total: subtotalAmt + taxAmt,
       status: 'SENT',
     });
   };
 
   const subtotal = items.reduce((sum, item) => sum + item.total, 0);
+  const taxAmount = Math.round(subtotal * taxRate) / 100;
+  const total = subtotal + taxAmount;
+
+  const TAX_RATES = [0, 8, 10, 12, 15, 18, 20];
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
@@ -158,6 +164,25 @@ export const PurchaseOrderForm: React.FC<PurchaseOrderFormProps> = ({ onSave, on
         />
       </Field>
 
+      <Field label="Ставка НДС">
+        <div className="flex flex-wrap gap-2">
+          {TAX_RATES.map(rate => (
+            <button
+              key={rate}
+              type="button"
+              onClick={() => setTaxRate(rate)}
+              className={`px-4 py-2 rounded-lg text-sm font-semibold border transition-colors ${
+                taxRate === rate
+                  ? 'bg-[var(--iris)] text-white border-[var(--iris)]'
+                  : 'bg-[var(--bg-sunken)] text-[var(--text-2)] border-[var(--border-hair)] hover:text-[var(--text-1)]'
+              }`}
+            >
+              {rate}%
+            </button>
+          ))}
+        </div>
+      </Field>
+
       <div className="rounded-xl border border-[var(--border-hair)] bg-[var(--bg-surface)] p-4">
         <div className="flex flex-wrap items-end gap-2">
           <Field label={t('purchases.type.product')} required className="flex-1 min-w-[200px]">
@@ -206,10 +231,10 @@ export const PurchaseOrderForm: React.FC<PurchaseOrderFormProps> = ({ onSave, on
         <table className="w-full text-left text-sm">
           <thead className="sticky top-0 bg-[var(--bg-sunken)] text-xs uppercase text-[var(--text-3)]">
             <tr>
-              <th className="px-4 py-2">{t('common.description')}</th>
-              <th className="px-4 py-2 text-right">{t('common.quantity')}</th>
-              <th className="px-4 py-2 text-right">{t('common.price')}</th>
-              <th className="px-4 py-2 text-right">{t('common.total')}</th>
+              <th className="px-4 py-2 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)]">{t('common.description')}</th>
+              <th className="px-4 py-2 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)] text-right">{t('common.quantity')}</th>
+              <th className="px-4 py-2 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)] text-right">{t('common.price')}</th>
+              <th className="px-4 py-2 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)] text-right">{t('common.total')}</th>
               <th className="w-10 px-4 py-2"></th>
             </tr>
           </thead>
@@ -247,8 +272,14 @@ export const PurchaseOrderForm: React.FC<PurchaseOrderFormProps> = ({ onSave, on
             <span>{t('pos.subtotal')}:</span>
             <span>{formatCurrency(subtotal)}</span>
           </div>
+          {taxRate > 0 && (
+            <div className="flex justify-between gap-8 text-sm text-[var(--text-2)]">
+              <span>НДС {taxRate}%:</span>
+              <span>{formatCurrency(taxAmount)}</span>
+            </div>
+          )}
           <div className="text-2xl font-bold text-[var(--text-1)] pt-2 border-t border-[var(--border-hair)]">
-            {formatCurrency(subtotal)}
+            {formatCurrency(total)}
           </div>
           <button
             type="submit"

@@ -95,19 +95,19 @@ export const Planning: React.FC = () => {
     <div className="p-4 md:p-6 space-y-6">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-light-text dark:text-dark-text">{t('planning.title')}</h1>
-          <p className="text-light-textSec dark:text-dark-textSec text-sm">
+          <h1 className="text-2xl font-bold text-[var(--text-1)]">{t('planning.title')}</h1>
+          <p className="text-[var(--text-2)] text-sm">
             {t('planning.subtitle')}
           </p>
         </div>
       </div>
 
       {/* Tabs */}
-      <div className="flex space-x-2 border-b border-light-border dark:border-dark-border">
+      <div className="flex space-x-2 border-b border-[var(--border-hair)]">
         <button
           onClick={() => setActiveTab('calendar')}
           className={`px-4 py-3 rounded-t-lg text-sm font-medium border-b-2 transition-colors flex items-center ${
-            activeTab === 'calendar' ? 'bg-[color:var(--iris)]/15 text-[var(--iris)] border-b-2 border-[color:var(--iris)]' : 'text-light-textSec dark:text-dark-textSec hover:text-light-text dark:hover:text-dark-text hover:bg-light-bg dark:hover:bg-dark-bg'
+            activeTab === 'calendar' ? 'bg-[color:var(--iris)]/15 text-[var(--iris)] border-b-2 border-[color:var(--iris)]' : 'text-[var(--text-2)] hover:text-[var(--text-1)] hover:bg-[var(--bg-sunken)]'
           }`}
         >
           <Icon name="clock" className="w-4 h-4 mr-2" />
@@ -116,7 +116,7 @@ export const Planning: React.FC = () => {
         <button
           onClick={() => setActiveTab('budget')}
           className={`px-4 py-3 rounded-t-lg text-sm font-medium border-b-2 transition-colors flex items-center ${
-            activeTab === 'budget' ? 'bg-[color:var(--iris)]/15 text-[var(--iris)] border-b-2 border-[color:var(--iris)]' : 'text-light-textSec dark:text-dark-textSec hover:text-light-text dark:hover:text-dark-text hover:bg-light-bg dark:hover:bg-dark-bg'
+            activeTab === 'budget' ? 'bg-[color:var(--iris)]/15 text-[var(--iris)] border-b-2 border-[color:var(--iris)]' : 'text-[var(--text-2)] hover:text-[var(--text-1)] hover:bg-[var(--bg-sunken)]'
           }`}
         >
           <Icon name="target" className="w-4 h-4 mr-2" />
@@ -136,15 +136,15 @@ export const Planning: React.FC = () => {
       {activeTab === 'budget' && (
         <div className="space-y-6 animate-fade-in-up">
           {/* Overview Card */}
-          <div className="bg-light-card dark:bg-dark-card p-6 rounded-xl border border-light-border dark:border-dark-border shadow-sm flex flex-col md:flex-row items-center gap-8">
+          <div className="bg-[var(--bg-surface)] p-6 rounded-xl border border-[var(--border-hair)] shadow-sm flex flex-col md:flex-row items-center gap-8">
             <div className="flex-1 w-full">
               <div className="flex justify-between mb-2">
-                <span className="font-medium text-light-text dark:text-dark-text">{t('planning.total_budget')}</span>
-                <span className="font-bold text-light-text dark:text-dark-text">
+                <span className="font-medium text-[var(--text-1)]">{t('planning.total_budget')}</span>
+                <span className="font-bold text-[var(--text-1)]">
                   {formatCurrency(totalSpent)} / {formatCurrency(totalBudget)}
                 </span>
               </div>
-              <div className="w-full bg-light-border dark:bg-dark-border rounded-full h-4 overflow-hidden">
+              <div className="w-full bg-[var(--border-hair)] rounded-full h-4 overflow-hidden">
                 <div 
                   className={`h-4 rounded-full transition-all duration-500 ${
                     totalPercent > 100 ? 'bg-[color:var(--coral)]' : totalPercent > 85 ? 'bg-[color:var(--amber)]' : 'bg-[color:var(--mint)]'
@@ -152,47 +152,47 @@ export const Planning: React.FC = () => {
                   style={{ width: `${Math.min(totalPercent, 100)}%` }}
                 />
               </div>
-              <p className="text-xs text-light-textSec dark:text-dark-textSec mt-2 text-right">
+              <p className="text-xs text-[var(--text-2)] mt-2 text-right">
                 {totalPercent.toFixed(1)}% {t('planning.progress')}
               </p>
             </div>
-            <div className="bg-[color:var(--iris)]/12 dark:bg-[color:var(--iris)]/20 p-4 rounded-lg min-w-[200px] text-center border border-[color:var(--iris)]/35 dark:border-[color:var(--iris)]/35">
-              <div className="text-sm text-[var(--iris)] dark:text-[var(--iris)] font-medium mb-1">{t('planning.forecast_end')}</div>
-              <div className="text-xl font-bold text-[var(--iris)] dark:text-[var(--iris)]">
+            <div className="bg-[color:var(--iris)]/12 p-4 rounded-lg min-w-[200px] text-center border border-[color:var(--iris)]/35 dark:border-[color:var(--iris)]/35">
+              <div className="text-sm text-[var(--iris)] font-medium mb-1">{t('planning.forecast_end')}</div>
+              <div className="text-xl font-bold text-[var(--iris)]">
                 {formatCurrency(currentMonthData.reduce((sum, i) => sum + i.projected, 0))}
               </div>
             </div>
           </div>
 
           {/* Budget Table */}
-          <div className="bg-light-card dark:bg-dark-card rounded-xl border border-light-border dark:border-dark-border shadow-sm overflow-hidden">
+          <div className="bg-[var(--bg-surface)] rounded-xl border border-[var(--border-hair)] shadow-sm overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="bg-light-bg dark:bg-dark-bg/50 border-b border-light-border dark:border-dark-border text-xs uppercase text-light-textSec dark:text-dark-textSec">
-                    <th className="py-3 px-4 w-1/3">{t('planning.table.expense_item')}</th>
-                    <th className="py-3 px-4 text-right">{t('planning.limit')}</th>
-                    <th className="py-3 px-4 text-right">{t('planning.fact')}</th>
-                    <th className="py-3 px-4 w-1/4">{t('planning.progress')}</th>
-                    <th className="py-3 px-4 text-right">{t('planning.remaining')}</th>
+                  <tr className="bg-[var(--bg-sunken)]/50 border-b border-[var(--border-hair)] text-xs uppercase text-[var(--text-2)]">
+                    <th className="py-3 px-4 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)] w-1/3">{t('planning.table.expense_item')}</th>
+                    <th className="py-3 px-4 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)] text-right">{t('planning.limit')}</th>
+                    <th className="py-3 px-4 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)] text-right">{t('planning.fact')}</th>
+                    <th className="py-3 px-4 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)] w-1/4">{t('planning.progress')}</th>
+                    <th className="py-3 px-4 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)] text-right">{t('planning.remaining')}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-light-border dark:divide-dark-border">
+                <tbody className="divide-y divide-[var(--border-hair)]">
                   {currentMonthData.map(item => (
-                    <tr key={item.id} className="hover:bg-light-bg dark:hover:bg-dark-bg/30 transition-colors">
+                    <tr key={item.id} className="hover:bg-[var(--bg-sunken)]/30 transition-colors">
                       <td className="py-3 px-4">
-                        <div className="font-medium text-light-text dark:text-dark-text">{item.name}</div>
-                        <div className="text-xs font-mono text-light-textSec dark:text-dark-textSec">{item.code}</div>
+                        <div className="font-medium text-[var(--text-1)]">{item.name}</div>
+                        <div className="text-xs font-mono text-[var(--text-2)]">{item.code}</div>
                       </td>
                       
-                      <td className="py-3 px-4 text-right">
+                      <td className="py-3 px-4 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)] text-right">
                         {editingId === item.id ? (
                           <div className="flex items-center justify-end gap-2">
                             <input
                               type="number"
                               value={editValue}
                               onChange={(e) => setEditValue(e.target.value)}
-                              className="w-24 px-2 py-1 text-right text-sm border border-[color:var(--iris)] rounded bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text outline-none"
+                              className="w-24 px-2 py-1 text-right text-sm border border-[color:var(--iris)] rounded bg-[var(--bg-surface)] text-[var(--text-1)] outline-none"
                               autoFocus
                               onKeyDown={(e) => {
                                 if (e.key === 'Enter') saveBudget(item.id, Number(editValue));
@@ -206,20 +206,20 @@ export const Planning: React.FC = () => {
                         ) : (
                           <div 
                             onClick={() => startEdit(item.id, item.budget)}
-                            className="cursor-pointer hover:bg-light-bg dark:hover:bg-dark-bg px-2 py-1 rounded inline-block transition-colors group"
+                            className="cursor-pointer hover:bg-[var(--bg-sunken)] px-2 py-1 rounded inline-block transition-colors group"
                           >
                             <span className="font-mono">{formatCurrency(item.budget)}</span>
-                            <span className="ml-2 text-light-textSec dark:text-dark-textSec opacity-0 group-hover:opacity-100 text-xs">✎</span>
+                            <span className="ml-2 text-[var(--text-2)] opacity-0 group-hover:opacity-100 text-xs">✎</span>
                           </div>
                         )}
                       </td>
 
-                      <td className="py-3 px-4 text-right font-medium text-light-text dark:text-dark-text">
+                      <td className="py-3 px-4 text-right font-medium text-[var(--text-1)]">
                         {formatCurrency(item.spent)}
                       </td>
 
                       <td className="py-3 px-4 align-middle">
-                        <div className="w-full bg-light-border dark:bg-dark-border rounded-full h-2.5 overflow-hidden">
+                        <div className="w-full bg-[var(--border-hair)] rounded-full h-2.5 overflow-hidden">
                           <div 
                             className={`h-2.5 rounded-full ${
                               item.percent > 100 ? 'bg-[color:var(--coral)]' : item.percent > 80 ? 'bg-[color:var(--amber)]' : 'bg-[color:var(--mint)]'
@@ -227,7 +227,7 @@ export const Planning: React.FC = () => {
                             style={{ width: `${Math.min(item.percent, 100)}%` }}
                           />
                         </div>
-                        <div className="text-xs text-right mt-1 text-light-textSec dark:text-dark-textSec">
+                        <div className="text-xs text-right mt-1 text-[var(--text-2)]">
                           {item.percent.toFixed(0)}%
                         </div>
                       </td>
@@ -239,7 +239,7 @@ export const Planning: React.FC = () => {
                   ))}
                   {currentMonthData.length === 0 && (
                     <tr>
-                      <td colSpan={5} className="py-8 text-center text-light-textSec dark:text-dark-textSec">
+                      <td colSpan={5} className="py-8 text-center text-[var(--text-2)]">
                         {t('common.no_items')}
                       </td>
                     </tr>

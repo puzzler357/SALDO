@@ -126,9 +126,9 @@ export const POS: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="flex flex-col md:flex-row h-screen bg-light-bg dark:bg-dark-bg p-6 gap-6">
+      <div className="flex flex-col md:flex-row h-screen bg-[var(--bg-sunken)] p-6 gap-6">
         <div className="flex-1">
-          <div className="h-10 w-48 bg-light-hover dark:bg-dark-hover rounded animate-pulse mb-6" />
+          <div className="h-10 w-48 bg-[var(--bg-sunken)] rounded animate-pulse mb-6" />
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
             {[...Array(8)].map((_, i) => (
               <CardSkeleton key={i} rows={3} />
@@ -143,21 +143,21 @@ export const POS: React.FC = () => {
   }
 
   return (
-    <div className="flex flex-col md:flex-row h-screen overflow-hidden bg-light-bg dark:bg-dark-bg text-light-text dark:text-dark-text transition-colors duration-300">
+    <div className="flex flex-col md:flex-row h-screen overflow-hidden bg-[var(--bg-sunken)] text-[var(--text-1)] transition-colors duration-300">
       {/* Left: Product Grid */}
-      <div className="flex-1 flex flex-col min-w-0 border-r border-light-border dark:border-dark-border">
+      <div className="flex-1 flex flex-col min-w-0 border-r border-[var(--border-hair)]">
         {/* Top Bar */}
-        <div className="p-4 border-b border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card flex items-center gap-4">
+        <div className="p-4 border-b border-[var(--border-hair)] bg-[var(--bg-surface)] flex items-center gap-4">
           <button 
             onClick={() => navigate('/')}
-            className="flex items-center justify-center px-4 py-2 bg-light-hover dark:bg-dark-hover hover:bg-light-border dark:hover:bg-dark-border text-light-text dark:text-dark-text rounded-lg transition-colors shadow-sm"
+            className="flex items-center justify-center px-4 py-2 bg-[var(--bg-sunken)] hover:bg-[var(--border-hair)] dark:hover:bg-dark-border text-[var(--text-1)] rounded-lg transition-colors shadow-sm"
             title={t('common.menu')}
           >
             <Icon name="grid" className="w-5 h-5 mr-2" />
             <span className="font-bold hidden sm:inline">{t('common.menu')}</span>
           </button>
           
-          <div className="h-8 w-px bg-light-border dark:bg-dark-border mx-1 shrink-0"></div>
+          <div className="h-8 w-px bg-[var(--border-hair)] mx-1 shrink-0"></div>
 
           <div className="flex gap-2 overflow-x-auto no-scrollbar items-center">
             {categories.map(cat => (
@@ -166,8 +166,8 @@ export const POS: React.FC = () => {
                 onClick={() => setSelectedCategory(cat)}
                 className={`px-4 py-2 rounded-full text-sm font-bold whitespace-nowrap transition-colors ${
                   selectedCategory === cat 
-                    ? 'bg-[color:var(--iris)] dark:bg-[var(--iris)] text-white dark:text-white shadow-md' 
-                    : 'bg-light-card dark:bg-dark-hover text-light-textSec dark:text-dark-textSec hover:bg-light-hover dark:hover:bg-dark-border border border-light-border dark:border-transparent'
+                    ? 'bg-[color:var(--iris)] dark:bg-[var(--iris)] text-white shadow-md' 
+                    : 'bg-[var(--bg-surface)]  text-[var(--text-2)] hover:bg-[var(--bg-sunken)] dark:hover:bg-dark-border border border-[var(--border-hair)] dark:border-transparent'
                 }`}
               >
                 {cat}
@@ -177,15 +177,15 @@ export const POS: React.FC = () => {
         </div>
         
         {/* Search */}
-        <div className="p-4 bg-light-bg dark:bg-dark-bg">
+        <div className="p-4 bg-[var(--bg-sunken)]">
           <div className="relative">
-            <Icon name="search" className="absolute left-3 top-3 text-light-textSec dark:text-dark-textSec w-5 h-5" />
+            <Icon name="search" className="absolute left-3 top-3 text-[var(--text-2)] w-5 h-5" />
             <input 
               type="text" 
               placeholder={t('pos.search_placeholder')}
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
-              className="w-full bg-light-card dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-xl py-3 pl-10 pr-4 text-light-text dark:text-dark-text placeholder-light-textSec dark:placeholder-dark-textSec focus:ring-2 focus:ring-primary dark:focus:ring-[var(--iris)] outline-none"
+              className="w-full bg-[var(--bg-surface)] border border-[var(--border-hair)] rounded-xl py-3 pl-10 pr-4 text-[var(--text-1)] placeholder-light-textSec dark:placeholder-dark-textSec focus:ring-2 focus:ring-[var(--iris)] dark:focus:ring-[var(--iris)] outline-none"
             />
           </div>
         </div>
@@ -197,7 +197,7 @@ export const POS: React.FC = () => {
       </div>
 
       {/* Right: Cart */}
-      <div className="w-full md:w-[400px] bg-light-card dark:bg-dark-card shadow-2xl flex flex-col z-20 h-[40vh] md:h-full border-t md:border-t-0 md:border-l border-light-border dark:border-dark-border">
+      <div className="w-full md:w-[400px] bg-[var(--bg-surface)] shadow-2xl flex flex-col z-20 h-[40vh] md:h-full border-t md:border-t-0 md:border-l border-[var(--border-hair)]">
         <POSCart 
           items={cart} 
           onUpdateQty={updateQuantity} 

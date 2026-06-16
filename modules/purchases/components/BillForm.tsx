@@ -26,7 +26,7 @@ export const BillForm: React.FC<BillFormProps> = ({ onSave, onCancel, contacts, 
   const [supplierId, setSupplierId] = useState('');
   const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
   const [dueDate, setDueDate] = useState(new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]);
-  const [billNumber, setBillNumber] = useState(`BILL-${Date.now().toString().slice(-6)}`);
+  const [billNumber, setBillNumber] = useState(`СП-${new Date().getFullYear()}-${Date.now().toString().slice(-3).padStart(3, '0')}`);
   const [warehouseId, setWarehouseId] = useState('');
 
   // Tax
@@ -169,6 +169,14 @@ export const BillForm: React.FC<BillFormProps> = ({ onSave, onCancel, contacts, 
             onChange={e => setDate(e.target.value)}
           />
         </Field>
+        <Field label={t('purchases.table.due') || 'Срок оплаты'} required>
+          <Input
+            type="date"
+            required
+            value={dueDate}
+            onChange={e => setDueDate(e.target.value)}
+          />
+        </Field>
         <Field label={t('purchases.form.target_warehouse')} required>
           <Select
             value={warehouseId || '__none'}
@@ -256,7 +264,14 @@ export const BillForm: React.FC<BillFormProps> = ({ onSave, onCancel, contacts, 
               <Field label={t('purchases.form.expense_account')} required className="w-1/2">
                 <Select
                   value={selectedAccountId || '__none'}
-                  onValueChange={(value) => setSelectedAccountId(value === '__none' ? '' : value)}
+                  onValueChange={(value) => {
+                    const id = value === '__none' ? '' : value;
+                    setSelectedAccountId(id);
+                    if (id && !description) {
+                      const acc = expenseAccounts.find(a => a.id === id);
+                      if (acc) setDescription(acc.name);
+                    }
+                  }}
                   options={[
                     { value: '__none', label: `${t('cmd.footer.select')}...` },
                     ...expenseAccounts.map((acc) => ({ value: acc.id, label: acc.name })),
@@ -308,9 +323,9 @@ export const BillForm: React.FC<BillFormProps> = ({ onSave, onCancel, contacts, 
         <table className="w-full text-left text-sm">
           <thead className="sticky top-0 bg-[var(--bg-sunken)] text-xs uppercase text-[var(--text-3)]">
             <tr>
-              <th className="px-4 py-2">{t('accounting.table.type')}</th>
-              <th className="px-4 py-2">{t('common.description')}</th>
-              <th className="px-4 py-2 text-right">{t('common.total')}</th>
+              <th className="px-4 py-2 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)]">{t('accounting.table.type')}</th>
+              <th className="px-4 py-2 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)]">{t('common.description')}</th>
+              <th className="px-4 py-2 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)] text-right">{t('common.total')}</th>
               <th className="px-4 py-2 w-10"></th>
             </tr>
           </thead>
@@ -318,7 +333,7 @@ export const BillForm: React.FC<BillFormProps> = ({ onSave, onCancel, contacts, 
             {items.map(item => (
               <tr key={item.id}>
                 <td className="px-4 py-2 text-xs">
-                  <span className={`rounded px-2 py-0.5 ${item.type === 'PRODUCT' ? 'bg-[color:rgba(50,178,130,0.14)] text-[var(--mint)]' : 'bg-[color:rgba(245,158,11,0.14)] text-[var(--amber)] dark:text-[var(--amber)]'}`}>
+                  <span className={`rounded px-2 py-0.5 ${item.type === 'PRODUCT' ? 'bg-[color:rgba(50,178,130,0.14)] text-[var(--mint)]' : 'bg-[color:rgba(245,158,11,0.14)] text-[var(--amber)]'}`}>
                     {item.type === 'PRODUCT' ? t('purchases.type.product') : t('purchases.type.expense')}
                   </span>
                 </td>

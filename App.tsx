@@ -26,7 +26,6 @@ const Treasury = lazy(() => import('./modules/treasury/Treasury').then(m => ({ d
 const Compliance = lazy(() => import('./modules/compliance/Compliance').then(m => ({ default: m.Compliance })));
 const POS = lazy(() => import('./modules/pos/POS').then(m => ({ default: m.POS })));
 const Login = lazy(() => import('./modules/auth/Login').then(m => ({ default: m.Login })));
-const LazyAIAssistant = lazy(() => import('./components/AIAssistant').then(m => ({ default: m.AIAssistant })));
 const LazyHotkeysHelp = lazy(() => import('./components/HotkeysHelp').then(m => ({ default: m.HotkeysHelp })));
 const LazyCommandPalette = lazy(() => import('./components/CommandPalette').then(m => ({ default: m.CommandPalette })));
 const LazyWelcomeGuide = lazy(() => import('./components/WelcomeGuide').then(m => ({ default: m.WelcomeGuide })));
@@ -37,20 +36,17 @@ import { useAuth } from './context/AuthContext';
 import { useHotkeys } from './hooks/useHotkeys';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ScrollToTop } from './components/UIEnhancements';
-import { PrefetchMetricsPanel } from './components/PrefetchMetricsPanel';
 import { migrateFromLocalStorage } from './db/migration';
 import { setupAutoSync } from './services/syncQueue';
 import { setupGlobalErrorHandlers } from './utils/errorMonitoring';
 import { getRecommendedPrefetchBudgets, recordPrefetchSkip, recordRoutePrefetch, recordRoutePrefetchHit } from './utils/performance';
 
-// Loading fallback component
+// Loading fallback component — uses Horizon skeleton tokens
 const ModuleLoader = () => (
-  <div className="p-4 md:p-6 space-y-6">
-    <div className="flex justify-between items-center">
-      <div className="space-y-2">
-        <div className="h-8 w-48 bg-light-hover dark:bg-dark-hover rounded animate-pulse" />
-        <div className="h-4 w-64 bg-light-hover dark:bg-dark-hover rounded animate-pulse" />
-      </div>
+  <div className="p-4 md:p-6" style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <div className="skeleton" style={{ height: 28, width: 192, borderRadius: 'var(--radius-md)' }} />
+      <div className="skeleton" style={{ height: 16, width: 256, borderRadius: 'var(--radius-md)' }} />
     </div>
     <TableSkeleton rows={10} columns={6} />
   </div>
@@ -61,7 +57,6 @@ const AppLayout: React.FC = () => {
   const [showHotkeysHelp, setShowHotkeysHelp] = useState(false);
   const [showWelcome, setShowWelcome] = useState(false);
   const [showUserGuide, setShowUserGuide] = useState(false);
-  const [copilotOpen, setCopilotOpen] = useState(() => localStorage.getItem('gas.copilot.open') !== 'false');
   const location = useLocation();
   const navigate = useNavigate();
   const locationState = (location.state as { openInSheet?: boolean; backgroundPath?: string } | null) ?? null;
@@ -147,10 +142,6 @@ const AppLayout: React.FC = () => {
     localStorage.setItem('gas_seen_welcome', 'true');
   };
 
-  useEffect(() => {
-    localStorage.setItem('gas.copilot.open', copilotOpen ? 'true' : 'false');
-  }, [copilotOpen]);
-
   // Register Global Hotkeys
   useHotkeys([
     { key: '1', altKey: true, action: () => navigate('/') },
@@ -162,7 +153,7 @@ const AppLayout: React.FC = () => {
     { key: '7', altKey: true, action: () => navigate('/reports') },
     { key: '8', altKey: true, action: () => navigate('/planning') },
     { key: '0', altKey: true, action: () => navigate('/pos') }, // Shortcut for POS
-    { key: 'j', systemKey: true, action: () => setCopilotOpen(prev => !prev) },
+
     { key: '?', shiftKey: true, action: () => setShowHotkeysHelp(true) },
   ]);
 
@@ -187,20 +178,13 @@ const AppLayout: React.FC = () => {
           <HeaderRail
             currentPath={location.pathname}
             onOpenNav={() => setSidebarOpen(true)}
-            onOpenCopilot={() => setCopilotOpen(prev => !prev)}
-            isCopilotOpen={copilotOpen}
+
           />
         ) : undefined
       }
       tasksDock={!isPosMode ? <TasksDock /> : undefined}
     >
       <div className="relative flex min-w-0 flex-1 flex-col">
-        {import.meta.env.DEV && !isPosMode && (
-          <div className="hidden xl:block absolute bottom-20 right-4 z-50">
-            <PrefetchMetricsPanel />
-          </div>
-        )}
-
         <Suspense fallback={<ModuleLoader />}>
           <Routes
             location={
@@ -236,11 +220,6 @@ const AppLayout: React.FC = () => {
         {!isPosMode && (
           <>
             <SyncIndicator />
-            {copilotOpen ? (
-              <Suspense fallback={null}>
-                <LazyAIAssistant />
-              </Suspense>
-            ) : null}
             <ScrollToTop />
           </>
         )}
@@ -357,7 +336,31 @@ const ProtectedApp: React.FC = () => {
 
   if (!isAuthenticated) {
     return (
-      <Suspense fallback={<div className="flex items-center justify-center h-screen"><div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary"></div></div>}>
+      <Suspense
+        fallback={
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              height: '100dvh',
+              background: 'var(--bg-canvas)',
+            }}
+          >
+            <span
+              style={{
+                width: 36,
+                height: 36,
+                borderRadius: '50%',
+                border: '3px solid var(--border-hair)',
+                borderTopColor: 'var(--iris)',
+                display: 'inline-block',
+                animation: 'spin .7s linear infinite',
+              }}
+            />
+          </div>
+        }
+      >
         <Login />
       </Suspense>
     );

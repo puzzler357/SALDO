@@ -8,104 +8,145 @@ interface BillPaperProps {
 }
 
 export const BillPaper: React.FC<BillPaperProps> = ({ bill, settings }) => {
-  const subtotal = bill.subtotal || bill.items.reduce((sum, i) => sum + i.total, 0);
-  const tax = bill.taxAmount || 0;
+  const subtotal  = bill.subtotal || bill.items.reduce((sum, i) => sum + i.total, 0);
+  const tax       = bill.taxAmount || 0;
+  const issueDate = new Date(bill.date).toLocaleDateString('ru-RU');
+  const dueDate   = new Date(bill.dueDate).toLocaleDateString('ru-RU');
+
+  const hasBankDetails =
+    settings.bankName || settings.bankCode || settings.swift ||
+    settings.accountNumber || settings.currencyAccountNumber ||
+    settings.correspondentAccount || settings.bankAddress;
 
   return (
     <div className="bg-white text-black p-8 max-w-[210mm] mx-auto min-h-[297mm] relative text-sm" id="bill-print-area">
-      {/* Header */}
-      <div className="flex justify-between items-start mb-8 border-b-2 border-black/80 pb-4">
+
+      {/* ── Header ── */}
+      <div className="flex justify-between items-start mb-6 border-b-2 border-black pb-4">
         <div>
-          <h1 className="text-3xl font-bold uppercase tracking-wider mb-1">СЧЕТ ПОСТАВЩИКА</h1>
-          <div className="text-black/70">Вх. № {bill.number}</div>
+          <h1 className="text-3xl font-extrabold uppercase tracking-wider mb-1">Счет поставщика</h1>
+          <div className="text-black/60">Вх. № {bill.number} &nbsp;•&nbsp; от {issueDate}</div>
         </div>
         <div className="text-right">
-          <h2 className="font-bold text-lg">{settings.companyName || 'Наша Компания'}</h2>
-          <p className="text-black/60 text-xs">Дата: {new Date(bill.date).toLocaleDateString()}</p>
-          <p className="text-black/60 text-xs">Срок оплаты: {new Date(bill.dueDate).toLocaleDateString()}</p>
+          <div className="font-bold text-base">{settings.companyName || 'Наша компания'}</div>
+          {settings.taxId && <div className="text-xs text-black/55">ИНН: {settings.taxId}</div>}
+          <div className="text-xs text-black/55">Срок оплаты: {dueDate}</div>
         </div>
       </div>
 
-      {/* Supplier Info */}
-      <div className="mb-8 p-4 border border-black/20 rounded-lg bg-black/[0.03]">
-        <div className="text-xs text-black/60 uppercase font-bold mb-1">Поставщик:</div>
-        <div className="text-lg font-medium">{bill.supplierName}</div>
+      {/* ── Parties ── */}
+      <div className="mb-6 grid grid-cols-2 gap-6">
+        {/* Our company */}
+        <div className="rounded border border-black/12 bg-black/[0.03] p-3">
+          <div className="mb-1 text-[10px] font-bold uppercase tracking-widest text-black/45">Получатель</div>
+          <div className="font-semibold">{settings.companyName || '—'}</div>
+          {settings.taxId        && <div className="text-xs text-black/70 mt-0.5">ИНН: {settings.taxId}</div>}
+          {settings.legalAddress && <div className="text-xs text-black/70 mt-0.5">Юр. адрес: {settings.legalAddress}</div>}
+          {settings.physicalAddress && <div className="text-xs text-black/70 mt-0.5">Физ. адрес: {settings.physicalAddress}</div>}
+          {settings.phone        && <div className="text-xs text-black/70 mt-0.5">Тел.: {settings.phone}</div>}
+          {settings.email        && <div className="text-xs text-black/70 mt-0.5">Email: {settings.email}</div>}
+        </div>
+
+        {/* Supplier */}
+        <div className="rounded border border-black/12 bg-black/[0.03] p-3">
+          <div className="mb-1 text-[10px] font-bold uppercase tracking-widest text-black/45">Поставщик</div>
+          <div className="font-semibold">{bill.supplierName}</div>
+        </div>
       </div>
 
-      {/* Items Table */}
-      <table className="w-full mb-8 border-collapse">
+      {/* ── Items Table ── */}
+      <table className="w-full mb-6 border-collapse text-sm">
         <thead>
-          <tr className="bg-black/[0.06] border-b border-black/20">
-            <th className="py-2 px-4 text-left font-bold text-xs uppercase">№</th>
-            <th className="py-2 px-4 text-left font-bold text-xs uppercase">Тип</th>
-            <th className="py-2 px-4 text-left font-bold text-xs uppercase">Описание</th>
-            <th className="py-2 px-4 text-right font-bold text-xs uppercase">Кол-во</th>
-            <th className="py-2 px-4 text-right font-bold text-xs uppercase">Цена</th>
-            <th className="py-2 px-4 text-right font-bold text-xs uppercase">Сумма</th>
+          <tr className="bg-black/[0.05] border-b border-black/20">
+            <th className="py-2 px-3 text-left text-[10px] font-bold uppercase tracking-wide">№</th>
+            <th className="py-2 px-3 text-left text-[10px] font-bold uppercase tracking-wide">Тип</th>
+            <th className="py-2 px-3 text-left text-[10px] font-bold uppercase tracking-wide">Описание</th>
+            <th className="py-2 px-3 text-right text-[10px] font-bold uppercase tracking-wide">Кол-во</th>
+            <th className="py-2 px-3 text-right text-[10px] font-bold uppercase tracking-wide">Цена</th>
+            <th className="py-2 px-3 text-right text-[10px] font-bold uppercase tracking-wide">Сумма</th>
           </tr>
         </thead>
         <tbody>
-          {bill.items.map((item, index) => (
-            <tr key={item.id} className="border-b border-black/15">
-              <td className="py-3 px-4 text-black/60 w-10">{index + 1}</td>
-              <td className="py-3 px-4 text-xs uppercase text-black/60">
+          {bill.items.map((item, idx) => (
+            <tr key={item.id} className="border-b border-black/10">
+              <td className="py-2.5 px-3 text-black/50 w-8">{idx + 1}</td>
+              <td className="py-2.5 px-3 text-xs text-black/55 uppercase">
                 {item.type === 'PRODUCT' ? 'Товар' : 'Услуга'}
               </td>
-              <td className="py-3 px-4">{item.description}</td>
-              <td className="py-3 px-4 text-right">{item.quantity}</td>
-              <td className="py-3 px-4 text-right">{formatCurrency(item.unitPrice)}</td>
-              <td className="py-3 px-4 text-right font-medium">{formatCurrency(item.total)}</td>
+              <td className="py-2.5 px-3">{item.description}</td>
+              <td className="py-2.5 px-3 text-right">{item.quantity}</td>
+              <td className="py-2.5 px-3 text-right">{formatCurrency(item.unitPrice)}</td>
+              <td className="py-2.5 px-3 text-right font-medium">{formatCurrency(item.total)}</td>
             </tr>
           ))}
         </tbody>
       </table>
 
-      {/* Totals */}
-      <div className="flex justify-end mb-12">
-        <div className="w-1/2">
-          <div className="flex justify-between py-2 border-b border-black/15">
-            <span className="font-medium">Итого без налогов:</span>
-            <span>{formatCurrency(subtotal)}</span>
+      {/* ── Totals ── */}
+      <div className="flex justify-end mb-8">
+        <div className="w-64">
+          <div className="flex justify-between py-1.5 border-b border-black/10">
+            <span className="text-black/70">Итого без налогов:</span>
+            <span className="font-medium">{formatCurrency(subtotal)}</span>
           </div>
           {tax > 0 && (
-            <div className="flex justify-between py-2 border-b border-black/15">
-              <span className="font-medium">Входящий НДС ({bill.taxRate || 0}%):</span>
-              <span>{formatCurrency(tax)}</span>
+            <div className="flex justify-between py-1.5 border-b border-black/10">
+              <span className="text-black/70">Входящий НДС ({bill.taxRate || 0}%):</span>
+              <span className="font-medium">{formatCurrency(tax)}</span>
             </div>
           )}
-          <div className="flex justify-between py-2 text-xl font-bold mt-2 border-t-2 border-black">
+          <div className="flex justify-between pt-2 mt-1 border-t-2 border-black text-base font-extrabold">
             <span>ИТОГО К ОПЛАТЕ:</span>
             <span>{formatCurrency(bill.total)}</span>
           </div>
         </div>
       </div>
 
-      {/* Notes */}
-      {bill.notes && (
-        <div className="mb-8">
-          <div className="text-xs font-bold uppercase text-black/60">Примечания:</div>
-          <div className="text-sm italic">{bill.notes}</div>
+      {/* ── Bank Details ── */}
+      {hasBankDetails && (
+        <div className="mb-8 rounded border border-black/15 p-3">
+          <div className="mb-2 text-[10px] font-bold uppercase tracking-widest text-black/45">Банковские реквизиты получателя</div>
+          <div className="grid grid-cols-2 gap-x-6 gap-y-1 text-xs">
+            {settings.bankName              && <Row label="Банк" value={settings.bankName} />}
+            {settings.bankCode              && <Row label="Код банка (МФО/БИК)" value={settings.bankCode} mono />}
+            {settings.swift                 && <Row label="SWIFT / BIC" value={settings.swift} mono />}
+            {settings.bankAddress           && <Row label="Адрес банка" value={settings.bankAddress} />}
+            {settings.accountNumber         && <Row label="Расчётный счёт" value={settings.accountNumber} mono />}
+            {settings.currencyAccountNumber && <Row label="Валютный счёт" value={settings.currencyAccountNumber} mono />}
+            {settings.correspondentAccount  && <Row label="Корр. счёт" value={settings.correspondentAccount} mono />}
+          </div>
         </div>
       )}
 
-      {/* Signatures */}
-      <div className="grid grid-cols-2 gap-12 mt-auto pt-12">
-        <div>
-          <div className="border-t border-black/40 w-full pt-2 text-xs text-center uppercase tracking-wider">
-            Принял (Склад / Ответственный)
-          </div>
+      {/* ── Notes ── */}
+      {bill.notes && (
+        <div className="mb-6">
+          <div className="text-[10px] font-bold uppercase tracking-widest text-black/45 mb-1">Примечания</div>
+          <div className="text-sm italic text-black/70">{bill.notes}</div>
         </div>
-        <div>
-          <div className="border-t border-black/40 w-full pt-2 text-xs text-center uppercase tracking-wider">
-            Утвердил (Бухгалтер)
-          </div>
+      )}
+
+      {/* ── Signatures ── */}
+      <div className="mt-auto grid grid-cols-2 gap-12 pt-10">
+        <div className="border-t border-black/40 pt-2 text-center text-[10px] uppercase tracking-widest text-black/55">
+          Принял (Склад / Ответственный)
+        </div>
+        <div className="border-t border-black/40 pt-2 text-center text-[10px] uppercase tracking-widest text-black/55">
+          Утвердил (Бухгалтер)
         </div>
       </div>
 
-      {/* Footer */}
-      <div className="absolute bottom-0 left-0 w-full text-center text-xs text-black/40 pb-8 print:block hidden">
-        Документ системы GAS • {new Date().toLocaleString()}
+      {/* ── Footer (print only) ── */}
+      <div className="absolute bottom-0 left-0 hidden w-full pb-6 text-center text-[10px] text-black/35 print:block">
+        Документ системы GAS • {new Date().toLocaleString('ru-RU')}
       </div>
     </div>
   );
 };
+
+const Row: React.FC<{ label: string; value: string; mono?: boolean }> = ({ label, value, mono }) => (
+  <div className="flex gap-1">
+    <span className="text-black/50 shrink-0">{label}:</span>
+    <span className={mono ? 'font-mono' : ''}>{value}</span>
+  </div>
+);

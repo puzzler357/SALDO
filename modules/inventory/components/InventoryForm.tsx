@@ -16,6 +16,8 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ onSave, onCancel }
     sku: '',
     name: '',
     unit: 'шт',
+    quantity: '',
+    averageCost: '',
     salesPrice: '',
     category: ''
   });
@@ -28,8 +30,8 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ onSave, onCancel }
       sku: formData.sku,
       name: formData.name,
       unit: formData.unit,
-      quantity: 0, // Initial quantity is 0, must use "Purchase" to add stock
-      averageCost: 0,
+      quantity: Number(formData.quantity) || 0,
+      averageCost: Number(formData.averageCost) || 0,
       salesPrice: Number(formData.salesPrice) || 0,
       category: formData.category || 'Без категории'
     });
@@ -78,6 +80,33 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ onSave, onCancel }
           placeholder="Ex: MacBook Pro 14"
         />
       </Field>
+
+      <div className="grid gap-4 md:grid-cols-2">
+        <Field label={t('common.quantity')}>
+          <Input
+            type="number"
+            min="0"
+            step="0.01"
+            value={formData.quantity}
+            onChange={(e) => setFormData({ ...formData, quantity: e.target.value })}
+            placeholder="0"
+            inputClassName="font-mono"
+          />
+        </Field>
+
+        <Field label={t('inventory.table.cost')}>
+          <Input
+            type="number"
+            min="0"
+            step="0.01"
+            value={formData.averageCost}
+            onChange={(e) => setFormData({ ...formData, averageCost: e.target.value })}
+            placeholder="0.00"
+            leadingIcon="money"
+            inputClassName="font-mono"
+          />
+        </Field>
+      </div>
 
       <div className="grid gap-4 md:grid-cols-2">
         <Field label={t('inventory.form.category')}>

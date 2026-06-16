@@ -18,6 +18,7 @@ import {
   WarehousesDB,
   WorkOrdersDB,
   PurchaseOrdersDB,
+  InventoryDB,
 } from '../db/helpers';
 
 interface AccountingContextType {
@@ -55,10 +56,12 @@ interface AccountingContextType {
   postInvoice: (id: string) => void;
   payInvoice: (id: string, paymentDetails: { date: string, amount: number, accountId: string }) => void;
   voidInvoice: (id: string) => void;
+  deleteInvoice: (id: string) => void;
   
   addBill: (bill: Omit<Bill, 'id' | 'status'>) => void;
   postBill: (id: string) => void;
   payBill: (id: string, paymentDetails: { date: string, amount: number, accountId: string }) => void;
+  deleteBill: (id: string) => void;
   
   addContact: (contact: Omit<Contact, 'id'>) => void;
   updateContact: (id: string, updates: Partial<Contact>) => void;
@@ -76,6 +79,7 @@ interface AccountingContextType {
   deleteWarehouse: (id: string) => void;
   transferStock: (itemId: string, fromWhId: string, toWhId: string, qty: number) => void;
   adjustStock: (itemId: string, warehouseId: string, newQuantity: number, adjustmentAccountId: string, reason: string) => void;
+  deleteInventoryItem: (id: string) => void;
   
   addWorkOrder: (wo: Omit<WorkOrder, 'id'>) => void;
   updateWorkOrder: (id: string, updates: Partial<WorkOrder>) => void;
@@ -105,6 +109,17 @@ const AccountingContext = createContext<AccountingContextType | undefined>(undef
 const DEFAULT_SETTINGS: SystemSettings = {
   companyName: 'Моя Компания',
   taxId: '',
+  phone: '',
+  email: '',
+  legalAddress: '',
+  physicalAddress: '',
+  bankName: '',
+  bankAddress: '',
+  bankCode: '',
+  swift: '',
+  accountNumber: '',
+  currencyAccountNumber: '',
+  correspondentAccount: '',
   defaultTaxRate: 0,
   accountMapping: {
     defaultCash: '',
@@ -132,9 +147,52 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const [contacts, setContacts] = useState<Contact[]>(() => JSON.parse(localStorage.getItem('gas_contacts') || '[]'));
   const [projects, setProjects] = useState<Project[]>(() => JSON.parse(localStorage.getItem('gas_projects') || '[]'));
   const [boms, setBoms] = useState<BillOfMaterials[]>(() => JSON.parse(localStorage.getItem('gas_boms') || '[]'));
-  const [warehouses, setWarehouses] = useState<Warehouse[]>(() => JSON.parse(localStorage.getItem('gas_warehouses') || '[{"id":"wh1","name":"Основной Склад","isDefault":true}]'));
+  const [warehouses, setWarehouses] = useState<Warehouse[]>(() => JSON.parse(localStorage.getItem('gas_warehouses') || '[]'));
   const [workOrders, setWorkOrders] = useState<WorkOrder[]>(() => JSON.parse(localStorage.getItem('gas_workorders') || '[]'));
   const [purchaseOrders, setPurchaseOrders] = useState<PurchaseOrder[]>(() => JSON.parse(localStorage.getItem('gas_purchaseorders') || '[]'));
+
+  // On startup: merge InventoryDB items into localStorage, then replay any posted bills whose
+  // stock updates were lost (bills posted before items existed in localStorage).
+  useEffect(() => {
+    InventoryDB.getAll().then(dbItems => {
+      const lsItems = JSON.parse(localStorage.getItem('gas_inventory') || '[]') as InventoryItem[];
+      const lsIds = new Set(lsItems.map((i: InventoryItem) => i.id));
+      const missing = dbItems.filter(i => !lsIds.has(i.id));
+      const merged: InventoryItem[] = [...lsItems, ...missing];
+
+      // Replay posted/paid bills that haven't been applied to localStorage yet
+      const syncedBillIds: string[] = JSON.parse(localStorage.getItem('gas_inventory_synced_bills') || '[]');
+      const syncedSet = new Set(syncedBillIds);
+      const billsToReplay = bills.filter(b => (b.status === 'POSTED' || b.status === 'PAID') && !syncedSet.has(b.id));
+
+      billsToReplay.forEach(bill => {
+        const whId = bill.warehouseId || warehouses[0]?.id;
+        if (!whId) return;
+        bill.items.forEach(line => {
+          if (line.type === 'PRODUCT' && line.inventoryItemId) {
+            const idx = merged.findIndex(i => i.id === line.inventoryItemId);
+            if (idx > -1) {
+              const item = merged[idx];
+              const currentQty = item.stockByLocation?.[whId] || 0;
+              const oldVal = item.quantity * (item.averageCost || 0);
+              const newQty = item.quantity + line.quantity;
+              const newAvg = newQty > 0 ? (oldVal + line.total) / newQty : 0;
+              merged[idx] = {
+                ...item,
+                quantity: newQty,
+                averageCost: newAvg,
+                stockByLocation: { ...item.stockByLocation, [whId]: currentQty + line.quantity },
+              };
+            }
+          }
+        });
+        syncedBillIds.push(bill.id);
+      });
+
+      localStorage.setItem('gas_inventory', JSON.stringify(merged));
+      localStorage.setItem('gas_inventory_synced_bills', JSON.stringify(syncedBillIds));
+    });
+  }, [bills, warehouses]);
 
   // Effects to save data
   useEffect(() => localStorage.setItem('gas_accounts', JSON.stringify(accounts)), [accounts]);
@@ -437,6 +495,12 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     logAction('VOID_TRANSACTION', 'Voided invoice', id);
   };
 
+  const deleteInvoice = (id: string) => {
+    setInvoices(prev => prev.filter(i => i.id !== id));
+    InvoicesDB.delete(id).catch(console.error);
+    logAction('DELETE', 'Deleted invoice', id);
+  };
+
   // --- POS Atomic Transaction ---
   const processPOSSale = (data: {
     items: InvoiceItem[];
@@ -625,6 +689,14 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
     if (inventoryUpdated) {
       localStorage.setItem('gas_inventory', JSON.stringify(inventoryItems));
+      // Sync to InventoryDB (Dexie) so Manufacturing module sees updated stock/cost
+      inventoryItems.forEach(item => {
+        InventoryDB.update(item.id, {
+          quantity: item.quantity,
+          averageCost: item.averageCost,
+          stockByLocation: item.stockByLocation,
+        }).catch(console.error);
+      });
     }
 
     setBills(prev => prev.map(b => b.id === id ? { ...b, status: 'POSTED' } : b));
@@ -654,6 +726,17 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     }
     
     logAction('PAY_BILL', `Paid bill ${bill.number}`, id);
+  };
+
+  const deleteBill = (id: string) => {
+    setBills(prev => prev.filter(b => b.id !== id));
+    BillsDB.delete(id).catch(console.error);
+    logAction('DELETE', 'Deleted bill', id);
+  };
+
+  const deleteInventoryItem = (id: string) => {
+    InventoryDB.delete(id).catch(console.error);
+    logAction('DELETE', 'Deleted inventory item', id);
   };
 
   // --- Contacts ---
@@ -686,7 +769,6 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         
         // Deduct Stock
         const currentQty = item.stockByLocation?.[srcWhId] || 0;
-        if (currentQty < consumeQty) throw new Error(`Insufficient stock for ${item.name}`);
         
         const cost = item.averageCost * consumeQty;
         totalCost += cost;
@@ -839,8 +921,12 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     if (!po) throw new Error('PO not found');
     
     // Create Bill
+    const billNumber = po.number
+      .replace(/^ЗП-/, 'СП-')
+      .replace(/^PO-/, 'BILL-')
+      .replace('PO', 'BILL');
     addBill({
-      number: po.number.replace('PO', 'BILL'),
+      number: billNumber,
       date: new Date().toISOString().split('T')[0],
       dueDate: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
       supplierName: po.supplierName,
@@ -868,8 +954,8 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       accounts, transactions, settings, recurringTemplates, auditLog, invoices, bills, contacts, projects, boms, warehouses, workOrders, purchaseOrders,
       addTransaction, voidTransaction, getAccountBalance, addAccount, deleteAccount, importData, updateSettings,
       addRecurringTemplate, updateRecurringTemplate, deleteRecurringTemplate, processRecurring, logAction, clearAuditLog,
-      addInvoice, postInvoice, payInvoice, voidInvoice, addBill, postBill, payBill, addContact, updateContact, deleteContact, addProject, updateProject, deleteProject,
-      addBOM, deleteBOM, produceItem, addWarehouse, deleteWarehouse, transferStock, adjustStock,
+      addInvoice, postInvoice, payInvoice, voidInvoice, deleteInvoice, addBill, postBill, payBill, deleteBill, addContact, updateContact, deleteContact, addProject, updateProject, deleteProject,
+      addBOM, deleteBOM, produceItem, addWarehouse, deleteWarehouse, transferStock, adjustStock, deleteInventoryItem,
       addWorkOrder, updateWorkOrder, deleteWorkOrder, toggleReconciled,
       addPurchaseOrder, updatePurchaseOrder, deletePurchaseOrder, convertPOtoBill,
       processPOSSale

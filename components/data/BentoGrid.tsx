@@ -1,20 +1,20 @@
-import { type HTMLAttributes } from 'react';
+import { type HTMLAttributes, type CSSProperties } from 'react';
 import { cn } from '../primitives/utils';
 
 interface BentoGridProps extends HTMLAttributes<HTMLDivElement> {
-  cols?: 12;
+  cols?: number;
   gap?: number;
 }
 
-export function BentoGrid({ cols = 12, gap = 3, className, children, ...props }: BentoGridProps) {
+export function BentoGrid({ cols = 12, gap = 3, className, children, style, ...props }: BentoGridProps) {
   return (
     <div
-      className={cn(
-        'grid',
-        cols === 12 && 'grid-cols-12',
-        className
-      )}
-      style={{ gap: `var(--space-${gap})` }}
+      className={cn('grid', className)}
+      style={{
+        gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
+        gap: `${gap * 4}px`,
+        ...style,
+      }}
       {...props}
     >
       {children}
@@ -34,17 +34,18 @@ export function BentoCell({
   spanSm,
   className,
   children,
+  style,
   ...props
 }: BentoCellProps) {
-  const colSpan = `col-span-${spanSm || spanMd || span}`;
-  const mdSpan = spanMd ? `md:col-span-${spanMd}` : undefined;
-  const smSpan = spanSm ? `sm:col-span-${spanSm}` : undefined;
+  // Use inline style — dynamic col-span-N isn't picked up by Tailwind JIT
+  const cellStyle: CSSProperties = {
+    gridColumn: `span ${span} / span ${span}`,
+    minWidth: 0,
+    ...style,
+  };
 
   return (
-    <div
-      className={cn(colSpan, mdSpan, smSpan, className)}
-      {...props}
-    >
+    <div className={cn(className)} style={cellStyle} {...props}>
       {children}
     </div>
   );

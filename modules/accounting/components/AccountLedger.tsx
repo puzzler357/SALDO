@@ -57,20 +57,20 @@ export const AccountLedger: React.FC<AccountLedgerProps> = ({ account, transacti
   return (
     <div className="space-y-4">
       {/* Header */}
-      <div className="flex items-center space-x-4 border-b border-light-border dark:border-dark-border pb-4">
+      <div className="flex items-center space-x-4 border-b border-[var(--border-hair)] pb-4">
         <button 
           onClick={onBack}
-          className="p-2 rounded-lg hover:bg-light-bg dark:hover:bg-dark-bg transition-colors"
+          className="p-2 rounded-lg hover:bg-[var(--bg-sunken)] transition-colors"
         >
           <Icon name="arrowRight" className="w-5 h-5 transform rotate-180" />
         </button>
         <div>
-          <h2 className="text-xl font-bold text-light-text dark:text-dark-text flex items-center">
+          <h2 className="text-xl font-bold text-[var(--text-1)] flex items-center">
             <span className="font-mono mr-2 opacity-75">{account.code}</span>
             {account.name}
           </h2>
-          <div className="text-sm text-light-textSec dark:text-dark-textSec">
-            {t('ledger.title')} • {t(`account.type.${account.type.toLowerCase()}`)} • {t('ledger.balance')}: <span className="font-bold text-light-text dark:text-dark-text">{formatCurrency(account.balance, accountCurrency)}</span>
+          <div className="text-sm text-[var(--text-2)]">
+            {t('ledger.title')} • {t(`account.type.${account.type.toLowerCase()}`)} • {t('ledger.balance')}: <span className="font-bold text-[var(--text-1)]">{formatCurrency(account.balance, accountCurrency)}</span>
           </div>
         </div>
       </div>
@@ -79,20 +79,20 @@ export const AccountLedger: React.FC<AccountLedgerProps> = ({ account, transacti
       <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse">
           <thead>
-            <tr className="bg-light-bg dark:bg-dark-bg border-b border-light-border dark:border-dark-border text-light-textSec dark:text-dark-textSec text-xs uppercase">
-              <th className="py-3 px-4 w-32">{t('common.date')}</th>
-              <th className="py-3 px-4 w-32">Ref</th>
-              <th className="py-3 px-4">{t('common.description')}</th>
-              <th className="py-3 px-4">Корр. счет</th>
-              <th className="py-3 px-4 text-right text-[var(--mint)] dark:text-[var(--mint)]">{t('accounting.debit')} ({accountCurrency})</th>
-              <th className="py-3 px-4 text-right text-[var(--coral)] dark:text-[var(--coral)]">{t('accounting.credit')} ({accountCurrency})</th>
-              <th className="py-3 px-4 text-right font-bold">{t('accounting.table.balance')}</th>
+            <tr className="bg-[var(--bg-sunken)] border-b border-[var(--border-hair)] text-[var(--text-2)] text-xs uppercase">
+              <th className="py-3 px-4 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)] w-32">{t('common.date')}</th>
+              <th className="py-3 px-4 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)] w-32">Ref</th>
+              <th className="py-3 px-4 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)]">{t('common.description')}</th>
+              <th className="py-3 px-4 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)]">Корр. счет</th>
+              <th className="py-3 px-4 text-right text-[var(--mint)]">{t('accounting.debit')} ({accountCurrency})</th>
+              <th className="py-3 px-4 text-right text-[var(--coral)]">{t('accounting.credit')} ({accountCurrency})</th>
+              <th className="py-3 px-4 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)] text-right">{t('accounting.table.balance')}</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-light-border dark:divide-dark-border">
+          <tbody className="divide-y divide-[var(--border-hair)]">
             {ledgerData.length === 0 ? (
                <tr>
-                 <td colSpan={7} className="py-8 text-center text-light-textSec dark:text-dark-textSec">
+                 <td colSpan={7} className="py-8 text-center text-[var(--text-2)]">
                    {t('ledger.empty')}
                  </td>
                </tr>
@@ -102,11 +102,11 @@ export const AccountLedger: React.FC<AccountLedgerProps> = ({ account, transacti
                 const counterAccount = row.isDebit ? row.creditAccountName : row.debitAccountName;
 
                 return (
-                  <tr key={row.id} className={`hover:bg-light-bg dark:hover:bg-dark-bg transition-colors ${isVoided ? 'opacity-50 line-through' : ''}`}>
+                  <tr key={row.id} className={`hover:bg-[var(--bg-sunken)] transition-colors ${isVoided ? 'opacity-50 line-through' : ''}`}>
                     <td className="py-2 px-4 text-sm whitespace-nowrap">{new Date(row.date).toLocaleDateString()}</td>
-                    <td className="py-2 px-4 text-xs font-mono text-light-textSec dark:text-dark-textSec">{row.reference || '-'}</td>
+                    <td className="py-2 px-4 text-xs font-mono text-[var(--text-2)]">{row.reference || '-'}</td>
                     <td className="py-2 px-4 text-sm">{row.description}</td>
-                    <td className="py-2 px-4 text-sm font-mono text-light-textSec dark:text-dark-textSec bg-light-bg dark:bg-dark-bg rounded px-1 w-min whitespace-nowrap">
+                    <td className="py-2 px-4 text-sm font-mono text-[var(--text-2)] bg-[var(--bg-sunken)] rounded px-1 w-min whitespace-nowrap">
                       {counterAccount}
                     </td>
                     <td className="py-2 px-4 text-right font-mono text-sm">

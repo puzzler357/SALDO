@@ -81,7 +81,7 @@ export const AdjustmentModal: React.FC<AdjustmentModalProps> = ({ item, warehous
         </Field>
       </div>
 
-      <div className={`flex items-center justify-between rounded-2xl border p-3 ${diff < 0 ? 'border-[color:var(--coral)]/35 bg-[color:var(--coral)]/12 text-[var(--coral)] dark:border-[color:var(--coral)]/40 dark:bg-[color:var(--coral)]/20 dark:text-[var(--coral)]' : diff > 0 ? 'border-[color:var(--mint)]/35 bg-[color:var(--mint)]/12 text-[var(--mint)] dark:border-[color:var(--mint)]/40 dark:bg-[color:var(--mint)]/20 dark:text-[var(--mint)]' : 'border-[var(--border-hair)] bg-[var(--bg-sunken)] text-[var(--text-3)]'}`}>
+      <div className={`flex items-center justify-between rounded-2xl border p-3 ${diff < 0 ? 'border-[color:var(--coral)]/35 bg-[color:var(--coral)]/12 text-[var(--coral)] dark:border-[color:var(--coral)]/40' : diff > 0 ? 'border-[color:var(--mint)]/35 bg-[color:var(--mint)]/12 text-[var(--mint)] dark:border-[color:var(--mint)]/40' : 'border-[var(--border-hair)] bg-[var(--bg-sunken)] text-[var(--text-3)]'}`}>
         <span className="font-bold text-sm">{t('inventory.adjust.diff')}: {diff > 0 ? '+' : ''}{diff} {item.unit}</span>
         <span className="font-mono text-sm">{formatCurrency(Math.abs(valueDiff))}</span>
       </div>

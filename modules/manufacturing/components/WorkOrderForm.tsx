@@ -37,7 +37,7 @@ export const WorkOrderForm: React.FC<WorkOrderFormProps> = ({ boms, onSave, onCa
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div>
-        <label className="block text-sm font-medium text-light-textSec dark:text-dark-textSec mb-1">
+        <label className="block text-sm font-medium text-[var(--text-2)] mb-1">
           {t('mfg.form.order_number')}
         </label>
         <input
@@ -45,12 +45,12 @@ export const WorkOrderForm: React.FC<WorkOrderFormProps> = ({ boms, onSave, onCa
           required
           value={formData.number}
           onChange={e => setFormData({ ...formData, number: e.target.value })}
-          className="w-full bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg px-3 py-2 text-light-text dark:text-dark-text font-mono outline-none focus:ring-2 focus:ring-primary"
+          className="w-full bg-[var(--bg-sunken)] border border-[var(--border-hair)] rounded-lg px-3 py-2 text-[var(--text-1)] font-mono outline-none focus:ring-2 focus:ring-[var(--iris)]"
         />
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-light-textSec dark:text-dark-textSec mb-1">
+        <label className="block text-sm font-medium text-[var(--text-2)] mb-1">
           {t('mfg.form.select_bom')} *
         </label>
         <Select
@@ -60,13 +60,13 @@ export const WorkOrderForm: React.FC<WorkOrderFormProps> = ({ boms, onSave, onCa
             { value: '__none', label: `-- ${t('cmd.footer.select')} --` },
             ...boms.map((b) => ({ value: b.id, label: b.name })),
           ]}
-          triggerClassName="w-full bg-light-bg dark:bg-dark-bg border-light-border dark:border-dark-border text-light-text dark:text-dark-text"
+          triggerClassName="w-full bg-[var(--bg-sunken)] border-[var(--border-hair)] text-[var(--text-1)]"
         />
       </div>
 
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label className="block text-sm font-medium text-light-textSec dark:text-dark-textSec mb-1">
+          <label className="block text-sm font-medium text-[var(--text-2)] mb-1">
             {t('common.quantity')}
           </label>
           <input
@@ -75,11 +75,11 @@ export const WorkOrderForm: React.FC<WorkOrderFormProps> = ({ boms, onSave, onCa
             required
             value={formData.quantity}
             onChange={e => setFormData({ ...formData, quantity: Number(e.target.value) })}
-            className="w-full bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg px-3 py-2 text-light-text dark:text-dark-text outline-none focus:ring-2 focus:ring-primary"
+            className="w-full bg-[var(--bg-sunken)] border border-[var(--border-hair)] rounded-lg px-3 py-2 text-[var(--text-1)] outline-none focus:ring-2 focus:ring-[var(--iris)]"
           />
         </div>
         <div>
-          <label className="block text-sm font-medium text-light-textSec dark:text-dark-textSec mb-1">
+          <label className="block text-sm font-medium text-[var(--text-2)] mb-1">
             {t('mfg.form.planned_date')}
           </label>
           <input
@@ -87,34 +87,34 @@ export const WorkOrderForm: React.FC<WorkOrderFormProps> = ({ boms, onSave, onCa
             required
             value={formData.dueDate}
             onChange={e => setFormData({ ...formData, dueDate: e.target.value })}
-            className="w-full bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg px-3 py-2 text-light-text dark:text-dark-text outline-none focus:ring-2 focus:ring-primary"
+            className="w-full bg-[var(--bg-sunken)] border border-[var(--border-hair)] rounded-lg px-3 py-2 text-[var(--text-1)] outline-none focus:ring-2 focus:ring-[var(--iris)]"
           />
         </div>
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-light-textSec dark:text-dark-textSec mb-1">
+        <label className="block text-sm font-medium text-[var(--text-2)] mb-1">
           {t('common.notes')}
         </label>
         <textarea
           rows={3}
           value={formData.notes}
           onChange={e => setFormData({ ...formData, notes: e.target.value })}
-          className="w-full bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg px-3 py-2 text-light-text dark:text-dark-text outline-none focus:ring-2 focus:ring-primary"
+          className="w-full bg-[var(--bg-sunken)] border border-[var(--border-hair)] rounded-lg px-3 py-2 text-[var(--text-1)] outline-none focus:ring-2 focus:ring-[var(--iris)]"
         />
       </div>
 
-      <div className="flex justify-end space-x-3 pt-4 border-t border-light-border dark:border-dark-border mt-2">
+      <div className="flex justify-end space-x-3 pt-4 border-t border-[var(--border-hair)] mt-2">
         <button
           type="button"
           onClick={onCancel}
-          className="px-4 py-2 rounded-lg text-sm font-medium text-light-textSec dark:text-dark-textSec hover:text-light-text dark:hover:text-dark-text hover:bg-light-bg dark:hover:bg-dark-bg transition-colors"
+          className="px-4 py-2 rounded-lg text-sm font-medium text-[var(--text-2)] hover:text-[var(--text-1)] hover:bg-[var(--bg-sunken)] transition-colors"
         >
           {t('common.cancel')}
         </button>
         <button
           type="submit"
-          className="px-4 py-2 rounded-lg text-sm font-medium bg-primary text-white hover:bg-[color:var(--iris)]/85 transition-colors shadow-sm"
+          className="px-4 py-2 rounded-lg text-sm font-medium bg-[var(--iris)] text-white hover:bg-[var(--iris-hover,#4a5ae8)] transition-colors shadow-sm"
         >
           {t('mfg.form.create_btn')}
         </button>

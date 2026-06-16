@@ -110,18 +110,18 @@ export const Treasury: React.FC = () => {
   };
 
   return (
-    <div className="p-6 min-h-screen bg-light-bg dark:bg-dark-bg text-light-text dark:text-dark-text relative overflow-hidden transition-colors duration-300">
+    <div className="p-6 min-h-screen bg-[var(--bg-sunken)] text-[var(--text-1)] relative overflow-hidden transition-colors duration-300">
       {/* Background Decor */}
-      <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-[color:var(--iris)]/5 dark:bg-[color:var(--iris)]/5 rounded-full blur-3xl pointer-events-none"></div>
+      <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-[color:var(--iris)]/5 rounded-full blur-3xl pointer-events-none"></div>
 
       {/* Header */}
       <div className="flex justify-between items-end mb-8 relative z-10">
         <div>
-          <h1 className="text-3xl font-bold font-mono text-light-text dark:text-white flex items-center gap-2">
-            <Icon name="wallet" className="w-8 h-8 text-[var(--iris)] dark:text-[var(--iris)]" />
+          <h1 className="text-3xl font-bold font-mono text-[var(--text-1)] flex items-center gap-2">
+            <Icon name="wallet" className="w-8 h-8 text-[var(--iris)]" />
             {t('treasury.title')}
           </h1>
-          <p className="text-light-textSec dark:text-dark-textSec text-sm mt-1">{t('treasury.subtitle').toUpperCase()}</p>
+          <p className="text-[var(--text-2)] text-sm mt-1">{t('treasury.subtitle').toUpperCase()}</p>
           {showTaskHint && taskHintLabel && (
             <TaskCueChip label={taskHintLabel} isExiting={isTaskHintExiting} />
           )}
@@ -131,7 +131,7 @@ export const Treasury: React.FC = () => {
           <button
             onClick={runQuantumOrchestrator}
             disabled={isProcessing}
-            className="group relative px-6 py-3 bg-light-card dark:bg-dark-card border border-[color:var(--iris)] dark:border-[var(--iris)] text-[var(--iris)] dark:text-[var(--iris)] font-bold font-mono uppercase tracking-wider overflow-hidden hover:text-white dark:hover:text-white transition-colors rounded-lg shadow-sm"
+            className="group relative px-6 py-3 bg-[var(--bg-surface)] border border-[color:var(--iris)] dark:border-[var(--iris)] text-[var(--iris)] font-bold font-mono uppercase tracking-wider overflow-hidden hover:text-white transition-colors rounded-lg shadow-sm"
           >
             <span className="absolute inset-0 w-full h-full bg-[color:var(--iris)] dark:bg-[var(--iris)] translate-y-full group-hover:translate-y-0 transition-transform duration-300"></span>
             <span className="relative flex items-center">
@@ -161,51 +161,51 @@ export const Treasury: React.FC = () => {
         <>
           {/* Liquidity Grid */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8 relative z-10">
-            <div className="bg-light-card dark:bg-dark-card border border-light-border dark:border-dark-border p-6 rounded-lg relative overflow-hidden shadow-sm">
+            <div className="bg-[var(--bg-surface)] border border-[var(--border-hair)] p-6 rounded-lg relative overflow-hidden shadow-sm">
               <div className="absolute right-0 top-0 p-4 opacity-10">
-                <Icon name="wallet" className="w-24 h-24 text-[var(--iris)] dark:text-[var(--mint)]" />
+                <Icon name="wallet" className="w-24 h-24 text-[var(--iris)]" />
               </div>
-              <h3 className="text-light-textSec dark:text-dark-textSec font-mono text-xs uppercase mb-2">{t('treasury.liquidity_total')}</h3>
-              <div className="text-4xl font-bold text-light-text dark:text-white font-mono tracking-tight">{formatCurrency(totalLiquidity)}</div>
+              <h3 className="text-[var(--text-2)] font-mono text-xs uppercase mb-2">{t('treasury.liquidity_total')}</h3>
+              <div className="text-4xl font-bold text-[var(--text-1)] font-mono tracking-tight">{formatCurrency(totalLiquidity)}</div>
               <div className="mt-4 flex gap-2">
-                <div className="bg-light-bg dark:bg-dark-surface px-3 py-1 rounded text-xs text-[var(--mint)] dark:text-[var(--mint)] border border-[color:var(--mint)]/35 dark:border-[color:var(--mint)]/30 font-medium">
+                <div className="bg-[var(--bg-sunken)] px-3 py-1 rounded text-xs text-[var(--mint)] border border-[color:var(--mint)]/35 font-medium">
                   {t('pos.total')}
                 </div>
               </div>
             </div>
 
-            <div className="bg-light-card dark:bg-dark-card border border-light-border dark:border-dark-border p-6 rounded-lg shadow-sm">
-              <h3 className="text-light-textSec dark:text-dark-textSec font-mono text-xs uppercase mb-2">{t('treasury.structure')}</h3>
+            <div className="bg-[var(--bg-surface)] border border-[var(--border-hair)] p-6 rounded-lg shadow-sm">
+              <h3 className="text-[var(--text-2)] font-mono text-xs uppercase mb-2">{t('treasury.structure')}</h3>
               <div className="space-y-3 mt-4">
                 <div>
-                  <div className="flex justify-between text-xs mb-1 font-medium text-light-text dark:text-dark-text">
+                  <div className="flex justify-between text-xs mb-1 font-medium text-[var(--text-1)]">
                     <span>{t('treasury.bank')}</span>
-                    <span className="text-[var(--iris)] dark:text-[var(--iris)]">{formatCurrency(totalBank)}</span>
+                    <span className="text-[var(--iris)]">{formatCurrency(totalBank)}</span>
                   </div>
-                  <div className="w-full bg-light-border dark:bg-dark-surface h-1.5 rounded-full overflow-hidden">
+                  <div className="w-full bg-[var(--bg-sunken)] h-1.5 rounded-full overflow-hidden">
                     <div className="h-full bg-[color:var(--iris)] dark:bg-[var(--iris)]" style={{ width: `${(totalBank / totalLiquidity) * 100}%` }}></div>
                   </div>
                 </div>
                 <div>
-                  <div className="flex justify-between text-xs mb-1 font-medium text-light-text dark:text-dark-text">
+                  <div className="flex justify-between text-xs mb-1 font-medium text-[var(--text-1)]">
                     <span>{t('treasury.cash')}</span>
-                    <span className="text-[var(--iris)] dark:text-[var(--iris)]">{formatCurrency(totalCash)}</span>
+                    <span className="text-[var(--iris)]">{formatCurrency(totalCash)}</span>
                   </div>
-                  <div className="w-full bg-light-border dark:bg-dark-surface h-1.5 rounded-full overflow-hidden">
+                  <div className="w-full bg-[var(--bg-sunken)] h-1.5 rounded-full overflow-hidden">
                     <div className="h-full bg-[color:var(--iris)]/80 dark:bg-[var(--iris)]" style={{ width: `${(totalCash / totalLiquidity) * 100}%` }}></div>
                   </div>
                 </div>
               </div>
             </div>
 
-            <div className="bg-light-card dark:bg-dark-card border border-light-border dark:border-dark-border p-6 rounded-lg shadow-sm">
-              <h3 className="text-light-textSec dark:text-dark-textSec font-mono text-xs uppercase mb-2">{t('treasury.payables_cover')}</h3>
-              <div className="text-2xl font-bold text-light-text dark:text-white font-mono mb-2">{formatCurrency(upcomingPayables)}</div>
-              <div className="text-xs text-light-textSec dark:text-dark-textSec">{t('treasury.forecast')}</div>
-              <div className="mt-4 pt-4 border-t border-light-border dark:border-dark-border">
+            <div className="bg-[var(--bg-surface)] border border-[var(--border-hair)] p-6 rounded-lg shadow-sm">
+              <h3 className="text-[var(--text-2)] font-mono text-xs uppercase mb-2">{t('treasury.payables_cover')}</h3>
+              <div className="text-2xl font-bold text-[var(--text-1)] font-mono mb-2">{formatCurrency(upcomingPayables)}</div>
+              <div className="text-xs text-[var(--text-2)]">{t('treasury.forecast')}</div>
+              <div className="mt-4 pt-4 border-t border-[var(--border-hair)]">
                 <div className="flex justify-between items-center text-sm">
-                  <span className="text-xs uppercase text-light-textSec dark:text-dark-textSec">{t('treasury.margin')}</span>
-                  <span className={`font-mono font-bold ${totalLiquidity > upcomingPayables ? 'text-[var(--mint)] dark:text-[var(--mint)]' : 'text-[var(--coral)] dark:text-[var(--coral)]'}`}>
+                  <span className="text-xs uppercase text-[var(--text-2)]">{t('treasury.margin')}</span>
+                  <span className={`font-mono font-bold ${totalLiquidity > upcomingPayables ? 'text-[var(--mint)]' : 'text-[var(--coral)]'}`}>
                     {upcomingPayables > 0 ? (totalLiquidity / upcomingPayables).toFixed(1) : '∞'}x
                   </span>
                 </div>
@@ -218,7 +218,7 @@ export const Treasury: React.FC = () => {
             <div className="animate-fade-in-up">
               <div className="flex items-center space-x-2 mb-4">
                 <div className="h-px bg-[color:var(--iris)] dark:bg-[var(--iris)] flex-1 opacity-30 dark:opacity-50"></div>
-                <span className="text-[var(--iris)] dark:text-[var(--iris)] font-mono text-xs font-bold bg-light-card dark:bg-dark-card border border-[color:var(--iris)] dark:border-[var(--iris)] px-3 py-1 rounded">
+                <span className="text-[var(--iris)] font-mono text-xs font-bold bg-[var(--bg-surface)] border border-[color:var(--iris)] dark:border-[var(--iris)] px-3 py-1 rounded">
                   {t('treasury.plan_generated')}
                 </span>
                 <div className="h-px bg-[color:var(--iris)] dark:bg-[var(--iris)] flex-1 opacity-30 dark:opacity-50"></div>
@@ -226,29 +226,29 @@ export const Treasury: React.FC = () => {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {suggestions.map((sug) => (
-                  <div key={sug.id} className="bg-light-card dark:bg-dark-card border border-light-border dark:border-dark-border p-5 rounded-lg group hover:border-[color:var(--iris)] dark:hover:border-[var(--iris)] transition-colors relative overflow-hidden shadow-sm">
+                  <div key={sug.id} className="bg-[var(--bg-surface)] border border-[var(--border-hair)] p-5 rounded-lg group hover:border-[color:var(--iris)] dark:hover:border-[var(--iris)] transition-colors relative overflow-hidden shadow-sm">
                     <div className={`absolute top-0 left-0 w-1 h-full ${sug.priority === 'HIGH' ? 'bg-[color:var(--coral)] dark:bg-[var(--coral)]' : 'bg-[color:var(--iris)] dark:bg-[var(--iris)]'}`}></div>
                     <div className="flex justify-between items-start mb-2 pl-3">
-                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${sug.type === 'TRANSFER' ? 'bg-[color:var(--iris)]/15 text-[var(--iris)] dark:bg-[color:var(--iris)]/20 dark:text-[var(--iris)]' : 'bg-[color:var(--amber)]/15 text-[var(--amber)] dark:bg-[color:var(--amber)]/20 dark:text-[var(--amber)]'}`}>
+                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${sug.type === 'TRANSFER' ? 'bg-[color:var(--iris)]/15 text-[var(--iris)]' : 'bg-[color:var(--amber)]/15 text-[var(--amber)]'}`}>
                         {t(`treasury.suggestion.${sug.type.toLowerCase()}`)}
                       </span>
-                      <span className="text-xs font-mono text-light-textSec dark:text-dark-textSec">{sug.priority}</span>
+                      <span className="text-xs font-mono text-[var(--text-2)]">{sug.priority}</span>
                     </div>
                     <div className="pl-3">
-                      <p className="text-light-text dark:text-white font-medium mb-2">{sug.description}</p>
+                      <p className="text-[var(--text-1)] font-medium mb-2">{sug.description}</p>
                       {sug.amount > 0 && (
-                        <div className="text-2xl font-bold font-mono text-light-text dark:text-white mb-2">
+                        <div className="text-2xl font-bold font-mono text-[var(--text-1)] mb-2">
                           {formatCurrency(sug.amount)}
                         </div>
                       )}
                       {sug.fromAccount && (
-                        <div className="text-xs text-light-textSec dark:text-dark-textSec font-mono mt-2">
-                          {sug.fromAccount} <span className="text-[var(--iris)] dark:text-[var(--iris)]">→</span> {sug.toAccount}
+                        <div className="text-xs text-[var(--text-2)] font-mono mt-2">
+                          {sug.fromAccount} <span className="text-[var(--iris)]">→</span> {sug.toAccount}
                         </div>
                       )}
                     </div>
                     {sug.type === 'TRANSFER' && (
-                      <button className="mt-4 w-full py-2 bg-light-bg dark:bg-dark-surface hover:bg-[color:var(--iris)] hover:text-white dark:hover:bg-[var(--iris)] dark:hover:text-white text-[var(--iris)] dark:text-[var(--iris)] font-bold text-xs uppercase tracking-wider transition-colors border border-[color:var(--iris)]/20 dark:border-[color:var(--iris)]/30 rounded-md">
+                      <button className="mt-4 w-full py-2 bg-[var(--bg-sunken)] hover:bg-[color:var(--iris)] hover:text-white text-[var(--iris)] font-bold text-xs uppercase tracking-wider transition-colors border border-[color:var(--iris)]/20 rounded-md">
                         {t('common.confirm')}
                       </button>
                     )}

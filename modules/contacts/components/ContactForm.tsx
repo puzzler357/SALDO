@@ -6,45 +6,68 @@ import { Select } from '../../../components/primitives';
 interface ContactFormProps {
   onSave: (data: Omit<Contact, 'id'>) => void;
   onCancel: () => void;
+  initialData?: Contact;
 }
 
-export const ContactForm: React.FC<ContactFormProps> = ({ onSave, onCancel }) => {
+const inputCls = "w-full bg-[var(--bg-sunken)] border border-[var(--border-hair)] rounded-lg px-3 py-2 text-[var(--text-1)] outline-none focus:ring-2 focus:ring-[var(--iris)]";
+const labelCls = "block text-sm font-medium text-[var(--text-2)] mb-1";
+const sectionCls = "text-[10px] font-bold uppercase tracking-widest text-[var(--text-3)] mb-3 mt-5 border-b border-[var(--border-hair)] pb-1";
+
+export const ContactForm: React.FC<ContactFormProps> = ({ onSave, onCancel, initialData }) => {
   const { t } = useLanguage();
   const [formData, setFormData] = useState({
-    name: '',
-    type: 'CUSTOMER' as ContactType,
-    phone: '',
-    email: '',
-    taxId: '',
-    address: '',
-    notes: ''
+    name: initialData?.name ?? '',
+    type: (initialData?.type ?? 'CUSTOMER') as ContactType,
+    phone: initialData?.phone ?? '',
+    email: initialData?.email ?? '',
+    taxId: initialData?.taxId ?? '',
+    address: initialData?.address ?? '',
+    legalAddress: initialData?.legalAddress ?? '',
+    physicalAddress: initialData?.physicalAddress ?? '',
+    bankName: initialData?.bankName ?? '',
+    bankAddress: initialData?.bankAddress ?? '',
+    bankCode: initialData?.bankCode ?? '',
+    swift: initialData?.swift ?? '',
+    accountNumber: initialData?.accountNumber ?? '',
+    currencyAccountNumber: initialData?.currencyAccountNumber ?? '',
+    correspondentAccount: initialData?.correspondentAccount ?? '',
+    notes: initialData?.notes ?? ''
   });
+
+  const set = (field: string) => (e: React.ChangeEvent<HTMLInputElement>) =>
+    setFormData({ ...formData, [field]: e.target.value });
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     onSave(formData);
   };
 
+  const handleArrowNav = (e: React.KeyboardEvent<HTMLFormElement>) => {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    const active = document.activeElement as HTMLElement;
+    if (active.tagName !== 'INPUT') return;
+    const inputs = Array.from(
+      e.currentTarget.querySelectorAll<HTMLInputElement>('input:not([disabled]):not([type="hidden"])')
+    );
+    const idx = inputs.indexOf(active as HTMLInputElement);
+    if (idx === -1) return;
+    e.preventDefault();
+    const next = e.key === 'ArrowDown' ? inputs[idx + 1] : inputs[idx - 1];
+    next?.focus();
+  };
+
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <form onSubmit={handleSubmit} onKeyDown={handleArrowNav} className="space-y-4">
+
+      {/* Общая информация */}
       <div>
-        <label className="block text-sm font-medium text-light-textSec dark:text-dark-textSec mb-1">
-          {t('contacts.table.name')} *
-        </label>
-        <input
-          type="text"
-          required
-          value={formData.name}
-          onChange={e => setFormData({...formData, name: e.target.value})}
-          className="w-full bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg px-3 py-2 text-light-text dark:text-dark-text outline-none focus:ring-2 focus:ring-primary"
-        />
+        <label className={labelCls}>{t('contacts.table.name')} *</label>
+        <input type="text" required value={formData.name} onChange={set('name')} className={inputCls} />
       </div>
 
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label className="block text-sm font-medium text-light-textSec dark:text-dark-textSec mb-1">
-            {t('contacts.table.type')}
-          </label>
+          <label className={labelCls}>{t('contacts.table.type')}</label>
           <Select
             value={formData.type}
             onValueChange={(value) => setFormData({ ...formData, type: value as ContactType })}
@@ -53,70 +76,85 @@ export const ContactForm: React.FC<ContactFormProps> = ({ onSave, onCancel }) =>
               { value: 'SUPPLIER', label: t('contacts.type.supplier') },
               { value: 'BOTH', label: t('contacts.type.both') },
             ]}
-            triggerClassName="w-full bg-light-bg dark:bg-dark-bg border-light-border dark:border-dark-border text-light-text dark:text-dark-text"
+            triggerClassName="w-full bg-[var(--bg-sunken)] border-[var(--border-hair)] text-[var(--text-1)]"
           />
         </div>
         <div>
-          <label className="block text-sm font-medium text-light-textSec dark:text-dark-textSec mb-1">
-            Tax ID / ИНН
-          </label>
-          <input
-            type="text"
-            value={formData.taxId}
-            onChange={e => setFormData({...formData, taxId: e.target.value})}
-            className="w-full bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg px-3 py-2 text-light-text dark:text-dark-text outline-none focus:ring-2 focus:ring-primary"
-          />
+          <label className={labelCls}>Tax ID / ИНН</label>
+          <input type="text" value={formData.taxId} onChange={set('taxId')} className={inputCls} />
         </div>
       </div>
 
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label className="block text-sm font-medium text-light-textSec dark:text-dark-textSec mb-1">
-            Phone
-          </label>
-          <input
-            type="text"
-            value={formData.phone}
-            onChange={e => setFormData({...formData, phone: e.target.value})}
-            className="w-full bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg px-3 py-2 text-light-text dark:text-dark-text outline-none focus:ring-2 focus:ring-primary"
-          />
+          <label className={labelCls}>{t('settings.company.phone')}</label>
+          <input type="tel" value={formData.phone} onChange={set('phone')} placeholder="+993 12 45-67-89" className={inputCls} />
         </div>
         <div>
-          <label className="block text-sm font-medium text-light-textSec dark:text-dark-textSec mb-1">
-            Email
-          </label>
-          <input
-            type="email"
-            value={formData.email}
-            onChange={e => setFormData({...formData, email: e.target.value})}
-            className="w-full bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg px-3 py-2 text-light-text dark:text-dark-text outline-none focus:ring-2 focus:ring-primary"
-          />
+          <label className={labelCls}>Email</label>
+          <input type="email" value={formData.email} onChange={set('email')} className={inputCls} />
         </div>
       </div>
 
-      <div>
-        <label className="block text-sm font-medium text-light-textSec dark:text-dark-textSec mb-1">
-          Address
-        </label>
-        <input
-          type="text"
-          value={formData.address}
-          onChange={e => setFormData({...formData, address: e.target.value})}
-          className="w-full bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg px-3 py-2 text-light-text dark:text-dark-text outline-none focus:ring-2 focus:ring-primary"
-        />
+      {/* Адреса */}
+      <div className={sectionCls}>{t('settings.company.section.address')}</div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label className={labelCls}>{t('settings.company.legal_address')}</label>
+          <input type="text" value={formData.legalAddress} onChange={set('legalAddress')} className={inputCls} />
+        </div>
+        <div>
+          <label className={labelCls}>{t('settings.company.physical_address')}</label>
+          <input type="text" value={formData.physicalAddress} onChange={set('physicalAddress')} className={inputCls} />
+        </div>
       </div>
 
-      <div className="flex justify-end space-x-3 pt-4 border-t border-light-border dark:border-dark-border mt-6">
+      {/* Банковские реквизиты */}
+      <div className={sectionCls}>{t('settings.company.section.bank')}</div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label className={labelCls}>{t('settings.company.bank')}</label>
+          <input type="text" value={formData.bankName} onChange={set('bankName')} className={inputCls} />
+        </div>
+        <div>
+          <label className={labelCls}>{t('settings.company.bank_address')}</label>
+          <input type="text" value={formData.bankAddress} onChange={set('bankAddress')} className={inputCls} />
+        </div>
+        <div>
+          <label className={labelCls}>{t('settings.company.bank_code')}</label>
+          <input type="text" value={formData.bankCode} onChange={set('bankCode')} className={inputCls} />
+        </div>
+        <div>
+          <label className={labelCls}>{t('settings.company.swift')}</label>
+          <input type="text" value={formData.swift} onChange={set('swift')} className={inputCls} />
+        </div>
+        <div>
+          <label className={labelCls}>{t('settings.company.account')}</label>
+          <input type="text" value={formData.accountNumber} onChange={set('accountNumber')} className={inputCls} />
+        </div>
+        <div>
+          <label className={labelCls}>{t('settings.company.currency_account')}</label>
+          <input type="text" value={formData.currencyAccountNumber} onChange={set('currencyAccountNumber')} className={inputCls} />
+        </div>
+        <div className="md:col-span-2">
+          <label className={labelCls}>{t('settings.company.correspondent_account')}</label>
+          <input type="text" value={formData.correspondentAccount} onChange={set('correspondentAccount')} className={inputCls} />
+        </div>
+      </div>
+
+      <div className="flex justify-end space-x-3 pt-4 border-t border-[var(--border-hair)] mt-6">
         <button
           type="button"
           onClick={onCancel}
-          className="px-4 py-2 rounded-lg text-sm font-medium text-light-textSec dark:text-dark-textSec hover:text-light-text dark:hover:text-dark-text hover:bg-light-bg dark:hover:bg-dark-bg transition-colors"
+          className="px-4 py-2 rounded-lg text-sm font-medium text-[var(--text-2)] hover:text-[var(--text-1)] hover:bg-[var(--bg-sunken)] transition-colors"
         >
           {t('common.cancel')}
         </button>
         <button
           type="submit"
-          className="px-4 py-2 rounded-lg text-sm font-medium bg-primary text-white hover:bg-[color:var(--iris)]/85 transition-colors shadow-sm"
+          className="px-4 py-2 rounded-lg text-sm font-medium bg-[var(--iris)] text-white hover:bg-[var(--iris-hover,#4a5ae8)] transition-colors shadow-sm"
         >
           {t('common.save')}
         </button>

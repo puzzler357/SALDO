@@ -47,7 +47,7 @@ export const RecurringForm: React.FC<RecurringFormProps> = ({ accounts, onSave, 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div>
-        <label className="block text-sm font-medium text-light-textSec dark:text-dark-textSec mb-1">
+        <label className="block text-sm font-medium text-[var(--text-2)] mb-1">
           {t('recurring.form.desc')}
         </label>
         <input
@@ -56,13 +56,13 @@ export const RecurringForm: React.FC<RecurringFormProps> = ({ accounts, onSave, 
           placeholder={t('recurring.form.desc_ph')}
           value={formData.description}
           onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-          className="w-full bg-light-card dark:bg-dark-card border border-light-border dark:border-dark-border rounded-lg px-3 py-2 text-light-text dark:text-dark-text focus:ring-2 focus:ring-blue-500 outline-none"
+          className="w-full bg-[var(--bg-surface)] border border-[var(--border-hair)] rounded-lg px-3 py-2 text-[var(--text-1)] focus:ring-2 focus:ring-[var(--iris)] outline-none"
         />
       </div>
 
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label className="block text-sm font-medium text-light-textSec dark:text-dark-textSec mb-1">
+          <label className="block text-sm font-medium text-[var(--text-2)] mb-1">
             {t('common.amount')} (TMT)
           </label>
           <input
@@ -71,11 +71,11 @@ export const RecurringForm: React.FC<RecurringFormProps> = ({ accounts, onSave, 
             min="0.01"
             value={formData.amount}
             onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
-            className="w-full bg-light-card dark:bg-dark-card border border-light-border dark:border-dark-border rounded-lg px-3 py-2 text-light-text dark:text-dark-text focus:ring-2 focus:ring-blue-500 outline-none font-mono"
+            className="w-full bg-[var(--bg-surface)] border border-[var(--border-hair)] rounded-lg px-3 py-2 text-[var(--text-1)] focus:ring-2 focus:ring-[var(--iris)] outline-none font-mono"
           />
         </div>
         <div>
-          <label className="block text-sm font-medium text-light-textSec dark:text-dark-textSec mb-1">
+          <label className="block text-sm font-medium text-[var(--text-2)] mb-1">
             {t('recurring.form.frequency')}
           </label>
           <Select
@@ -87,38 +87,38 @@ export const RecurringForm: React.FC<RecurringFormProps> = ({ accounts, onSave, 
               { value: 'MONTHLY', label: t('freq.monthly') },
               { value: 'YEARLY', label: t('freq.yearly') },
             ]}
-            triggerClassName="w-full bg-light-card dark:bg-dark-card border-light-border dark:border-dark-border text-light-text dark:text-dark-text"
+            triggerClassName="w-full bg-[var(--bg-surface)] border-[var(--border-hair)] text-[var(--text-1)]"
           />
         </div>
       </div>
 
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label className="block text-sm font-medium text-light-textSec dark:text-dark-textSec mb-1">
+          <label className="block text-sm font-medium text-[var(--text-2)] mb-1">
             {t('recurring.form.debit')}
           </label>
           <Select
             value={formData.debitAccountId || '__none'}
             onValueChange={(value) => setFormData({ ...formData, debitAccountId: value === '__none' ? '' : value })}
             options={[{ value: '__none', label: `${t('cmd.footer.select')}...` }, ...accountOptions]}
-            triggerClassName="w-full bg-light-card dark:bg-dark-card border-light-border dark:border-dark-border text-light-text dark:text-dark-text"
+            triggerClassName="w-full bg-[var(--bg-surface)] border-[var(--border-hair)] text-[var(--text-1)]"
           />
         </div>
         <div>
-          <label className="block text-sm font-medium text-light-textSec dark:text-dark-textSec mb-1">
+          <label className="block text-sm font-medium text-[var(--text-2)] mb-1">
             {t('recurring.form.credit')}
           </label>
           <Select
             value={formData.creditAccountId || '__none'}
             onValueChange={(value) => setFormData({ ...formData, creditAccountId: value === '__none' ? '' : value })}
             options={[{ value: '__none', label: `${t('cmd.footer.select')}...` }, ...accountOptions]}
-            triggerClassName="w-full bg-light-card dark:bg-dark-card border-light-border dark:border-dark-border text-light-text dark:text-dark-text"
+            triggerClassName="w-full bg-[var(--bg-surface)] border-[var(--border-hair)] text-[var(--text-1)]"
           />
         </div>
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-light-textSec dark:text-dark-textSec mb-1">
+        <label className="block text-sm font-medium text-[var(--text-2)] mb-1">
           {t('recurring.form.next_date')}
         </label>
         <input
@@ -126,21 +126,21 @@ export const RecurringForm: React.FC<RecurringFormProps> = ({ accounts, onSave, 
           required
           value={formData.nextRunDate}
           onChange={(e) => setFormData({ ...formData, nextRunDate: e.target.value })}
-          className="w-full bg-light-card dark:bg-dark-card border border-light-border dark:border-dark-border rounded-lg px-3 py-2 text-light-text dark:text-dark-text focus:ring-2 focus:ring-blue-500 outline-none"
+          className="w-full bg-[var(--bg-surface)] border border-[var(--border-hair)] rounded-lg px-3 py-2 text-[var(--text-1)] focus:ring-2 focus:ring-[var(--iris)] outline-none"
         />
       </div>
 
-      <div className="flex justify-end space-x-3 pt-4 border-t border-light-border dark:border-dark-border mt-4">
+      <div className="flex justify-end space-x-3 pt-4 border-t border-[var(--border-hair)] mt-4">
         <button
           type="button"
           onClick={onCancel}
-          className="px-4 py-2 rounded-lg text-sm font-medium text-light-textSec dark:text-dark-textSec hover:text-light-text dark:hover:text-dark-text hover:bg-light-bg dark:hover:bg-dark-bg transition-colors"
+          className="px-4 py-2 rounded-lg text-sm font-medium text-[var(--text-2)] hover:text-[var(--text-1)] hover:bg-[var(--bg-sunken)] transition-colors"
         >
           {t('common.cancel')}
         </button>
         <button
           type="submit"
-          className="px-4 py-2 rounded-lg text-sm font-medium bg-primary text-white hover:bg-[color:var(--iris)]/85 transition-colors shadow-sm"
+          className="px-4 py-2 rounded-lg text-sm font-medium bg-[var(--iris)] text-white hover:bg-[var(--iris-hover,#4a5ae8)] transition-colors shadow-sm"
         >
           {t('recurring.create')}
         </button>

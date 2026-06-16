@@ -200,7 +200,7 @@ export const InventoryAnalytics: React.FC = () => {
 
             <div className="flex items-center justify-between rounded-lg border border-[color:rgba(245,158,11,0.35)] bg-[color:rgba(245,158,11,0.12)] p-3">
               <div>
-                <div className="font-semibold text-[var(--amber)] dark:text-[var(--amber)]">
+                <div className="font-semibold text-[var(--amber)]">
                   Category B
                 </div>
                 <div className="text-sm text-[var(--text-2)]">
@@ -209,7 +209,7 @@ export const InventoryAnalytics: React.FC = () => {
                 </div>
               </div>
               <div className="text-right">
-                <div className="font-bold text-[var(--amber)] dark:text-[var(--amber)]">
+                <div className="font-bold text-[var(--amber)]">
                   {formatCurrency(abcSummary[1]?.value || 0)}
                 </div>
                 <div className="text-sm text-[var(--text-2)]">~15% of value</div>

@@ -74,7 +74,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ invoice, settings, o
         <div className="flex gap-4 w-full print:hidden">
           <button
             onClick={handlePrint}
-            className="flex-1 py-3 bg-light-hover dark:bg-dark-hover hover:bg-light-border dark:hover:bg-dark-border text-light-text dark:text-dark-text rounded-xl font-bold flex items-center justify-center transition-colors"
+            className="flex-1 py-3 bg-[var(--bg-sunken)] hover:bg-[var(--border-hair)] dark:hover:bg-dark-border text-[var(--text-1)] rounded-xl font-bold flex items-center justify-center transition-colors"
           >
             <Icon name="document-text" className="w-5 h-5 mr-2" />
             {t('common.print')}

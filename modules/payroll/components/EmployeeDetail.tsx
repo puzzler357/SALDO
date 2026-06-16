@@ -10,10 +10,11 @@ import { PayslipPaper } from './PayslipPaper';
 interface EmployeeDetailProps {
   employee: Employee;
   onBack: () => void;
+  onEdit: () => void;
   transactions: Transaction[];
 }
 
-export const EmployeeDetail: React.FC<EmployeeDetailProps> = ({ employee, onBack, transactions }) => {
+export const EmployeeDetail: React.FC<EmployeeDetailProps> = ({ employee, onBack, onEdit, transactions }) => {
   const { t } = useLanguage();
   const { settings } = useAccounting();
   const [printTx, setPrintTx] = useState<Transaction | null>(null);
@@ -37,60 +38,69 @@ export const EmployeeDetail: React.FC<EmployeeDetailProps> = ({ employee, onBack
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="bg-light-card dark:bg-dark-card p-6 rounded-xl border border-light-border dark:border-dark-border shadow-sm flex justify-between items-center">
+      <div className="bg-[var(--bg-surface)] p-6 rounded-xl border border-[var(--border-hair)] shadow-sm flex justify-between items-center">
         <div className="flex items-center gap-4">
-          <button onClick={onBack} className="p-2 hover:bg-light-hover dark:hover:bg-dark-hover rounded-lg text-light-textSec dark:text-dark-textSec">
+          <button onClick={onBack} className="p-2 hover:bg-[var(--bg-sunken)] rounded-lg text-[var(--text-2)]">
             <Icon name="arrowRight" className="w-5 h-5 transform rotate-180" />
           </button>
           <div>
-            <h1 className="text-2xl font-bold text-light-text dark:text-dark-text">{employee.firstName} {employee.lastName}</h1>
-            <div className="text-sm text-light-textSec dark:text-dark-textSec">{employee.position} • {employee.department}</div>
+            <h1 className="text-2xl font-bold text-[var(--text-1)]">{employee.firstName} {employee.lastName}</h1>
+            <div className="text-sm text-[var(--text-2)]">{employee.position} • {employee.department}</div>
           </div>
         </div>
-        <div className="text-right">
-          <div className="text-xs text-light-textSec dark:text-dark-textSec uppercase">Оклад</div>
-          <div className="text-xl font-bold text-light-text dark:text-dark-text">{formatCurrency(employee.salary)}</div>
+        <div className="flex items-center gap-3">
+          <div className="text-right">
+            <div className="text-xs text-[var(--text-2)] uppercase">Оклад</div>
+            <div className="text-xl font-bold text-[var(--text-1)]">{formatCurrency(employee.salary)}</div>
+          </div>
+          <button
+            onClick={onEdit}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium bg-[var(--iris)]/15 text-[var(--iris)] hover:bg-[var(--iris)]/25 transition-colors"
+          >
+            <Icon name="pencil" className="w-4 h-4" />
+            Редактировать
+          </button>
         </div>
       </div>
 
       {/* Stats */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="bg-light-card dark:bg-dark-card p-4 rounded-xl border border-light-border dark:border-dark-border">
-          <div className="text-xs text-light-textSec dark:text-dark-textSec uppercase font-bold mb-1">Всего выплачено (YTD)</div>
+        <div className="bg-[var(--bg-surface)] p-4 rounded-xl border border-[var(--border-hair)]">
+          <div className="text-xs text-[var(--text-2)] uppercase font-bold mb-1">Всего выплачено (YTD)</div>
           <div className="text-2xl font-bold text-[var(--mint)]">{formatCurrency(totalPaid)}</div>
         </div>
-        <div className="bg-light-card dark:bg-dark-card p-4 rounded-xl border border-light-border dark:border-dark-border">
-          <div className="text-xs text-light-textSec dark:text-dark-textSec uppercase font-bold mb-1">Статус</div>
+        <div className="bg-[var(--bg-surface)] p-4 rounded-xl border border-[var(--border-hair)]">
+          <div className="text-xs text-[var(--text-2)] uppercase font-bold mb-1">Статус</div>
           <div className={`text-lg font-bold ${employee.status === 'ACTIVE' ? 'text-[var(--mint)]' : 'text-[var(--coral)]'}`}>
             {t(`payroll.status.${employee.status.toLowerCase().replace('_', '')}` as any) || employee.status}
           </div>
         </div>
-        <div className="bg-light-card dark:bg-dark-card p-4 rounded-xl border border-light-border dark:border-dark-border">
-          <div className="text-xs text-light-textSec dark:text-dark-textSec uppercase font-bold mb-1">Дата найма</div>
-          <div className="text-lg font-bold text-light-text dark:text-dark-text">{new Date(employee.joinedDate).toLocaleDateString()}</div>
+        <div className="bg-[var(--bg-surface)] p-4 rounded-xl border border-[var(--border-hair)]">
+          <div className="text-xs text-[var(--text-2)] uppercase font-bold mb-1">Дата найма</div>
+          <div className="text-lg font-bold text-[var(--text-1)]">{new Date(employee.joinedDate).toLocaleDateString()}</div>
         </div>
       </div>
 
       {/* History */}
-      <div className="bg-light-card dark:bg-dark-card rounded-xl border border-light-border dark:border-dark-border shadow-sm overflow-hidden">
-        <div className="p-4 border-b border-light-border dark:border-dark-border">
-          <h3 className="font-bold text-light-text dark:text-dark-text">{t('payroll.history')}</h3>
+      <div className="bg-[var(--bg-surface)] rounded-xl border border-[var(--border-hair)] shadow-sm overflow-hidden">
+        <div className="p-4 border-b border-[var(--border-hair)]">
+          <h3 className="font-bold text-[var(--text-1)]">{t('payroll.history')}</h3>
         </div>
         <table className="w-full text-left text-sm">
           <thead>
-            <tr className="bg-light-hover dark:bg-dark-hover text-light-textSec dark:text-dark-textSec font-medium">
-              <th className="py-3 px-4">Дата</th>
-              <th className="py-3 px-4">Описание</th>
-              <th className="py-3 px-4 text-right">Сумма</th>
-              <th className="py-3 px-4 text-center">Действия</th>
+            <tr className="bg-[var(--bg-sunken)] text-[var(--text-2)] font-medium">
+              <th className="py-3 px-4 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)]">Дата</th>
+              <th className="py-3 px-4 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)]">Описание</th>
+              <th className="py-3 px-4 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)] text-right">Сумма</th>
+              <th className="py-3 px-4 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)] text-center">Действия</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-light-border dark:divide-dark-border">
+          <tbody className="divide-y divide-[var(--border-hair)]">
             {payments.map(tx => (
-              <tr key={tx.id} className="hover:bg-light-hover dark:hover:bg-dark-hover">
-                <td className="py-3 px-4 text-light-text dark:text-dark-text">{new Date(tx.date).toLocaleDateString()}</td>
-                <td className="py-3 px-4 text-light-text dark:text-dark-text">{tx.description}</td>
-                <td className="py-3 px-4 text-right font-mono font-bold text-light-text dark:text-dark-text">
+              <tr key={tx.id} className="hover:bg-[var(--bg-sunken)]">
+                <td className="py-3 px-4 text-[var(--text-1)]">{new Date(tx.date).toLocaleDateString()}</td>
+                <td className="py-3 px-4 text-[var(--text-1)]">{tx.description}</td>
+                <td className="py-3 px-4 text-right font-mono font-bold text-[var(--text-1)]">
                   {formatCurrency(tx.amount)}
                 </td>
                 <td className="py-3 px-4 text-center">
@@ -105,7 +115,7 @@ export const EmployeeDetail: React.FC<EmployeeDetailProps> = ({ employee, onBack
               </tr>
             ))}
             {payments.length === 0 && (
-              <tr><td colSpan={4} className="py-8 text-center text-light-textSec dark:text-dark-textSec">Нет выплат</td></tr>
+              <tr><td colSpan={4} className="py-8 text-center text-[var(--text-2)]">Нет выплат</td></tr>
             )}
           </tbody>
         </table>
@@ -117,7 +127,7 @@ export const EmployeeDetail: React.FC<EmployeeDetailProps> = ({ employee, onBack
           <div className="flex justify-end mb-4 print:hidden">
             <button 
               onClick={() => window.print()} 
-              className="bg-primary text-white px-4 py-2 rounded flex items-center hover:bg-[color:var(--iris)]/85"
+              className="bg-[var(--iris)] text-white px-4 py-2 rounded flex items-center hover:bg-[var(--iris-hover,#4a5ae8)]"
             >
               <Icon name="document-text" className="w-4 h-4 mr-2" /> Печать
             </button>

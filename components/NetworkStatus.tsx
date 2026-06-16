@@ -152,7 +152,7 @@ export const NetworkStatus: React.FC = () => {
             </div>
             <button
               onClick={() => setShowDetails(false)}
-              className="text-light-textSec dark:text-dark-textSec hover:text-light-text dark:hover:text-dark-text"
+              className="text-[var(--text-2)]  hover:text-[var(--text-1)] "
             >
               ×
             </button>
@@ -161,7 +161,7 @@ export const NetworkStatus: React.FC = () => {
           {/* Connection Status */}
           <div className="px-4 py-3 border-b" style={{ borderColor: '#E0E0E0' }}>
             <div className="flex items-center justify-between mb-2">
-              <span className="text-sm text-light-textSec dark:text-dark-textSec">Connection</span>
+              <span className="text-sm text-[var(--text-2)] ">Connection</span>
               <span 
                 className="text-sm font-medium"
                 style={{ color: isOnline ? '#2E7D32' : '#C62828' }}
@@ -171,7 +171,7 @@ export const NetworkStatus: React.FC = () => {
             </div>
 
             {lastSync && (
-              <div className="flex items-center justify-between text-xs text-light-textSec dark:text-dark-textSec">
+              <div className="flex items-center justify-between text-xs text-[var(--text-2)] ">
                 <span>Last Sync</span>
                 <span>{lastSync.toLocaleTimeString()}</span>
               </div>
@@ -182,7 +182,7 @@ export const NetworkStatus: React.FC = () => {
           {queueCount > 0 && (
             <div className="px-4 py-3 border-b" style={{ borderColor: '#E0E0E0' }}>
               <div className="flex items-center justify-between mb-2">
-                <span className="text-sm text-light-textSec dark:text-dark-textSec">Pending Operations</span>
+                <span className="text-sm text-[var(--text-2)] ">Pending Operations</span>
                 <span className="text-sm font-bold text-[var(--amber)]">
                   {queueCount}
                 </span>
@@ -198,7 +198,7 @@ export const NetworkStatus: React.FC = () => {
               )}
 
               {stats && (
-                <div className="mt-2 space-y-1 text-xs text-light-textSec dark:text-dark-textSec">
+                <div className="mt-2 space-y-1 text-xs text-[var(--text-2)] ">
                   <div className="flex justify-between">
                     <span>Pending:</span>
                     <span>{stats.pending}</span>
@@ -256,7 +256,7 @@ export const NetworkStatus: React.FC = () => {
 
           {/* Info */}
           <div 
-            className="px-4 py-2 text-xs text-light-textSec dark:text-dark-textSec border-t border-[var(--border-hair)] bg-[var(--bg-sunken)]"
+            className="px-4 py-2 text-xs text-[var(--text-2)]  border-t border-[var(--border-hair)] bg-[var(--bg-sunken)]"
           >
             {isOnline ? (
               'All changes are being synced automatically'

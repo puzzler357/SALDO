@@ -151,11 +151,10 @@ export function KpiCard({
       </div>
 
       {spark && !isCompact ? (
-        <div className="px-2 pb-2">
+        <div className="px-2 pb-2" style={{ height: 40 }}>
           <Sparkline
             data={spark.map((v, i) => ({ label: String(i), value: v }))}
-            className="h-10 w-full"
-            color={accentVar(accent)}
+            stroke={accentVar(accent)}
           />
         </div>
       ) : null}

@@ -118,10 +118,10 @@ export const SyncIndicator: React.FC = () => {
     <div 
       className={`fixed bottom-4 right-4 px-4 py-2 rounded-full shadow-lg text-sm font-medium flex items-center z-50 transition-all cursor-pointer border no-print ${
         color === 'green'
-          ? 'bg-light-card dark:bg-dark-card border-[color:var(--mint)] text-[var(--mint)] dark:text-[var(--mint)]'
+          ? 'bg-[var(--bg-surface)]  border-[color:var(--mint)] text-[var(--mint)]'
           : color === 'yellow'
-          ? 'bg-light-card dark:bg-dark-card border-[color:var(--amber)] text-[var(--amber)] dark:text-[var(--amber)]'
-          : 'bg-[color:var(--coral)]/10 dark:bg-[color:var(--coral)]/50 border-[color:var(--coral)] text-[var(--coral)] dark:text-[var(--coral)]'
+          ? 'bg-[var(--bg-surface)]  border-[color:var(--amber)] text-[var(--amber)]'
+          : 'bg-[color:var(--coral)]/10 border-[color:var(--coral)] text-[var(--coral)]'
       }`}
       title={tooltipText()}
     >

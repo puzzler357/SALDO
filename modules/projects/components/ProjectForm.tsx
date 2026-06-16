@@ -33,7 +33,7 @@ export const ProjectForm: React.FC<ProjectFormProps> = ({ onSave, onCancel, init
     <form onSubmit={handleSubmit} className="space-y-4">
       <div className="grid grid-cols-3 gap-4">
         <div>
-          <label className="block text-sm font-medium text-light-textSec dark:text-dark-textSec mb-1">
+          <label className="block text-sm font-medium text-[var(--text-2)] mb-1">
             {t('accounting.table.code')} *
           </label>
           <input
@@ -41,12 +41,12 @@ export const ProjectForm: React.FC<ProjectFormProps> = ({ onSave, onCancel, init
             required
             value={formData.code}
             onChange={e => setFormData({...formData, code: e.target.value})}
-            className="w-full bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg px-3 py-2 text-light-text dark:text-dark-text outline-none focus:ring-2 focus:ring-primary font-mono"
+            className="w-full bg-[var(--bg-sunken)] border border-[var(--border-hair)] rounded-lg px-3 py-2 text-[var(--text-1)] outline-none focus:ring-2 focus:ring-[var(--iris)] font-mono"
             placeholder="PRJ-001"
           />
         </div>
         <div className="col-span-2">
-          <label className="block text-sm font-medium text-light-textSec dark:text-dark-textSec mb-1">
+          <label className="block text-sm font-medium text-[var(--text-2)] mb-1">
             {t('projects.form.name')} *
           </label>
           <input
@@ -54,14 +54,14 @@ export const ProjectForm: React.FC<ProjectFormProps> = ({ onSave, onCancel, init
             required
             value={formData.name}
             onChange={e => setFormData({...formData, name: e.target.value})}
-            className="w-full bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg px-3 py-2 text-light-text dark:text-dark-text outline-none focus:ring-2 focus:ring-primary"
+            className="w-full bg-[var(--bg-sunken)] border border-[var(--border-hair)] rounded-lg px-3 py-2 text-[var(--text-1)] outline-none focus:ring-2 focus:ring-[var(--iris)]"
           />
         </div>
       </div>
 
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label className="block text-sm font-medium text-light-textSec dark:text-dark-textSec mb-1">
+          <label className="block text-sm font-medium text-[var(--text-2)] mb-1">
             {t('common.status')}
           </label>
           <Select
@@ -72,11 +72,11 @@ export const ProjectForm: React.FC<ProjectFormProps> = ({ onSave, onCancel, init
               { value: 'ARCHIVED', label: t('projects.status.archived') },
               { value: 'COMPLETED', label: t('projects.status.completed') },
             ]}
-            triggerClassName="w-full bg-light-bg dark:bg-dark-bg border-light-border dark:border-dark-border text-light-text dark:text-dark-text"
+            triggerClassName="w-full bg-[var(--bg-sunken)] border-[var(--border-hair)] text-[var(--text-1)]"
           />
         </div>
         <div>
-          <label className="block text-sm font-medium text-light-textSec dark:text-dark-textSec mb-1">
+          <label className="block text-sm font-medium text-[var(--text-2)] mb-1">
             {t('projects.budget')} (TMT)
           </label>
           <input
@@ -84,59 +84,59 @@ export const ProjectForm: React.FC<ProjectFormProps> = ({ onSave, onCancel, init
             min="0"
             value={formData.budget}
             onChange={e => setFormData({...formData, budget: e.target.value})}
-            className="w-full bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg px-3 py-2 text-light-text dark:text-dark-text outline-none focus:ring-2 focus:ring-primary font-mono"
+            className="w-full bg-[var(--bg-sunken)] border border-[var(--border-hair)] rounded-lg px-3 py-2 text-[var(--text-1)] outline-none focus:ring-2 focus:ring-[var(--iris)] font-mono"
           />
         </div>
       </div>
 
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label className="block text-sm font-medium text-light-textSec dark:text-dark-textSec mb-1">
+          <label className="block text-sm font-medium text-[var(--text-2)] mb-1">
             {t('projects.form.start_date')}
           </label>
           <input
             type="date"
             value={formData.startDate}
             onChange={e => setFormData({...formData, startDate: e.target.value})}
-            className="w-full bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg px-3 py-2 text-light-text dark:text-dark-text outline-none focus:ring-2 focus:ring-primary"
+            className="w-full bg-[var(--bg-sunken)] border border-[var(--border-hair)] rounded-lg px-3 py-2 text-[var(--text-1)] outline-none focus:ring-2 focus:ring-[var(--iris)]"
           />
         </div>
         <div>
-          <label className="block text-sm font-medium text-light-textSec dark:text-dark-textSec mb-1">
+          <label className="block text-sm font-medium text-[var(--text-2)] mb-1">
             {t('projects.form.end_date')}
           </label>
           <input
             type="date"
             value={formData.endDate}
             onChange={e => setFormData({...formData, endDate: e.target.value})}
-            className="w-full bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg px-3 py-2 text-light-text dark:text-dark-text outline-none focus:ring-2 focus:ring-primary"
+            className="w-full bg-[var(--bg-sunken)] border border-[var(--border-hair)] rounded-lg px-3 py-2 text-[var(--text-1)] outline-none focus:ring-2 focus:ring-[var(--iris)]"
           />
         </div>
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-light-textSec dark:text-dark-textSec mb-1">
+        <label className="block text-sm font-medium text-[var(--text-2)] mb-1">
           {t('common.description')}
         </label>
         <textarea
           rows={3}
           value={formData.description}
           onChange={e => setFormData({...formData, description: e.target.value})}
-          className="w-full bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg px-3 py-2 text-light-text dark:text-dark-text outline-none focus:ring-2 focus:ring-primary"
+          className="w-full bg-[var(--bg-sunken)] border border-[var(--border-hair)] rounded-lg px-3 py-2 text-[var(--text-1)] outline-none focus:ring-2 focus:ring-[var(--iris)]"
         />
       </div>
 
-      <div className="flex justify-end space-x-3 pt-4 border-t border-light-border dark:border-dark-border mt-6">
+      <div className="flex justify-end space-x-3 pt-4 border-t border-[var(--border-hair)] mt-6">
         <button
           type="button"
           onClick={onCancel}
-          className="px-4 py-2 rounded-lg text-sm font-medium text-light-textSec dark:text-dark-textSec hover:text-light-text dark:hover:text-dark-text hover:bg-light-hover dark:hover:bg-dark-hover transition-colors"
+          className="px-4 py-2 rounded-lg text-sm font-medium text-[var(--text-2)] hover:text-[var(--text-1)] hover:bg-[var(--bg-sunken)] transition-colors"
         >
           {t('common.cancel')}
         </button>
         <button
           type="submit"
-          className="px-4 py-2 rounded-lg text-sm font-medium bg-primary text-white hover:bg-[color:var(--iris)]/85 transition-colors shadow-sm"
+          className="px-4 py-2 rounded-lg text-sm font-medium bg-[var(--iris)] text-white hover:bg-[var(--iris-hover,#4a5ae8)] transition-colors shadow-sm"
         >
           {t('common.save')}
         </button>

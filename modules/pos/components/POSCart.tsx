@@ -38,26 +38,26 @@ export const POSCart: React.FC<POSCartProps> = ({ items, onUpdateQty, onClear, o
 
   if (isCheckoutOpen) {
     return (
-      <div className="flex-1 flex flex-col bg-light-card dark:bg-dark-card p-6 h-full relative">
-        <button onClick={() => setIsCheckoutOpen(false)} className="absolute top-4 left-4 text-light-textSec dark:text-dark-textSec hover:text-light-text dark:hover:text-dark-text">
+      <div className="flex-1 flex flex-col bg-[var(--bg-surface)] p-6 h-full relative">
+        <button onClick={() => setIsCheckoutOpen(false)} className="absolute top-4 left-4 text-[var(--text-2)] hover:text-[var(--text-1)]">
           <Icon name="arrowRight" className="w-6 h-6 transform rotate-180" />
         </button>
         
         <div className="text-center mb-8 mt-4">
-          <h2 className="text-2xl font-bold text-light-text dark:text-white mb-2">{t('pos.total')}</h2>
-          <div className="text-5xl font-mono font-bold text-primary dark:text-[var(--mint)]">{formatCurrency(total)}</div>
+          <h2 className="text-2xl font-bold text-[var(--text-1)] mb-2">{t('pos.total')}</h2>
+          <div className="text-5xl font-mono font-bold text-[var(--iris)]">{formatCurrency(total)}</div>
         </div>
 
-        <div className="bg-light-hover dark:bg-dark-hover p-1 rounded-xl flex mb-6">
+        <div className="bg-[var(--bg-sunken)] p-1 rounded-xl flex mb-6">
           <button 
             onClick={() => setMethod('CASH')}
-            className={`flex-1 py-3 rounded-lg font-bold text-sm transition-colors ${method === 'CASH' ? 'bg-primary dark:bg-[var(--iris)] text-white dark:text-white shadow-sm' : 'text-light-textSec dark:text-dark-textSec hover:text-light-text dark:hover:text-dark-text'}`}
+            className={`flex-1 py-3 rounded-lg font-bold text-sm transition-colors ${method === 'CASH' ? 'bg-[var(--iris)] text-white shadow-sm' : 'text-[var(--text-2)] hover:text-[var(--text-1)]'}`}
           >
             {t('pos.cash')}
           </button>
           <button 
             onClick={() => setMethod('CARD')}
-            className={`flex-1 py-3 rounded-lg font-bold text-sm transition-colors ${method === 'CARD' ? 'bg-[color:var(--amber)] dark:bg-[color:var(--amber)] text-white shadow-sm' : 'text-light-textSec dark:text-dark-textSec hover:text-light-text dark:hover:text-dark-text'}`}
+            className={`flex-1 py-3 rounded-lg font-bold text-sm transition-colors ${method === 'CARD' ? 'bg-[color:var(--amber)] dark:bg-[color:var(--amber)] text-white shadow-sm' : 'text-[var(--text-2)] hover:text-[var(--text-1)]'}`}
           >
             {t('pos.card')}
           </button>
@@ -66,8 +66,8 @@ export const POSCart: React.FC<POSCartProps> = ({ items, onUpdateQty, onClear, o
         {method === 'CASH' && (
           <div className="flex-1 flex flex-col">
             <div className="flex justify-between items-end mb-2 px-2">
-              <span className="text-light-textSec dark:text-dark-textSec">{t('pos.tendered')}</span>
-              <span className="text-3xl font-mono text-light-text dark:text-white border-b-2 border-light-border dark:border-dark-border min-w-[100px] text-right">
+              <span className="text-[var(--text-2)]">{t('pos.tendered')}</span>
+              <span className="text-3xl font-mono text-[var(--text-1)] border-b-2 border-[var(--border-hair)] min-w-[100px] text-right">
                 {tendered ? formatCurrency(Number(tendered)).replace('TMT', '') : '0.00'}
               </span>
             </div>
@@ -79,8 +79,8 @@ export const POSCart: React.FC<POSCartProps> = ({ items, onUpdateQty, onClear, o
                   onClick={() => handleNumClick(String(key))}
                   className={`rounded-xl text-xl font-bold transition-all active:scale-95 shadow-sm ${
                     key === 'back' 
-                      ? 'bg-[color:var(--coral)]/15 text-[var(--coral)] hover:bg-[color:var(--coral)]/25 dark:bg-[color:var(--coral)]/30 dark:text-[var(--coral)] dark:hover:bg-[color:var(--coral)]/45' 
-                      : 'bg-light-card text-light-text hover:bg-light-hover dark:bg-dark-surface dark:text-dark-text dark:hover:bg-dark-border'
+                      ? 'bg-[color:var(--coral)]/15 text-[var(--coral)] hover:bg-[color:var(--coral)]/25 dark:hover:bg-[color:var(--coral)]/45' 
+                      : 'bg-[var(--bg-surface)] text-[var(--text-1)] hover:bg-[var(--bg-sunken)]  dark:hover:bg-dark-border'
                   }`}
                 >
                   {key === 'back' ? '⌫' : key}
@@ -89,8 +89,8 @@ export const POSCart: React.FC<POSCartProps> = ({ items, onUpdateQty, onClear, o
             </div>
 
             <div className="flex justify-between items-center mb-4 px-2">
-              <span className="text-lg font-bold text-light-textSec dark:text-dark-textSec">{t('pos.change')}</span>
-              <span className="text-3xl font-mono text-light-text dark:text-white">{formatCurrency(change)}</span>
+              <span className="text-lg font-bold text-[var(--text-2)]">{t('pos.change')}</span>
+              <span className="text-3xl font-mono text-[var(--text-1)]">{formatCurrency(change)}</span>
             </div>
           </div>
         )}
@@ -98,7 +98,7 @@ export const POSCart: React.FC<POSCartProps> = ({ items, onUpdateQty, onClear, o
         <button
           onClick={handleConfirm}
           disabled={method === 'CASH' && Number(tendered) < total}
-          className="w-full py-4 bg-[color:var(--mint)] hover:bg-[color:var(--mint)]/85 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold rounded-xl text-xl shadow-lg shadow-[0_14px_36px_rgba(92,214,166,0.20)] dark:shadow-[0_14px_36px_rgba(92,214,166,0.24)] transition-all active:scale-95"
+          className="w-full py-4 bg-[color:var(--mint)] hover:bg-[var(--mint-hover,#1a9e7a)] disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold rounded-xl text-xl shadow-lg shadow-[0_14px_36px_rgba(92,214,166,0.20)] dark:shadow-[0_14px_36px_rgba(92,214,166,0.24)] transition-all active:scale-95"
         >
           {t('pos.confirm')}
         </button>
@@ -109,12 +109,12 @@ export const POSCart: React.FC<POSCartProps> = ({ items, onUpdateQty, onClear, o
   return (
     <div className="flex flex-col h-full">
       {/* Header */}
-      <div className="p-4 border-b border-light-border dark:border-dark-border flex justify-between items-center bg-light-card dark:bg-dark-card">
-        <h2 className="font-bold text-light-text dark:text-white text-lg flex items-center">
-          <Icon name="scan" className="w-5 h-5 mr-2 text-primary dark:text-[var(--iris)]" />
+      <div className="p-4 border-b border-[var(--border-hair)] flex justify-between items-center bg-[var(--bg-surface)]">
+        <h2 className="font-bold text-[var(--text-1)] text-lg flex items-center">
+          <Icon name="scan" className="w-5 h-5 mr-2 text-[var(--iris)]" />
           {t('pos.current_sale')}
         </h2>
-        <button onClick={onClear} className="text-[var(--coral)] hover:text-[color:var(--coral)]/80 dark:text-[var(--coral)] dark:hover:text-[color:var(--coral)]/80 text-sm">
+        <button onClick={onClear} className="text-[var(--coral)] hover:text-[color:var(--coral)]/80 dark:hover:text-[color:var(--coral)]/80 text-sm">
           {t('pos.clear')}
         </button>
       </div>
@@ -122,22 +122,22 @@ export const POSCart: React.FC<POSCartProps> = ({ items, onUpdateQty, onClear, o
       {/* Items */}
       <div className="flex-1 overflow-y-auto p-4 space-y-3">
         {items.map(item => (
-          <div key={item.inventoryItemId} className="bg-light-hover dark:bg-dark-surface p-3 rounded-xl flex justify-between items-center group border border-transparent dark:border-dark-border">
+          <div key={item.inventoryItemId} className="bg-[var(--bg-sunken)] p-3 rounded-xl flex justify-between items-center group border border-transparent ">
             <div className="flex-1">
-              <div className="text-light-text dark:text-white font-medium mb-1">{item.description}</div>
-              <div className="text-xs text-light-textSec dark:text-dark-textSec font-mono">
+              <div className="text-[var(--text-1)] font-medium mb-1">{item.description}</div>
+              <div className="text-xs text-[var(--text-2)] font-mono">
                 {formatCurrency(item.unitPrice)} x {item.quantity}
               </div>
             </div>
             <div className="flex items-center gap-3">
-              <div className="mr-2 font-mono font-bold text-primary dark:text-[var(--iris)]">
+              <div className="mr-2 font-mono font-bold text-[var(--iris)]">
                 {formatCurrency(item.total)}
               </div>
               <div className="flex flex-col gap-1">
-                <button onClick={() => onUpdateQty(item.inventoryItemId, 1)} className="p-1 bg-light-border hover:bg-light-hover dark:bg-dark-border dark:hover:bg-dark-hover rounded text-light-text dark:text-dark-text text-xs">
+                <button onClick={() => onUpdateQty(item.inventoryItemId, 1)} className="p-1 bg-[var(--border-hair)] hover:bg-[var(--bg-sunken)]  rounded text-[var(--text-1)] text-xs">
                   <Icon name="plus" className="w-3 h-3" />
                 </button>
-                <button onClick={() => onUpdateQty(item.inventoryItemId, -1)} className="p-1 bg-light-border hover:bg-light-hover dark:bg-dark-border dark:hover:bg-dark-hover rounded text-light-text dark:text-dark-text text-xs">
+                <button onClick={() => onUpdateQty(item.inventoryItemId, -1)} className="p-1 bg-[var(--border-hair)] hover:bg-[var(--bg-sunken)]  rounded text-[var(--text-1)] text-xs">
                   <span className="w-3 h-3 flex items-center justify-center font-bold">-</span>
                 </button>
               </div>
@@ -145,7 +145,7 @@ export const POSCart: React.FC<POSCartProps> = ({ items, onUpdateQty, onClear, o
           </div>
         ))}
         {items.length === 0 && (
-          <div className="h-full flex flex-col items-center justify-center text-light-textSec dark:text-dark-textSec opacity-50">
+          <div className="h-full flex flex-col items-center justify-center text-[var(--text-2)] opacity-50">
             <Icon name="scan" className="w-16 h-16 mb-4" />
             <p>{t('pos.scan_hint')}</p>
           </div>
@@ -153,26 +153,26 @@ export const POSCart: React.FC<POSCartProps> = ({ items, onUpdateQty, onClear, o
       </div>
 
       {/* Footer */}
-      <div className="p-4 bg-white dark:bg-dark-surface border-t border-light-border dark:border-dark-border">
+      <div className="p-4 bg-[var(--bg-surface)] border-t border-[var(--border-hair)]">
         <div className="space-y-2 mb-4 text-sm">
-          <div className="flex justify-between text-light-textSec dark:text-dark-textSec">
+          <div className="flex justify-between text-[var(--text-2)]">
             <span>{t('pos.subtotal')}</span>
             <span>{formatCurrency(subtotal)}</span>
           </div>
-          <div className="flex justify-between text-light-textSec dark:text-dark-textSec">
+          <div className="flex justify-between text-[var(--text-2)]">
             <span>{t('pos.tax')} ({taxRate}%)</span>
             <span>{formatCurrency(tax)}</span>
           </div>
-          <div className="flex justify-between text-light-text dark:text-white font-bold text-xl pt-2 border-t border-light-border dark:border-dark-border">
+          <div className="flex justify-between text-[var(--text-1)] font-bold text-xl pt-2 border-t border-[var(--border-hair)]">
             <span>{t('pos.total')}</span>
-            <span className="text-primary dark:text-[var(--mint)]">{formatCurrency(total)}</span>
+            <span className="text-[var(--iris)]">{formatCurrency(total)}</span>
           </div>
         </div>
         
         <button
           onClick={() => setIsCheckoutOpen(true)}
           disabled={items.length === 0}
-          className="w-full py-4 rounded-xl bg-primary dark:bg-[var(--iris)] text-white font-bold text-lg shadow-lg shadow-blue-500/20 dark:shadow-[0_16px_42px_rgba(91,107,255,0.35)] transition-all hover:brightness-105 disabled:opacity-50 disabled:cursor-not-allowed active:scale-95"
+          className="w-full py-4 rounded-xl bg-[var(--iris)] text-white font-bold text-lg shadow-lg shadow-[color:var(--iris)]/20 dark:shadow-[0_16px_42px_rgba(91,107,255,0.35)] transition-all hover:brightness-105 disabled:opacity-50 disabled:cursor-not-allowed active:scale-95"
         >
           {t('pos.checkout')}
         </button>

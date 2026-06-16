@@ -11,6 +11,8 @@ interface BulkSelectionToolbarProps {
   onPrimaryAction: () => void;
   secondaryActionLabel?: string;
   onSecondaryAction?: () => void;
+  tertiaryActionLabel?: string;
+  onTertiaryAction?: () => void;
   selectedLabel?: string;
   showInput?: boolean;
 }
@@ -24,6 +26,8 @@ export const BulkSelectionToolbar: React.FC<BulkSelectionToolbarProps> = ({
   onPrimaryAction,
   secondaryActionLabel,
   onSecondaryAction,
+  tertiaryActionLabel,
+  onTertiaryAction,
   selectedLabel = 'Selected',
   showInput = true,
 }) => {
@@ -55,6 +59,12 @@ export const BulkSelectionToolbar: React.FC<BulkSelectionToolbarProps> = ({
         {secondaryActionLabel && onSecondaryAction && (
           <Button size="sm" variant="ghost" onClick={onSecondaryAction}>
             {secondaryActionLabel}
+          </Button>
+        )}
+
+        {tertiaryActionLabel && onTertiaryAction && (
+          <Button size="sm" variant="ghost" onClick={onTertiaryAction}>
+            {tertiaryActionLabel}
           </Button>
         )}
       </div>

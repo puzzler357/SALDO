@@ -50,7 +50,7 @@ export function getDefaultCurrency(language: Language): string {
  * Detect browser language with fallback
  */
 export function detectBrowserLanguage(): Language {
-  const browserLang = navigator.language || navigator.languages?.[0] || 'en';
+  const browserLang = navigator.language || navigator.languages?.[0] || 'ru';
   const langCode = browserLang.split('-')[0].toLowerCase();
 
   // Map browser language codes to app languages
@@ -58,8 +58,8 @@ export function detectBrowserLanguage(): Language {
   if (langCode === 'tk') return Language.TK;
   if (langCode === 'en') return Language.EN;
 
-  // Default fallback
-  return Language.EN;
+  // Default fallback to Russian
+  return Language.RU;
 }
 
 /**

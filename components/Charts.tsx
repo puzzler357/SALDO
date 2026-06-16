@@ -61,8 +61,8 @@ const CustomTooltip: React.FC<CustomTooltipProps> = ({
   if (!active || !payload || !payload.length) return null;
 
   return (
-    <div className="bg-white dark:bg-dark-card p-3 rounded-lg shadow-lg border border-light-border dark:border-dark-border">
-      <p className="text-sm font-semibold mb-2 text-light-text dark:text-dark-text">
+    <div className="bg-[var(--bg-surface)] p-3 rounded-lg shadow-lg border border-[var(--border-hair)] ">
+      <p className="text-sm font-semibold mb-2 text-[var(--text-1)] ">
         {label}
       </p>
       {payload.map((entry, index) => (
@@ -71,10 +71,10 @@ const CustomTooltip: React.FC<CustomTooltipProps> = ({
             className="w-3 h-3 rounded-full"
             style={{ backgroundColor: entry.color }}
           />
-          <span className="text-light-textSec dark:text-dark-textSec">
+          <span className="text-[var(--text-2)] ">
             {entry.name}:
           </span>
-          <span className="font-semibold text-light-text dark:text-dark-text">
+          <span className="font-semibold text-[var(--text-1)] ">
             {formatter
               ? formatter(entry.value as number)
               : currency
@@ -119,15 +119,15 @@ export const ChartContainer: React.FC<ChartContainerProps> = ({
   }, [children, chartAreaHeight]);
 
   return (
-    <div className={`bg-white dark:bg-dark-card rounded-lg p-4 shadow-sm ${className}`} style={{ height: `${height}px` }}>
+    <div className={`bg-[var(--bg-surface)] rounded-lg p-4 shadow-sm ${className}`} style={{ height: `${height}px` }}>
       <div className="flex items-center justify-between mb-4 min-h-8">
-        <h3 className="text-lg font-semibold text-light-text dark:text-dark-text">
+        <h3 className="text-lg font-semibold text-[var(--text-1)] ">
           {title}
         </h3>
         {onExport && (
           <button
             onClick={onExport}
-            className="text-sm text-[var(--iris)] hover:text-[color:var(--iris)]/80 dark:text-[var(--iris)]"
+            className="text-sm text-[var(--iris)] hover:text-[color:var(--iris)]/80"
           >
             Export
           </button>
@@ -167,10 +167,10 @@ export const LineChartComponent: React.FC<LineChartComponentProps> = ({
         <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
         <XAxis
           dataKey={xAxisKey}
-          stroke="var(--text-secondary)"
+          stroke="var(--text-[var(--mint)])"
           style={{ fontSize: '12px' }}
         />
-        <YAxis stroke="var(--text-secondary)" style={{ fontSize: '12px' }} />
+        <YAxis stroke="var(--text-[var(--mint)])" style={{ fontSize: '12px' }} />
         <Tooltip content={<CustomTooltip currency={currency} />} />
         <Legend wrapperStyle={{ fontSize: '12px' }} />
         {lines.map((line, index) => (
@@ -214,10 +214,10 @@ export const BarChartComponent: React.FC<BarChartComponentProps> = ({
         <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
         <XAxis
           dataKey={xAxisKey}
-          stroke="var(--text-secondary)"
+          stroke="var(--text-[var(--mint)])"
           style={{ fontSize: '12px' }}
         />
-        <YAxis stroke="var(--text-secondary)" style={{ fontSize: '12px' }} />
+        <YAxis stroke="var(--text-[var(--mint)])" style={{ fontSize: '12px' }} />
         <Tooltip content={<CustomTooltip currency={currency} />} />
         <Legend wrapperStyle={{ fontSize: '12px' }} />
         {bars.map((bar, index) => (
@@ -281,10 +281,10 @@ export const AreaChartComponent: React.FC<AreaChartComponentProps> = ({
         <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
         <XAxis
           dataKey={xAxisKey}
-          stroke="var(--text-secondary)"
+          stroke="var(--text-[var(--mint)])"
           style={{ fontSize: '12px' }}
         />
-        <YAxis stroke="var(--text-secondary)" style={{ fontSize: '12px' }} />
+        <YAxis stroke="var(--text-[var(--mint)])" style={{ fontSize: '12px' }} />
         <Tooltip content={<CustomTooltip currency={currency} />} />
         <Legend wrapperStyle={{ fontSize: '12px' }} />
         {areas.map((area, index) => (
@@ -402,18 +402,18 @@ export const KPICard: React.FC<KPICardProps> = ({
   currency = false,
 }) => {
   const colorClasses = {
-    primary: 'bg-[color:var(--iris)]/12 dark:bg-[color:var(--iris)]/20 text-[var(--iris)] dark:text-[var(--iris)]',
-    success: 'bg-[color:var(--mint)]/12 dark:bg-[color:var(--mint)]/20 text-[var(--mint)] dark:text-[var(--mint)]',
-    warning: 'bg-[color:var(--amber)]/12 dark:bg-[color:var(--amber)]/20 text-[var(--amber)] dark:text-[var(--amber)]',
-    danger: 'bg-[color:var(--coral)]/12 dark:bg-[color:var(--coral)]/20 text-[var(--coral)] dark:text-[var(--coral)]',
+    primary: 'bg-[color:var(--iris)]/12 text-[var(--iris)]',
+    success: 'bg-[color:var(--mint)]/12 text-[var(--mint)]',
+    warning: 'bg-[color:var(--amber)]/12 text-[var(--amber)]',
+    danger: 'bg-[color:var(--coral)]/12 text-[var(--coral)]',
   };
 
-  const trendColor = trend === 'up' ? 'text-[var(--mint)]' : trend === 'down' ? 'text-[var(--coral)]' : 'text-light-textSec dark:text-dark-textSec';
+  const trendColor = trend === 'up' ? 'text-[var(--mint)]' : trend === 'down' ? 'text-[var(--coral)]' : 'text-[var(--text-2)] ';
 
   return (
-    <div className="bg-white dark:bg-dark-card rounded-lg p-6 shadow-sm">
+    <div className="bg-[var(--bg-surface)] rounded-lg p-6 shadow-sm">
       <div className="flex items-center justify-between mb-4">
-        <span className="text-sm font-medium text-light-textSec dark:text-dark-textSec">
+        <span className="text-sm font-medium text-[var(--text-2)] ">
           {title}
         </span>
         {icon && (
@@ -424,13 +424,13 @@ export const KPICard: React.FC<KPICardProps> = ({
       </div>
       <div className="flex items-end justify-between">
         <div>
-          <div className="text-2xl font-bold text-light-text dark:text-dark-text">
+          <div className="text-2xl font-bold text-[var(--text-1)] ">
             {currency && typeof value === 'number' ? formatCurrency(value) : value}
           </div>
           {change !== undefined && (
             <div className={`text-sm mt-1 ${trendColor}`}>
               {change > 0 ? '+' : ''}{change.toFixed(1)}%
-              <span className="text-light-textSec dark:text-dark-textSec ml-1">vs last period</span>
+              <span className="text-[var(--text-2)]  ml-1">vs last period</span>
             </div>
           )}
         </div>
