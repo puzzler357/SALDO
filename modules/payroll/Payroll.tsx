@@ -16,6 +16,8 @@ import { useNotification } from '../../context/NotificationContext';
 import { Dialog } from '../../components/primitives/Dialog';
 
 type StatusFilter = 'ALL' | 'ACTIVE' | 'ON_LEAVE' | 'TERMINATED';
+type PayrollRow = { empId: string; name: string; gross: number; income: number; social: number; net: number };
+type PayrollRun = { id: string; date: string; period: string; rows: PayrollRow[] };
 
 export const Payroll: React.FC = () => {
   const { t } = useLanguage();
@@ -35,8 +37,15 @@ export const Payroll: React.FC = () => {
   const handleConfirm = () => { confirmDialog.action?.(); setConfirmDialog({ open: false, title: '', description: '', confirmLabel: '', confirmClass: '', action: null }); };
   const [isPieceRateModalOpen, setIsPieceRateModalOpen] = useState(false);
   const [pendingPayrollAccounts, setPendingPayrollAccounts] = useState<{ expenseAcc: any; assetAcc: any } | null>(null);
-  type PayrollRow = { name: string; gross: number; income: number; social: number; net: number };
   const [payrollSummary, setPayrollSummary] = useState<PayrollRow[] | null>(null);
+  const [payrollRuns, setPayrollRuns] = useState<PayrollRun[]>(() => JSON.parse(localStorage.getItem('gas_payroll_runs') || '[]'));
+  const [activeTab, setActiveTab] = useState<'employees' | 'ledger'>('employees');
+  const [printingRun, setPrintingRun] = useState<PayrollRun | null>(null);
+
+  const handlePrintRun = (run: PayrollRun) => {
+    setPrintingRun(run);
+    setTimeout(() => window.print(), 150);
+  };
 
   const {
     selectedIds: selectedEmployeeIds,
@@ -132,8 +141,14 @@ export const Payroll: React.FC = () => {
 
   const processPayroll = (units: Record<string, number>, expenseAcc: any, assetAcc: any) => {
     const today = new Date().toISOString().split('T')[0];
-    const month = new Date().getMonth() + 1;
+    const now = new Date();
+    const month = now.getMonth() + 1;
+    const period = now.toLocaleString('ru-RU', { month: 'long', year: 'numeric' });
     const rows: PayrollRow[] = [];
+
+    // Find tax/social payable account (LIABILITY), fallback to assetAcc
+    const taxAcc = accounts.find(a => a.type === 'LIABILITY' && (a.code?.startsWith('34') || a.name.toLowerCase().includes('налог') || a.name.toLowerCase().includes('бюджет')))
+      || accounts.find(a => a.type === 'LIABILITY');
 
     activeEmployees.forEach(emp => {
       let baseSalary: number;
@@ -151,21 +166,55 @@ export const Payroll: React.FC = () => {
       const incomeTax = grossSalary * (emp.incomeTaxRate ?? 0) / 100;
       const social = grossSalary * (emp.socialRate ?? 0) / 100;
       const netSalary = grossSalary - incomeTax - social;
-
+      const ref = `PAY-${month}-${emp.id.slice(-4)}`;
       const pieceInfo = emp.payType === 'PIECE_RATE' ? ` (сдельная, ${units[emp.id] ?? 0} ед.)` : '';
+      const empName = `${emp.lastName} ${emp.firstName[0]}.`;
 
+      // 1. Начисление зарплаты (брутто): Дт Расходы на ЗП / Кт Касса
       addTransaction({
         date: today,
-        description: `Зарплата: ${emp.firstName} ${emp.lastName}${pieceInfo}`,
-        amount: netSalary,
+        description: `Начисление ЗП: ${empName}${pieceInfo}`,
+        amount: grossSalary,
         debitAccountId: expenseAcc.id,
         creditAccountId: assetAcc.id,
-        reference: `PAY-${month}-${emp.id.slice(-4)}`,
+        reference: ref,
         employeeId: emp.id,
       });
 
-      rows.push({ name: `${emp.lastName} ${emp.firstName[0]}.`, gross: grossSalary, income: incomeTax, social, net: netSalary });
+      // 2. Удержание НДФЛ: Дт Касса / Кт Налоги (если > 0)
+      if (incomeTax > 0) {
+        addTransaction({
+          date: today,
+          description: `Удержание НДФЛ: ${empName}`,
+          amount: incomeTax,
+          debitAccountId: assetAcc.id,
+          creditAccountId: taxAcc?.id || expenseAcc.id,
+          reference: ref,
+          employeeId: emp.id,
+        });
+      }
+
+      // 3. Удержание соц. взносов: Дт Касса / Кт Налоги (если > 0)
+      if (social > 0) {
+        addTransaction({
+          date: today,
+          description: `Соц. взносы: ${empName}`,
+          amount: social,
+          debitAccountId: assetAcc.id,
+          creditAccountId: taxAcc?.id || expenseAcc.id,
+          reference: ref,
+          employeeId: emp.id,
+        });
+      }
+
+      rows.push({ empId: emp.id, name: empName, gross: grossSalary, income: incomeTax, social, net: netSalary });
     });
+
+    // Сохранить ведомость в историю
+    const newRun: PayrollRun = { id: Date.now().toString(), date: today, period, rows };
+    const updatedRuns = [newRun, ...payrollRuns];
+    setPayrollRuns(updatedRuns);
+    localStorage.setItem('gas_payroll_runs', JSON.stringify(updatedRuns));
 
     setPayrollSummary(rows);
   };
@@ -272,6 +321,29 @@ export const Payroll: React.FC = () => {
             </div>
           ))}
         </div>
+
+        {/* Основные вкладки */}
+        <div className="flex space-x-1 border-b border-[var(--border-hair)]">
+          {([['employees', 'Сотрудники'], ['ledger', 'Ведомость']] as const).map(([tab, label]) => (
+            <button
+              key={tab}
+              onClick={() => setActiveTab(tab)}
+              className={`px-5 py-2.5 text-sm font-semibold border-b-2 transition-colors ${
+                activeTab === tab
+                  ? 'border-[var(--iris)] text-[var(--iris)]'
+                  : 'border-transparent text-[var(--text-2)] hover:text-[var(--text-1)]'
+              }`}
+            >
+              {label}
+              {tab === 'ledger' && payrollRuns.length > 0 && (
+                <span className="ml-1.5 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-[var(--iris)] text-white">{payrollRuns.length}</span>
+              )}
+            </button>
+          ))}
+        </div>
+
+        {/* Вкладка: Сотрудники */}
+        {activeTab === 'employees' && <>
 
         {/* Фильтры + поиск */}
         <div className="flex flex-col sm:flex-row sm:items-center gap-3">
@@ -405,6 +477,87 @@ export const Payroll: React.FC = () => {
             </table>
           )}
         </div>
+
+        </>}
+
+        {/* Вкладка: Ведомость */}
+        {activeTab === 'ledger' && (
+          <div className="space-y-6">
+            {payrollRuns.length === 0 ? (
+              <div className="py-16 text-center text-[var(--text-2)]">
+                Ведомости отсутствуют. Нажмите «Начислить ЗП» для создания первой ведомости.
+              </div>
+            ) : (
+              payrollRuns.map(run => {
+                const totals = run.rows.reduce((acc, r) => ({ gross: acc.gross + r.gross, income: acc.income + r.income, social: acc.social + r.social, net: acc.net + r.net }), { gross: 0, income: 0, social: 0, net: 0 });
+                return (
+                  <div key={run.id} className="bg-[var(--bg-surface)] rounded-xl border border-[var(--border-hair)] overflow-hidden">
+                    <div className="px-4 py-3 bg-[var(--bg-sunken)] flex justify-between items-center gap-3">
+                      <div>
+                        <span className="font-semibold text-[var(--text-1)] capitalize">{run.period}</span>
+                        <span className="ml-3 text-xs text-[var(--text-3)]">{run.date}</span>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <div className="text-sm font-bold text-[var(--mint)]">К выплате: {formatCurrency(totals.net)}</div>
+                        <button
+                          onClick={() => handlePrintRun(run)}
+                          className="p-1.5 rounded-lg text-[var(--text-3)] hover:text-[var(--iris)] hover:bg-[var(--bg-canvas)] transition-colors"
+                          title="Распечатать ведомость"
+                        >
+                          <Icon name="printer" className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() => openConfirm(() => {
+                            const updated = payrollRuns.filter(r => r.id !== run.id);
+                            setPayrollRuns(updated);
+                            localStorage.setItem('gas_payroll_runs', JSON.stringify(updated));
+                          }, { title: 'Удалить ведомость', description: `Удалить ведомость за ${run.period}? Это действие нельзя отменить.`, confirmLabel: 'Удалить', confirmClass: 'bg-[var(--red,#e53935)]' })}
+                          className="p-1.5 rounded-lg text-[var(--text-3)] hover:text-[var(--coral)] hover:bg-[var(--bg-canvas)] transition-colors"
+                          title="Удалить ведомость"
+                        >
+                          <Icon name="trash" className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-sm">
+                        <thead className="text-xs uppercase text-[var(--text-3)] border-b border-[var(--border-hair)]">
+                          <tr>
+                            <th className="px-4 py-2.5 text-left">Сотрудник</th>
+                            <th className="px-4 py-2.5 text-right">Начислено (брутто)</th>
+                            <th className="px-4 py-2.5 text-right text-[var(--coral)]">НДФЛ</th>
+                            <th className="px-4 py-2.5 text-right text-[var(--coral)]">Соц. взносы</th>
+                            <th className="px-4 py-2.5 text-right font-bold">К выплате (нетто)</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[var(--border-hair)]">
+                          {run.rows.map(row => (
+                            <tr key={row.empId} className="hover:bg-[var(--bg-sunken)]/40 transition-colors">
+                              <td className="px-4 py-2.5 font-medium text-[var(--text-1)]">{row.name}</td>
+                              <td className="px-4 py-2.5 text-right font-mono text-[var(--text-2)]">{formatCurrency(row.gross)}</td>
+                              <td className="px-4 py-2.5 text-right font-mono text-[var(--coral)]">− {formatCurrency(row.income)}</td>
+                              <td className="px-4 py-2.5 text-right font-mono text-[var(--coral)]">− {formatCurrency(row.social)}</td>
+                              <td className="px-4 py-2.5 text-right font-mono font-bold text-[var(--mint)]">{formatCurrency(row.net)}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                        <tfoot className="border-t-2 border-[var(--border-hair)] bg-[var(--bg-sunken)] text-sm font-bold">
+                          <tr>
+                            <td className="px-4 py-2.5 text-[var(--text-2)] uppercase text-xs tracking-wide">Итого</td>
+                            <td className="px-4 py-2.5 text-right font-mono">{formatCurrency(totals.gross)}</td>
+                            <td className="px-4 py-2.5 text-right font-mono text-[var(--coral)]">− {formatCurrency(totals.income)}</td>
+                            <td className="px-4 py-2.5 text-right font-mono text-[var(--coral)]">− {formatCurrency(totals.social)}</td>
+                            <td className="px-4 py-2.5 text-right font-mono text-[var(--mint)] text-base">{formatCurrency(totals.net)}</td>
+                          </tr>
+                        </tfoot>
+                      </table>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        )}
       </div>
 
       {/* Sheet: детали сотрудника */}
@@ -484,38 +637,39 @@ export const Payroll: React.FC = () => {
         open={!!payrollSummary}
         onOpenChange={(open) => !open && setPayrollSummary(null)}
         title="Ведомость начисления зарплаты"
+        className="w-[min(96vw,700px)]"
       >
         {payrollSummary && (
           <div className="space-y-4">
-            <div className="overflow-x-auto rounded-lg border border-[var(--border-hair)]">
+            <div className="rounded-lg border border-[var(--border-hair)] overflow-hidden">
               <table className="w-full text-sm">
                 <thead className="bg-[var(--bg-sunken)] text-xs uppercase text-[var(--text-3)]">
                   <tr>
                     <th className="px-3 py-2 text-left">Сотрудник</th>
-                    <th className="px-3 py-2 text-right">Брутто</th>
-                    <th className="px-3 py-2 text-right">НДФЛ</th>
-                    <th className="px-3 py-2 text-right">Соц.</th>
-                    <th className="px-3 py-2 text-right font-bold">Нетто</th>
+                    <th className="px-3 py-2 text-right whitespace-nowrap">Брутто</th>
+                    <th className="px-3 py-2 text-right whitespace-nowrap">НДФЛ</th>
+                    <th className="px-3 py-2 text-right whitespace-nowrap">Соц.</th>
+                    <th className="px-3 py-2 text-right font-bold whitespace-nowrap">Нетто</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--border-hair)]">
                   {payrollSummary.map((row, i) => (
                     <tr key={i} className="hover:bg-[var(--bg-sunken)]/40">
                       <td className="px-3 py-2 text-[var(--text-1)]">{row.name}</td>
-                      <td className="px-3 py-2 text-right font-mono text-[var(--text-2)]">{formatCurrency(row.gross)}</td>
-                      <td className="px-3 py-2 text-right font-mono text-[var(--coral)]">{formatCurrency(row.income)}</td>
-                      <td className="px-3 py-2 text-right font-mono text-[var(--coral)]">{formatCurrency(row.social)}</td>
-                      <td className="px-3 py-2 text-right font-mono font-bold text-[var(--mint)]">{formatCurrency(row.net)}</td>
+                      <td className="px-3 py-2 text-right font-mono text-[var(--text-2)] whitespace-nowrap">{formatCurrency(row.gross)}</td>
+                      <td className="px-3 py-2 text-right font-mono text-[var(--coral)] whitespace-nowrap">{formatCurrency(row.income)}</td>
+                      <td className="px-3 py-2 text-right font-mono text-[var(--coral)] whitespace-nowrap">{formatCurrency(row.social)}</td>
+                      <td className="px-3 py-2 text-right font-mono font-bold text-[var(--mint)] whitespace-nowrap">{formatCurrency(row.net)}</td>
                     </tr>
                   ))}
                 </tbody>
                 <tfoot className="bg-[var(--bg-sunken)] font-bold text-xs">
                   <tr>
                     <td className="px-3 py-2 text-[var(--text-2)] uppercase tracking-wide">Итого</td>
-                    <td className="px-3 py-2 text-right font-mono">{formatCurrency(payrollSummary.reduce((s, r) => s + r.gross, 0))}</td>
-                    <td className="px-3 py-2 text-right font-mono text-[var(--coral)]">{formatCurrency(payrollSummary.reduce((s, r) => s + r.income, 0))}</td>
-                    <td className="px-3 py-2 text-right font-mono text-[var(--coral)]">{formatCurrency(payrollSummary.reduce((s, r) => s + r.social, 0))}</td>
-                    <td className="px-3 py-2 text-right font-mono text-[var(--mint)]">{formatCurrency(payrollSummary.reduce((s, r) => s + r.net, 0))}</td>
+                    <td className="px-3 py-2 text-right font-mono whitespace-nowrap">{formatCurrency(payrollSummary.reduce((s, r) => s + r.gross, 0))}</td>
+                    <td className="px-3 py-2 text-right font-mono text-[var(--coral)] whitespace-nowrap">{formatCurrency(payrollSummary.reduce((s, r) => s + r.income, 0))}</td>
+                    <td className="px-3 py-2 text-right font-mono text-[var(--coral)] whitespace-nowrap">{formatCurrency(payrollSummary.reduce((s, r) => s + r.social, 0))}</td>
+                    <td className="px-3 py-2 text-right font-mono text-[var(--mint)] whitespace-nowrap">{formatCurrency(payrollSummary.reduce((s, r) => s + r.net, 0))}</td>
                   </tr>
                 </tfoot>
               </table>
@@ -531,6 +685,66 @@ export const Payroll: React.FC = () => {
           </div>
         )}
       </Dialog>
+
+      {/* Скрытый блок для печати ведомости */}
+      {printingRun && (() => {
+        const totals = printingRun.rows.reduce((acc, r) => ({ gross: acc.gross + r.gross, income: acc.income + r.income, social: acc.social + r.social, net: acc.net + r.net }), { gross: 0, income: 0, social: 0, net: 0 });
+        return (
+          <div id="payroll-run-print-area" className="hidden print:block bg-white text-black p-8 text-sm">
+            <div className="flex justify-between items-start mb-6">
+              <div>
+                <h1 className="text-lg font-bold uppercase">{settings.companyName}</h1>
+                <p className="text-xs text-black/60">{settings.taxId}</p>
+              </div>
+              <div className="text-right">
+                <h2 className="font-bold text-base">ВЕДОМОСТЬ НАЧИСЛЕНИЯ ЗАРПЛАТЫ</h2>
+                <p className="text-xs text-black/60 capitalize">{printingRun.period} · {printingRun.date}</p>
+              </div>
+            </div>
+            <table className="w-full border-collapse text-sm">
+              <thead>
+                <tr className="border-b-2 border-black/40 bg-black/[0.05]">
+                  <th className="py-2 px-3 text-left">Сотрудник</th>
+                  <th className="py-2 px-3 text-right">Начислено (брутто)</th>
+                  <th className="py-2 px-3 text-right">НДФЛ</th>
+                  <th className="py-2 px-3 text-right">Соц. взносы</th>
+                  <th className="py-2 px-3 text-right font-bold">К выплате (нетто)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {printingRun.rows.map(row => (
+                  <tr key={row.empId} className="border-b border-black/15">
+                    <td className="py-2 px-3 font-medium">{row.name}</td>
+                    <td className="py-2 px-3 text-right">{formatCurrency(row.gross)}</td>
+                    <td className="py-2 px-3 text-right">− {formatCurrency(row.income)}</td>
+                    <td className="py-2 px-3 text-right">− {formatCurrency(row.social)}</td>
+                    <td className="py-2 px-3 text-right font-bold">{formatCurrency(row.net)}</td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot>
+                <tr className="border-t-2 border-black/40 font-bold bg-black/[0.05]">
+                  <td className="py-2 px-3 uppercase text-xs tracking-wide">Итого</td>
+                  <td className="py-2 px-3 text-right">{formatCurrency(totals.gross)}</td>
+                  <td className="py-2 px-3 text-right">− {formatCurrency(totals.income)}</td>
+                  <td className="py-2 px-3 text-right">− {formatCurrency(totals.social)}</td>
+                  <td className="py-2 px-3 text-right text-base">{formatCurrency(totals.net)}</td>
+                </tr>
+              </tfoot>
+            </table>
+            <div className="mt-10 flex justify-between text-xs text-black/40 border-t border-black/20 pt-4">
+              <span>Подпись руководителя: ___________________</span>
+              <span>Главный бухгалтер: ___________________</span>
+            </div>
+          </div>
+        );
+      })()}
+      <style>{`
+        @media print {
+          body > * { display: none !important; }
+          #payroll-run-print-area { display: block !important; }
+        }
+      `}</style>
     </>
   );
 };
