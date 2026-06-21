@@ -23,8 +23,18 @@ export const BankReconciliation: React.FC = () => {
   const [bankLines, setBankLines] = useState<BankLine[]>([]);
   const [draggedTxId, setDraggedTxId] = useState<string | null>(null);
 
-  // Filter accounts for Asset/Bank
-  const bankAccounts = accounts.filter(a => a.type === 'ASSET' && (a.name.toLowerCase().includes('bank') || a.name.toLowerCase().includes('cash')));
+  // Filter accounts for Asset/Bank (cash and bank accounts)
+  const bankAccounts = accounts.filter(a => {
+    if (a.type !== 'ASSET') return false;
+    const name = a.name.toLowerCase();
+    const code = (a.code || '').replace(/\s/g, '');
+    return (
+      name.includes('bank') || name.includes('cash') ||
+      name.includes('касс') || name.includes('банк') ||
+      name.includes('расч') ||
+      code.startsWith('101') || code.startsWith('102')
+    );
+  });
 
   // Unreconciled System Transactions for selected account
   const systemTransactions = useMemo(() => {

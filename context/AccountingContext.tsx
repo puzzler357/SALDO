@@ -475,7 +475,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
     addTransaction({
       date: paymentDetails.date,
-      description: `Payment for Inv #${inv.number}`,
+      description: `Оплата по счёту #${inv.number}`,
       amount: paymentDetails.amount,
       debitAccountId: paymentDetails.accountId, // Cash
       creditAccountId: arAccount.id, // AR
@@ -713,7 +713,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
     addTransaction({
       date: paymentDetails.date,
-      description: `Payment for Bill #${bill.number}`,
+      description: `Оплата по счёту-фактуре #${bill.number}`,
       amount: paymentDetails.amount,
       debitAccountId: apAccount.id,
       creditAccountId: paymentDetails.accountId,
