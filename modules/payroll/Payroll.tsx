@@ -17,11 +17,11 @@ import { Dialog } from '../../components/primitives/Dialog';
 
 type StatusFilter = 'ALL' | 'ACTIVE' | 'ON_LEAVE' | 'TERMINATED';
 type PayrollRow = { empId: string; name: string; gross: number; income: number; social: number; net: number };
-type PayrollRun = { id: string; date: string; period: string; rows: PayrollRow[] };
+type PayrollRun = { id: string; date: string; period: string; rows: PayrollRow[]; refPrefix?: string };
 
 export const Payroll: React.FC = () => {
   const { t } = useLanguage();
-  const { addTransaction, accounts, settings, transactions } = useAccounting();
+  const { addTransaction, voidTransaction, accounts, settings, transactions } = useAccounting();
   const { notify } = useNotification();
 
   const [employees, setEmployees] = useState<Employee[]>([]);
@@ -142,7 +142,8 @@ export const Payroll: React.FC = () => {
   const processPayroll = (units: Record<string, number>, expenseAcc: any, assetAcc: any) => {
     const today = new Date().toISOString().split('T')[0];
     const now = new Date();
-    const month = now.getMonth() + 1;
+    const runId = Date.now().toString();
+    const refPrefix = `PAY-${runId.slice(-8)}`;
     const period = now.toLocaleString('ru-RU', { month: 'long', year: 'numeric' });
     const rows: PayrollRow[] = [];
 
@@ -166,7 +167,7 @@ export const Payroll: React.FC = () => {
       const incomeTax = grossSalary * (emp.incomeTaxRate ?? 0) / 100;
       const social = grossSalary * (emp.socialRate ?? 0) / 100;
       const netSalary = grossSalary - incomeTax - social;
-      const ref = `PAY-${month}-${emp.id.slice(-4)}`;
+      const ref = `${refPrefix}-${emp.id.slice(-4)}`;
       const pieceInfo = emp.payType === 'PIECE_RATE' ? ` (сдельная, ${units[emp.id] ?? 0} ед.)` : '';
       const empName = `${emp.lastName} ${emp.firstName[0]}.`;
 
@@ -211,7 +212,7 @@ export const Payroll: React.FC = () => {
     });
 
     // Сохранить ведомость в историю
-    const newRun: PayrollRun = { id: Date.now().toString(), date: today, period, rows };
+    const newRun: PayrollRun = { id: runId, date: today, period, rows, refPrefix };
     const updatedRuns = [newRun, ...payrollRuns];
     setPayrollRuns(updatedRuns);
     localStorage.setItem('gas_payroll_runs', JSON.stringify(updatedRuns));
@@ -508,10 +509,20 @@ export const Payroll: React.FC = () => {
                         </button>
                         <button
                           onClick={() => openConfirm(() => {
+                            // Аннулировать проводки этой ведомости
+                            const toVoid = transactions.filter(tx => {
+                              if (tx.status === 'VOIDED' || tx.status === 'VOID') return false;
+                              if (run.refPrefix) return tx.reference?.startsWith(run.refPrefix);
+                              // Fallback для старых ведомостей без refPrefix: по дате и сотруднику
+                              return tx.date === run.date && run.rows.some(r => r.empId === (tx as any).employeeId);
+                            });
+                            toVoid.forEach(tx => { try { voidTransaction(tx.id); } catch {} });
+                            // Удалить запись ведомости
                             const updated = payrollRuns.filter(r => r.id !== run.id);
                             setPayrollRuns(updated);
                             localStorage.setItem('gas_payroll_runs', JSON.stringify(updated));
-                          }, { title: 'Удалить ведомость', description: `Удалить ведомость за ${run.period}? Это действие нельзя отменить.`, confirmLabel: 'Удалить', confirmClass: 'bg-[var(--red,#e53935)]' })}
+                            notify(`Ведомость удалена, аннулировано проводок: ${toVoid.length}`, 'success');
+                          }, { title: 'Удалить ведомость', description: `Удалить ведомость за ${run.period} и аннулировать все её проводки в журнале?`, confirmLabel: 'Удалить', confirmClass: 'bg-[var(--red,#e53935)]' })}
                           className="p-1.5 rounded-lg text-[var(--text-3)] hover:text-[var(--coral)] hover:bg-[var(--bg-canvas)] transition-colors"
                           title="Удалить ведомость"
                         >

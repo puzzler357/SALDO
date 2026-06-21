@@ -41,6 +41,7 @@ export const Inventory: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const debouncedSearch = useDebounce(searchQuery, 300); // Debounced search for performance
   const [selectedCategory, setSelectedCategory] = useState<string>(t('common.all'));
+  const [selectedWarehouseId, setSelectedWarehouseId] = useState<string>('all');
   const [selectedItem, setSelectedItem] = useState<InventoryItem | null>(null);
   const {
     selectedIds: selectedRowIds,
@@ -69,39 +70,50 @@ export const Inventory: React.FC = () => {
   const [adjustmentModal, setAdjustmentModal] = useState<{
     isOpen: boolean;
     item?: InventoryItem;
+    defaultWarehouseId?: string;
   }>({ isOpen: false });
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    const loadItems = async () => {
-      try {
-        const dbItems = await InventoryDB.getAll();
-        setItems(dbItems);
-      } catch (error) {
-        console.error('[Inventory] Failed to load items:', error);
-        setItems([]);
-      } finally {
+    const roundQty = (arr: InventoryItem[]) =>
+      arr.map(i => ({ ...i, quantity: Math.round((isNaN(i.quantity) ? 0 : i.quantity) * 1000) / 1000 }));
+
+    const lsItems = JSON.parse(localStorage.getItem('gas_inventory') || '[]') as InventoryItem[];
+    if (lsItems.length > 0) {
+      setItems(roundQty(lsItems));
+      setIsLoading(false);
+    } else {
+      InventoryDB.getAll().then(dbItems => {
+        setItems(roundQty(dbItems));
         setIsLoading(false);
-      }
-    };
-    loadItems();
+      }).catch(() => setIsLoading(false));
+    }
   }, []);
 
   const categories = useMemo(() => {
-    const cats = [...new Set(items.map(i => i.category))].filter(Boolean);
+    const cats = [...new Set(items.map(i => i.category))].filter((c): c is string => Boolean(c));
     return [t('common.all'), ...cats];
   }, [items, t]);
 
   const filteredItems = useMemo(() => {
-    return items.filter(item => {
-      const matchSearch =
-        item.name.toLowerCase().includes(debouncedSearch.toLowerCase()) ||
-        item.sku.toLowerCase().includes(debouncedSearch.toLowerCase());
-      const matchCategory =
-        selectedCategory === t('common.all') || item.category === selectedCategory;
-      return matchSearch && matchCategory;
-    });
-  }, [items, debouncedSearch, selectedCategory, t]);
+    return items
+      .filter(item => {
+        const matchSearch =
+          item.name.toLowerCase().includes(debouncedSearch.toLowerCase()) ||
+          item.sku.toLowerCase().includes(debouncedSearch.toLowerCase());
+        const matchCategory =
+          selectedCategory === t('common.all') || item.category === selectedCategory;
+        const matchWarehouse =
+          selectedWarehouseId === 'all' || (item.stockByLocation?.[selectedWarehouseId] ?? 0) > 0;
+        return matchSearch && matchCategory && matchWarehouse;
+      })
+      .map(item => ({
+        ...item,
+        quantity: selectedWarehouseId === 'all'
+          ? (isNaN(item.quantity) ? 0 : item.quantity)
+          : Math.round((item.stockByLocation?.[selectedWarehouseId] ?? 0) * 1000) / 1000,
+      }));
+  }, [items, debouncedSearch, selectedCategory, selectedWarehouseId, t]);
 
   const handleAddItem = async (data: Omit<InventoryItem, 'id'>) => {
     try {
@@ -118,15 +130,30 @@ export const Inventory: React.FC = () => {
     }
   };
 
-  const handleOperation = async (data: { quantity: number; accountId: string; date: string; notes?: string }) => {
+  const handleOperation = async (data: { qty: number; unitPrice: number; accountId: string; warehouseId: string }) => {
     if (!operationModal.item || !operationModal.type) return;
     try {
       const item = operationModal.item;
-      const newQty = operationModal.type === 'PURCHASE'
-        ? item.quantity + data.quantity
-        : item.quantity - data.quantity;
-      await InventoryDB.update(item.id, { quantity: newQty });
-      setItems(prev => prev.map(i => i.id === item.id ? { ...i, quantity: newQty } : i));
+      const delta = operationModal.type === 'PURCHASE' ? data.qty : -data.qty;
+      const newTotalQty = Math.round((item.quantity + delta) * 1000) / 1000;
+      const prevLocQty = item.stockByLocation?.[data.warehouseId] ?? 0;
+      const newLocQty = Math.round((prevLocQty + delta) * 1000) / 1000;
+
+      const lsItems = JSON.parse(localStorage.getItem('gas_inventory') || '[]') as InventoryItem[];
+      const idx = lsItems.findIndex((i: InventoryItem) => i.id === item.id);
+      if (idx !== -1) {
+        lsItems[idx] = {
+          ...lsItems[idx],
+          quantity: newTotalQty,
+          averageCost: operationModal.type === 'PURCHASE' && data.unitPrice > 0 ? data.unitPrice : lsItems[idx].averageCost,
+          stockByLocation: {
+            ...lsItems[idx].stockByLocation,
+            [data.warehouseId]: newLocQty,
+          },
+        };
+        localStorage.setItem('gas_inventory', JSON.stringify(lsItems));
+      }
+      setItems(prev => prev.map(i => i.id === item.id ? lsItems[idx] ?? i : i));
       setOperationModal({ isOpen: false });
       notify(t('common.save'), 'success');
     } catch (e: any) {
@@ -134,11 +161,11 @@ export const Inventory: React.FC = () => {
     }
   };
 
-  const handleTransfer = async (data: { fromWarehouseId: string; toWarehouseId: string; quantity: number }) => {
+  const handleTransfer = async (itemId: string, fromWhId: string, toWhId: string, qty: number) => {
     if (!transferModal.item) return;
     try {
-      await transferStock(transferModal.item.id, data.fromWarehouseId, data.toWarehouseId, data.quantity);
-      const updatedItems = await InventoryDB.getAll();
+      await transferStock(itemId, fromWhId, toWhId, qty);
+      const updatedItems = JSON.parse(localStorage.getItem('gas_inventory') || '[]') as InventoryItem[];
       setItems(updatedItems);
       setTransferModal({ isOpen: false });
       notify(t('common.save'), 'success');
@@ -147,12 +174,12 @@ export const Inventory: React.FC = () => {
     }
   };
 
-  const handleAdjustment = async (data: { warehouseId: string; newQuantity: number; accountId: string; reason: string }) => {
+  const handleAdjustment = async (_itemId: string, warehouseId: string, newQuantity: number, accountId: string, reason: string) => {
     if (!adjustmentModal.item) return;
     try {
-      await adjustStock(adjustmentModal.item.id, data.warehouseId, data.newQuantity, data.accountId, data.reason);
-      const updatedItems = await InventoryDB.getAll();
-      setItems(updatedItems);
+      await adjustStock(adjustmentModal.item.id, warehouseId, newQuantity, accountId, reason);
+      const lsItems = JSON.parse(localStorage.getItem('gas_inventory') || '[]') as InventoryItem[];
+      setItems(lsItems.length > 0 ? lsItems : await InventoryDB.getAll());
       setAdjustmentModal({ isOpen: false });
       notify(t('common.save'), 'success');
     } catch (e: any) {
@@ -348,7 +375,7 @@ export const Inventory: React.FC = () => {
     return {
       sku: '',
       name: t('inventory.total_value'),
-      quantity: totalQty,
+      quantity: Math.round(totalQty * 1000) / 1000,
       averageCost: formatCurrency(totalCost),
       salesPrice: formatCurrency(avgSalesPrice),
     };
@@ -488,6 +515,33 @@ export const Inventory: React.FC = () => {
         ))}
       </div>
 
+      {/* Warehouse filter */}
+      <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
+        <button
+          onClick={() => setSelectedWarehouseId('all')}
+          className={`rounded-full px-4 py-1.5 text-sm font-medium whitespace-nowrap transition-colors ${
+            selectedWarehouseId === 'all'
+              ? 'bg-[var(--amber)] text-white'
+              : 'border border-[var(--border-hair)] bg-[var(--bg-surface)] text-[var(--text-2)] hover:bg-[var(--bg-sunken)]'
+          }`}
+        >
+          Все склады
+        </button>
+        {warehouses.map(w => (
+          <button
+            key={w.id}
+            onClick={() => setSelectedWarehouseId(w.id)}
+            className={`rounded-full px-4 py-1.5 text-sm font-medium whitespace-nowrap transition-colors ${
+              selectedWarehouseId === w.id
+                ? 'bg-[var(--amber)] text-white'
+                : 'border border-[var(--border-hair)] bg-[var(--bg-surface)] text-[var(--text-2)] hover:bg-[var(--bg-sunken)]'
+            }`}
+          >
+            {w.name}
+          </button>
+        ))}
+      </div>
+
       {selectionMode === 'multi' && (
         <BulkSelectionToolbar
           selectedCount={selectedCount}
@@ -533,7 +587,7 @@ export const Inventory: React.FC = () => {
                 </div>
                 <div>
                   <div className="text-xs uppercase tracking-wide text-[var(--text-3)]">Qty</div>
-                  <div className="font-semibold text-[var(--text-1)]">{row.quantity} {row.unit}</div>
+                  <div className="font-semibold text-[var(--text-1)]">{isNaN(row.quantity) ? 0 : Math.round(row.quantity * 1000) / 1000} {row.unit}</div>
                 </div>
                 <div>
                   <div className="text-xs uppercase tracking-wide text-[var(--text-3)]">Avg Cost</div>
@@ -572,12 +626,14 @@ export const Inventory: React.FC = () => {
               },
               {
                 key: 'quantity',
-                header: t('inventory.table.quantity'),
-                width: '120px',
+                header: selectedWarehouseId === 'all'
+                  ? t('inventory.table.quantity')
+                  : `${t('inventory.table.quantity')} (${warehouses.find(w => w.id === selectedWarehouseId)?.name ?? ''})`,
+                width: '140px',
                 align: 'right',
                 render: (item) => (
                   <span className={`font-bold ${item.quantity <= 5 ? 'text-[var(--coral)]' : ''}`}>
-                    {item.quantity} <span className="text-xs font-normal text-[var(--text-2)]">{item.unit}</span>
+                    {Math.round(item.quantity * 1000) / 1000} <span className="text-xs font-normal text-[var(--text-2)]">{item.unit}</span>
                   </span>
                 )
               },
@@ -636,7 +692,7 @@ export const Inventory: React.FC = () => {
                       <Icon name="cube" className="w-4 h-4" />
                     </button>
                     <button 
-                      onClick={() => setAdjustmentModal({ isOpen: true, item })}
+                      onClick={() => setAdjustmentModal({ isOpen: true, item, defaultWarehouseId: selectedWarehouseId !== 'all' ? selectedWarehouseId : undefined })}
                       className="p-1.5 rounded-md text-[var(--text-2)] hover:bg-[var(--bg-sunken)] transition-colors"
                       title={t('inventory.adjust')}
                     >
@@ -723,7 +779,7 @@ export const Inventory: React.FC = () => {
                           icon="cube"
                         />
                         <IconButton
-                          onClick={() => setAdjustmentModal({ isOpen: true, item })}
+                          onClick={() => setAdjustmentModal({ isOpen: true, item, defaultWarehouseId: selectedWarehouseId !== 'all' ? selectedWarehouseId : undefined })}
                           size="xs"
                           variant="ghost"
                           className="text-[var(--text-2)]"
@@ -786,10 +842,11 @@ export const Inventory: React.FC = () => {
         title={operationModal.type === 'PURCHASE' ? t('inventory.modal.buy') : t('inventory.modal.sell')}
       >
         {operationModal.item && operationModal.type && (
-          <OperationModal 
+          <OperationModal
             item={operationModal.item}
             operation={operationModal.type}
             accounts={accounts}
+            warehouses={warehouses}
             onConfirm={handleOperation}
             onCancel={() => setOperationModal({ ...operationModal, isOpen: false })}
           />
@@ -821,6 +878,7 @@ export const Inventory: React.FC = () => {
             item={adjustmentModal.item}
             warehouses={warehouses}
             accounts={accounts}
+            defaultWarehouseId={adjustmentModal.defaultWarehouseId}
             onConfirm={handleAdjustment}
             onCancel={() => setAdjustmentModal({ ...adjustmentModal, isOpen: false })}
           />

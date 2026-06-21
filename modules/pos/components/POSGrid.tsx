@@ -12,19 +12,18 @@ export const POSGrid: React.FC<POSGridProps> = ({ items, onAdd, warehouseId }) =
   return (
     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
       {items.map(item => {
-        const stock = item.stockByLocation?.[warehouseId] || 0;
+        const stock = Math.round((item.stockByLocation?.[warehouseId] || 0) * 1000) / 1000;
         const isLowStock = stock < 5;
         const isOutOfStock = stock <= 0;
 
         return (
           <button
             key={item.id}
-            onClick={() => !isOutOfStock && onAdd(item)}
-            disabled={isOutOfStock}
+            onClick={() => onAdd(item)}
             className={`
               relative flex flex-col items-start p-4 rounded-xl border transition-all duration-200 text-left group
-              ${isOutOfStock 
-                ? 'bg-[var(--bg-sunken)] border-[var(--border-hair)] opacity-50 cursor-not-allowed' 
+              ${isOutOfStock
+                ? 'bg-[var(--bg-sunken)] border-[var(--border-hair)] opacity-70 hover:border-[var(--amber)] hover:shadow-md active:scale-95'
                 : 'bg-[var(--bg-surface)] border-[var(--border-hair)] hover:border-[var(--iris)] dark:hover:border-[var(--iris)] hover:shadow-md dark:hover:shadow-[0_10px_30px_rgba(91,107,255,0.22)] active:scale-95'}
             `}
           >

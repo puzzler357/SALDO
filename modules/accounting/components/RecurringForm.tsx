@@ -69,6 +69,7 @@ export const RecurringForm: React.FC<RecurringFormProps> = ({ accounts, onSave, 
             type="number"
             required
             min="0.01"
+            step="any"
             value={formData.amount}
             onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
             className="w-full bg-[var(--bg-surface)] border border-[var(--border-hair)] rounded-lg px-3 py-2 text-[var(--text-1)] focus:ring-2 focus:ring-[var(--iris)] outline-none font-mono"

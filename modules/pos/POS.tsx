@@ -29,18 +29,9 @@ export const POS: React.FC = () => {
   const defaultWarehouseId = useMemo(() => warehouses.find(w => w.isDefault)?.id || warehouses[0]?.id, [warehouses]);
 
   useEffect(() => {
-    const loadInventory = async () => {
-      try {
-        const items = await InventoryDB.getAll();
-        setInventory(items);
-      } catch (error) {
-        console.error('[POS] Failed to load inventory:', error);
-        notify('Ошибка загрузки товаров', 'error');
-      } finally {
-        setIsLoading(false);
-      }
-    };
-    loadInventory();
+    const items = JSON.parse(localStorage.getItem('gas_inventory') || '[]') as InventoryItem[];
+    setInventory(items);
+    setIsLoading(false);
   }, [completedInvoice]);
 
   const addToCart = (item: InventoryItem) => {
@@ -49,8 +40,7 @@ export const POS: React.FC = () => {
     const currentQty = existingInCart ? existingInCart.quantity : 0;
 
     if (currentQty + 1 > stock) {
-      notify(`Not enough stock (${stock})`, 'error');
-      return;
+      notify(`Внимание: недостаточно остатков (${stock} шт.)`, 'warning');
     }
 
     if (existingInCart) {

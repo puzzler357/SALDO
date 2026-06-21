@@ -513,7 +513,11 @@ export function VirtualTable<T extends Record<string, any>>({
                   <span />
                 ) : (
                   <span className="font-mono text-[color:var(--text-1)]">
-                    {String(totalsColumnValues?.[columnIndex] ?? '')}
+                    {(() => {
+                      const v = totalsColumnValues?.[columnIndex];
+                      if (typeof v === 'number') return Math.round(v * 1000) / 1000;
+                      return String(v ?? '');
+                    })()}
                   </span>
                 )}
               </div>

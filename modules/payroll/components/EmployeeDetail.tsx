@@ -22,8 +22,11 @@ export const EmployeeDetail: React.FC<EmployeeDetailProps> = ({ employee, onBack
   // Filter Salary Payments for this employee
   const payments = useMemo(() => {
     return transactions
-      .filter(t => t.employeeId === employee.id || (t.reference?.startsWith('PAYROLL') && t.description.includes(employee.firstName))) 
-      // Fallback to name match for old data
+      .filter(t =>
+        (t.employeeId === employee.id || (t.reference?.startsWith('PAYROLL') && t.description.includes(employee.firstName))) &&
+        t.status !== 'VOIDED' &&
+        t.status !== 'VOID'
+      )
       .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
   }, [transactions, employee]);
 

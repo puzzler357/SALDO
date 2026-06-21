@@ -57,6 +57,7 @@ export const JournalTable: React.FC<JournalTableProps> = ({ transactions, onVoid
         <table className="w-full text-left border-collapse">
         <thead>
           <tr className="border-b border-[var(--border-hair)] text-[var(--text-2)] text-sm">
+            <th className="py-3 px-3 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)] w-10 text-right select-none">#</th>
             <th className="py-3 px-4 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)] w-10 text-center">
               <input
                 type="checkbox"
@@ -75,19 +76,20 @@ export const JournalTable: React.FC<JournalTableProps> = ({ transactions, onVoid
           </tr>
         </thead>
         <tbody>
-          {transactions.map((tx) => {
+          {transactions.map((tx, index) => {
             const isVoided = tx.status === 'VOIDED';
             const isVoidEntry = tx.status === 'VOID';
             const isForeign = tx.currency && tx.currency !== 'TMT';
 
             return (
-              <tr 
-                key={tx.id} 
+              <tr
+                key={tx.id}
                 className={`border-b border-[var(--border-hair)] last:border-0 transition-colors group cursor-pointer ${
                   isVoided ? 'bg-[var(--bg-sunken)] opacity-60' : 'hover:bg-[var(--bg-sunken)]'
                 }`}
                 onClick={() => onView && onView(tx)}
               >
+                <td className="py-3 px-3 text-right text-xs text-[var(--text-3)] font-mono select-none tabular-nums">{index + 1}</td>
                 <td className="py-3 px-4 text-center" onClick={(event) => event.stopPropagation()}>
                   {!isVoided && !isVoidEntry ? (
                     <input
@@ -168,7 +170,7 @@ export const JournalTable: React.FC<JournalTableProps> = ({ transactions, onVoid
           })}
           {transactions.length === 0 && (
             <tr>
-              <td colSpan={7} className="py-8 text-center text-[var(--text-2)]">
+              <td colSpan={8} className="py-8 text-center text-[var(--text-2)]">
                 {t('journal.empty')}
               </td>
             </tr>

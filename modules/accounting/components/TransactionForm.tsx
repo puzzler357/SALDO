@@ -243,7 +243,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({ accounts, onSa
           value={formData.projectId || '__none'}
           onValueChange={(value) => setFormData({ ...formData, projectId: value === '__none' ? '' : value })}
           options={[
-            { value: '__none', label: `-- ${t('common.add')} --` },
+            { value: '__none', label: '— Без проекта —' },
             ...projects
               .filter((p) => p.status === 'ACTIVE')
               .map((p) => ({ value: p.id, label: `${p.code} - ${p.name}` })),

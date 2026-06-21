@@ -10,13 +10,14 @@ interface AdjustmentModalProps {
   item: InventoryItem;
   warehouses: Warehouse[];
   accounts: Account[];
+  defaultWarehouseId?: string;
   onConfirm: (itemId: string, warehouseId: string, newQty: number, accountId: string, reason: string) => void;
   onCancel: () => void;
 }
 
-export const AdjustmentModal: React.FC<AdjustmentModalProps> = ({ item, warehouses, accounts, onConfirm, onCancel }) => {
+export const AdjustmentModal: React.FC<AdjustmentModalProps> = ({ item, warehouses, accounts, defaultWarehouseId, onConfirm, onCancel }) => {
   const { t } = useLanguage();
-  const [warehouseId, setWarehouseId] = useState(warehouses[0]?.id || '');
+  const [warehouseId, setWarehouseId] = useState(defaultWarehouseId || warehouses[0]?.id || '');
   const [currentQty, setCurrentQty] = useState(0);
   const [newQty, setNewQty] = useState<string>('');
   const [accountId, setAccountId] = useState('');

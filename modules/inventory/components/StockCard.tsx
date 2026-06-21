@@ -242,7 +242,7 @@ export const StockCard: React.FC<StockCardProps> = ({ item, invoices, bills, aud
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 no-print">
         <div className="rounded-xl border border-[var(--border-hair)] bg-[var(--bg-surface)] p-4 shadow-sm">
           <div className="mb-1 text-xs font-bold uppercase text-[var(--text-3)]">{t('stock.total_qty')}</div>
-          <div className="text-2xl font-bold text-[var(--text-1)]">{item.quantity} <span className="text-sm font-normal text-[var(--text-3)]">{item.unit}</span></div>
+          <div className="text-2xl font-bold text-[var(--text-1)]">{Math.round((item.quantity || 0) * 1000) / 1000} <span className="text-sm font-normal text-[var(--text-3)]">{item.unit}</span></div>
         </div>
         <div className="rounded-xl border border-[var(--border-hair)] bg-[var(--bg-surface)] p-4 shadow-sm">
           <div className="mb-1 text-xs font-bold uppercase text-[var(--text-3)]">{t('stock.avg_cost')}</div>
@@ -340,7 +340,7 @@ export const StockCard: React.FC<StockCardProps> = ({ item, invoices, bills, aud
                       <td className="max-w-xs truncate py-2 px-4 text-[var(--text-1)]">{move.description}</td>
                       <td className="py-2 px-4 text-xs text-[var(--text-3)]">{move.warehouseName}</td>
                       <td className={`py-2 px-4 text-right font-bold ${move.quantity > 0 ? 'text-[var(--mint)]' : 'text-[var(--coral)]'}`}>
-                        {move.quantity > 0 ? `+${move.quantity}` : move.quantity}
+                        {move.quantity > 0 ? `+${Math.round(move.quantity * 1000) / 1000}` : Math.round(move.quantity * 1000) / 1000}
                       </td>
                       <td className="py-2 px-4 text-right font-mono font-bold text-[var(--text-1)]">
                         {move.runningBalance}
