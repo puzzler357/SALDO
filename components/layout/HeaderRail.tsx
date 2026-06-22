@@ -1,7 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { Icon } from '../Icons';
-import { Button } from '../primitives/Button';
 import { KbdHint } from '../primitives/KbdHint';
 import { NetworkStatus } from '../NetworkStatus';
 import { useLanguage } from '../../context/LanguageContext';
@@ -35,13 +33,10 @@ function pageTitle(path: string, t: (key: string) => string) {
 }
 
 export function HeaderRail({ currentPath, onOpenNav }: HeaderRailProps) {
-  const navigate = useNavigate();
   const { t, locale } = useLanguage();
   const [isOnline, setIsOnline] = useState(
     typeof navigator === 'undefined' ? true : navigator.onLine
   );
-  const canCreate = currentPath !== '/settings' && currentPath !== '/reports';
-
   useEffect(() => {
     const handleOnline = () => setIsOnline(true);
     const handleOffline = () => setIsOnline(false);
@@ -109,12 +104,6 @@ export function HeaderRail({ currentPath, onOpenNav }: HeaderRailProps) {
             <NetworkStatus />
           </div>
 
-          {canCreate ? (
-            <Button variant="primary" size="sm" onClick={() => navigate('/accounting')}>
-              <Icon name="plus" className="h-4 w-4" />
-              <span className="hidden sm:inline">{t('common.add')}</span>
-            </Button>
-          ) : null}
         </div>
       </div>
     </header>
