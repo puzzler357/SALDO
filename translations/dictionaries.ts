@@ -924,7 +924,7 @@ export const translations: Record<Language, Dictionary> = {
     'guide.contacts.content': '👥 База клиентов и поставщиков.\n\nФУНКЦИИ:\n• Карточки контрагентов\n• История взаимодействий\n• Задолженности\n• Группировка и теги\n• Экспорт/импорт\n• Интеграция с документами\n\n📞 Хранение контактной информации и реквизитов.',
     
     'guide.projects.title': 'Проекты',
-    'guide.projects.content': '📋 Управление проектами и задачами.\n\nВОЗМОЖНОСТИ:\n• Создание проектов\n• Учёт времени\n• Распределение затрат\n• Бюджеты проектов\n• Рентабельность\n• Milestone tracking\n\n💼 Подходит для услуговых компаний.',
+    'guide.projects.content': '📋 Учёт доходов и расходов по центрам затрат.\n\nВОЗМОЖНОСТИ:\n• Создание проектов с бюджетом\n• Привязка счетов-фактур к проекту\n• Автоматический учёт выручки\n• Учёт расходов по проекту\n• Расчёт маржи (прибыли)\n• Контроль использования бюджета\n\n⚠️ Чтобы выручка отображалась в проекте — при создании счёта выберите проект в поле «Проект» формы.\n\n💼 Подходит для проектных и производственных компаний.',
     
     'guide.accounting.title': 'Бухгалтерия',
     'guide.accounting.content': '🧮 Полноценный бухгалтерский учёт.\n\nФУНКЦИИ:\n• План счетов\n• Двойная запись\n• Проводки\n• Журналы операций\n• Обороты и сальдо\n• Закрытие периодов\n• Главная книга\n\n📊 Автоматические проводки из документов.',
@@ -1851,7 +1851,7 @@ export const translations: Record<Language, Dictionary> = {
     'guide.contacts.title': 'Kontaktlar',
     'guide.contacts.content': '👥 Müşderiler we üpjün edijiler bazasy.\n\nFUNKSIÝALAR:\n• Kontragent kartalary\n• Gatnaşyklaryň taryhy\n• Bergiler\n• Toparlaşdyrmak',
     'guide.projects.title': 'Taslamalar',
-    'guide.projects.content': '📋 Taslamalary we wezipeleri dolandyrmak.\n\nMÜMKINÇILIKLER:\n• Taslama döretmek\n• Wagtyň hasaby\n• Çykdajylary paýlamak\n• Býudjetler',
+    'guide.projects.content': '📋 Girdejileri we çykdajylary taslamalar boýunça hasaba almak.\n\nMÜMKINÇILIKLER:\n• Taslama döretmek (býudjet bilen)\n• Hasaplary taslamana baglamak\n• Awtomatik girdeji hasaby\n• Çykdajylary yzarlamak\n• Girdeji/çykdajy tapawudy\n• Býudjet dolandyryşy\n\n⚠️ Girdeji görünmegi üçin hasap döredilende «Taslama» meýdanyny saýlaň.\n\n💼 Taslama we önümçilik kärhanalary üçin.',
     'guide.accounting.title': 'Buhgalteriýa',
     'guide.accounting.content': '🧮 Doly buhgalter hasaby.\n\nFUNKSIÝALAR:\n• Hasaplaryň meýilnamasy\n• Goşa ýazgy\n• Amallar\n• Döwürleri ýapmak',
     'guide.planning.title': 'Meýilleşdirme',

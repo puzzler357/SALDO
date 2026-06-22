@@ -20,7 +20,7 @@ interface InvoiceFormProps {
 export const InvoiceForm: React.FC<InvoiceFormProps> = ({ onSave, onCancel }) => {
   const { t } = useLanguage();
   const { notify } = useNotification();
-  const { settings, warehouses, contacts } = useAccounting();
+  const { settings, warehouses, contacts, projects } = useAccounting();
   const [pendingItem, setPendingItem] = useState<InvoiceItem | null>(null);
   const [stockWarnMsg, setStockWarnMsg] = useState('');
   const [items, setItems] = useState<InvoiceItem[]>([]);
@@ -34,6 +34,7 @@ export const InvoiceForm: React.FC<InvoiceFormProps> = ({ onSave, onCancel }) =>
   const [dueDate, setDueDate] = useState(new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]);
   const [invNumber, setInvNumber] = useState(`INV-${Date.now().toString().slice(-6)}`);
   const [warehouseId, setWarehouseId] = useState('');
+  const [projectId, setProjectId] = useState('');
 
   const [isTaxable, setIsTaxable] = useState(false);
   const [taxRate, setTaxRate] = useState(0);
@@ -143,6 +144,7 @@ export const InvoiceForm: React.FC<InvoiceFormProps> = ({ onSave, onCancel }) =>
       dueDate,
       customerName,
       contactId: contactId || undefined,
+      projectId: projectId || undefined,
       warehouseId,
       items,
       subtotal,
@@ -217,7 +219,7 @@ export const InvoiceForm: React.FC<InvoiceFormProps> = ({ onSave, onCancel }) =>
           />
         </Field>
 
-        <Field label={t('invoices.form.warehouse')} required className="md:col-span-2">
+        <Field label={t('invoices.form.warehouse')} required>
           <Select
             value={warehouseId || '__none'}
             onValueChange={(value) => setWarehouseId(value === '__none' ? '' : value)}
@@ -228,6 +230,20 @@ export const InvoiceForm: React.FC<InvoiceFormProps> = ({ onSave, onCancel }) =>
             triggerClassName="h-12 w-full rounded-xl bg-[var(--bg-sunken)] border-[var(--border-hair)] text-[var(--text-1)]"
           />
         </Field>
+
+        {projects.length > 0 && (
+          <Field label="Проект (необязательно)">
+            <Select
+              value={projectId || '__none'}
+              onValueChange={(value) => setProjectId(value === '__none' ? '' : value)}
+              options={[
+                { value: '__none', label: 'Без проекта' },
+                ...projects.map((p) => ({ value: p.id, label: `${p.number} — ${p.name}` })),
+              ]}
+              triggerClassName="h-12 w-full rounded-xl bg-[var(--bg-sunken)] border-[var(--border-hair)] text-[var(--text-1)]"
+            />
+          </Field>
+        )}
       </div>
 
       <div className="flex items-center gap-4 rounded-xl border border-[var(--border-hair)] bg-[var(--bg-sunken)] p-3">

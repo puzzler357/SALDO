@@ -24,12 +24,25 @@ export const ProductionModal: React.FC<ProductionModalProps> = ({ bom, accounts,
 
   // Auto-select accounts and warehouses
   useEffect(() => {
-    // Счет списания (Кредит) — себестоимость/расходы
-    const expAcc = accounts.find(a => a.type === 'EXPENSE' && (a.code.startsWith('50') || a.name.toLowerCase().includes('себестоим')));
-    if (expAcc) setSourceAccountId(expAcc.id);
-    // Счет актива (Дебет) — ТМЗ/готовая продукция
-    const assetAcc = accounts.find(a => a.type === 'ASSET' && a.code.startsWith('12'));
-    if (assetAcc) setTargetAccountId(assetAcc.id);
+    // Source (Кредит) — счёт запасов/сырья, с которого списываем материалы
+    const rawMatAcc = accounts.find(a =>
+      a.type === 'ASSET' && (
+        a.name.toLowerCase().includes('запас') ||
+        a.name.toLowerCase().includes('тмц') ||
+        a.name.toLowerCase().includes('сырь') ||
+        a.code.startsWith('14')
+      )
+    ) || accounts.find(a => a.type === 'ASSET');
+    if (rawMatAcc) setSourceAccountId(rawMatAcc.id);
+
+    // Target (Дебет) — счёт готовой продукции или тот же счёт запасов
+    const finishedAcc = accounts.find(a =>
+      a.type === 'ASSET' && (
+        a.name.toLowerCase().includes('готов') ||
+        a.code.startsWith('12')
+      )
+    ) || rawMatAcc;
+    if (finishedAcc) setTargetAccountId(finishedAcc.id);
 
     if (warehouses.length > 0) {
       const def = warehouses.find(w => w.isDefault);

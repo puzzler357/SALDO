@@ -154,6 +154,7 @@ export interface Invoice {
   dueDate: string;
   customerName: string;
   contactId?: string;
+  projectId?: string;
   warehouseId: string;
   items: InvoiceItem[];
   subtotal: number;

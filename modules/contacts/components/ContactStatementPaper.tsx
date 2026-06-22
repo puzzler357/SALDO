@@ -106,11 +106,11 @@ export const ContactStatementPaper: React.FC<ContactStatementPaperProps> = ({ co
 
       {/* Info Block */}
       <div className="flex justify-between mb-8">
-        <div className="w-1/2 p-4 border border-[var(--border-hair)] rounded-lg bg-[var(--bg-sunken)]">
-          <div className="text-xs text-[var(--text-2)] uppercase font-bold mb-1">Контрагент / To:</div>
-          <div className="text-lg font-medium">{contact.name}</div>
-          <div className="text-sm text-[var(--text-2)]">{contact.address}</div>
-          <div className="text-sm text-[var(--text-2)]">{contact.phone}</div>
+        <div className="w-1/2 p-4 border border-gray-200 rounded-lg bg-gray-100">
+          <div className="text-xs text-gray-500 uppercase font-bold mb-1">Контрагент / To:</div>
+          <div className="text-lg font-medium text-black">{contact.name}</div>
+          <div className="text-sm text-gray-600">{contact.address}</div>
+          <div className="text-sm text-gray-600">{contact.phone}</div>
         </div>
         <div className="w-1/3 text-right">
           <div className="text-xs text-[var(--text-2)] uppercase font-bold mb-1">Итоговое Сальдо:</div>
@@ -121,7 +121,7 @@ export const ContactStatementPaper: React.FC<ContactStatementPaperProps> = ({ co
       {/* Table */}
       <table className="w-full mb-8 border-collapse text-sm">
         <thead>
-          <tr className="bg-[var(--bg-sunken)] border-b border-[var(--border-hair)]">
+          <tr className="bg-gray-100 border-b border-gray-200 text-black">
             <th className="py-2 px-2 text-left font-bold w-24">Дата</th>
             <th className="py-2 px-2 text-left font-bold w-24">Док №</th>
             <th className="py-2 px-2 text-left font-bold">Описание</th>

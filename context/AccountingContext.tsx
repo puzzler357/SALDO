@@ -415,7 +415,8 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       debitAccountId: arAccount.id,
       creditAccountId: revAccount.id,
       reference: `INV-${inv.number}`,
-      contactId: inv.contactId
+      contactId: inv.contactId,
+      projectId: inv.projectId
     });
 
     // 2. COGS & Inventory Deduction
@@ -480,7 +481,8 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       debitAccountId: paymentDetails.accountId, // Cash
       creditAccountId: arAccount.id, // AR
       reference: `PMT-${inv.number}`,
-      contactId: inv.contactId
+      contactId: inv.contactId,
+      projectId: inv.projectId
     });
 
     if (Math.abs(paymentDetails.amount - inv.total) < 0.01) {
