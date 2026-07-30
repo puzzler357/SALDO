@@ -38,9 +38,9 @@ type ImportSchema = {
       };
 };
 
-let excelJsModulePromise: Promise<typeof import('exceljs')> | null = null;
+let excelJsModulePromise: Promise<any> | null = null;
 
-async function loadExcelJS() {
+async function loadExcelJS(): Promise<any> {
   if (!excelJsModulePromise) {
     excelJsModulePromise = import('exceljs');
   }
@@ -349,13 +349,14 @@ export async function importExcelWithValidation<T>(
         validData.push(result.data as T);
       } else {
         // Extract detailed errors
-        result.error.issues.forEach(issue => {
+        const error = (result as { error: { issues: Array<{ path: Array<string | number>; message: string }> } }).error;
+        error.issues.forEach(issue => {
           errors.push({
             row: rowNumber,
             field: issue.path.join('.') || 'unknown',
             message: issue.message,
-            value: issue.path.length > 0 
-              ? getNestedValue(processedRow, issue.path as Array<string | number>) 
+            value: issue.path.length > 0
+              ? getNestedValue(processedRow, issue.path as Array<string | number>)
               : processedRow,
           });
         });

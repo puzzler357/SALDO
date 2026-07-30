@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { useState } from 'react';
-import { Field, Select } from './index';
+import { Field, Select, SelectOption } from './index';
 
-const options = [
+const options: SelectOption[] = [
   { value: 'cash', label: 'Cash account' },
   { value: 'receivables', label: 'Receivables' },
   { value: 'payables', label: 'Payables' },
@@ -20,6 +20,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Playground: Story = {
+  args: { value: 'cash', placeholder: 'Choose account', onValueChange: () => {}, options },
   render: () => {
     const [value, setValue] = useState('cash');
     return <Select value={value} onValueChange={setValue} options={options} placeholder="Choose account" />;
@@ -27,6 +28,7 @@ export const Playground: Story = {
 };
 
 export const StateMatrix: Story = {
+  args: { value: 'cash', placeholder: 'Choose account', onValueChange: () => {}, options },
   render: () => {
     const [defaultValue, setDefaultValue] = useState('cash');
     const [activeValue, setActiveValue] = useState('receivables');

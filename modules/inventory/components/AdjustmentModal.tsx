@@ -10,7 +10,7 @@ interface AdjustmentModalProps {
   item: InventoryItem;
   warehouses: Warehouse[];
   accounts: Account[];
-  onConfirm: (itemId: string, warehouseId: string, newQty: number, accountId: string, reason: string) => void;
+  onConfirm: (data: { warehouseId: string; newQuantity: number; accountId: string; reason: string }) => void | Promise<void>;
   onCancel: () => void;
 }
 
@@ -42,7 +42,7 @@ export const AdjustmentModal: React.FC<AdjustmentModalProps> = ({ item, warehous
     if (diff === 0) {
       return;
     }
-    onConfirm(item.id, warehouseId, Number(newQty), accountId, reason);
+    onConfirm({ warehouseId, newQuantity: Number(newQty), accountId, reason });
   };
 
   return (

@@ -10,7 +10,7 @@ interface OperationModalProps {
   item: InventoryItem;
   operation: InventoryOperationType;
   accounts: Account[];
-  onConfirm: (data: { qty: number; unitPrice: number; accountId: string }) => void;
+  onConfirm: (data: { quantity: number; accountId: string; date: string; notes?: string }) => void | Promise<void>;
   onCancel: () => void;
 }
 
@@ -30,9 +30,10 @@ export const OperationModal: React.FC<OperationModalProps> = ({ item, operation,
     e.preventDefault();
     if (!qty || !unitPrice || !accountId) return;
     onConfirm({
-      qty: Number(qty),
-      unitPrice: Number(unitPrice),
-      accountId
+      quantity: Number(qty),
+      accountId,
+      date: new Date().toISOString(),
+      notes: undefined
     });
   };
 

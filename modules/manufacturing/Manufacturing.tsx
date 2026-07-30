@@ -340,10 +340,12 @@ export const Manufacturing: React.FC = () => {
                   {t('mfg.produce')}
                 </button>
                 <button
-                  onClick={() => openConfirm(() => {
-                    deleteBOM(bom.id);
-                    removeBomSelection(bom.id);
-                  })}
+                  onClick={() => {
+                    if (confirm(t('common.delete_confirm'))) {
+                      deleteBOM(bom.id);
+                      removeBomSelection(bom.id);
+                    }
+                  }}
                   className="p-2 text-[var(--coral)] hover:bg-[color:var(--coral)]/12 dark:hover:bg-[color:var(--coral)]/20 rounded-lg transition-colors"
                 >
                   <Icon name="trash" className="w-5 h-5" />

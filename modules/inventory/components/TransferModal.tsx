@@ -8,7 +8,7 @@ import { Select } from '../../../components/primitives';
 interface TransferModalProps {
   item: InventoryItem;
   warehouses: Warehouse[];
-  onConfirm: (itemId: string, fromWhId: string, toWhId: string, qty: number) => void;
+  onConfirm: (data: { fromWarehouseId: string; toWarehouseId: string; quantity: number }) => void | Promise<void>;
   onCancel: () => void;
 }
 
@@ -21,7 +21,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({ item, warehouses, 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!fromWhId || !toWhId || fromWhId === toWhId || qty <= 0) return;
-    onConfirm(item.id, fromWhId, toWhId, qty);
+    onConfirm({ fromWarehouseId: fromWhId, toWarehouseId: toWhId, quantity: qty });
   };
 
   const currentStock = fromWhId ? (item.stockByLocation?.[fromWhId] || 0) : 0;

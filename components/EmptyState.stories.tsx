@@ -53,6 +53,7 @@ export const EmptyNoActions: Story = {
 };
 
 export const StateMatrix: Story = {
+  args: { title: 'Default', subtitle: 'Standard empty state with preview and actions.' },
   render: () => (
     <div className="grid max-w-[980px] grid-cols-1 gap-4 sm:grid-cols-2">
       <EmptyState

@@ -12,6 +12,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Playground: Story = {
+  args: { trigger: <Button variant="secondary">Open popover</Button>, children: null },
   render: () => (
     <Popover trigger={<Button variant="secondary">Open popover</Button>}>
       <div className="space-y-2">
@@ -23,6 +24,7 @@ export const Playground: Story = {
 };
 
 export const StateMatrix: Story = {
+  args: { trigger: <Button variant="secondary">Open popover</Button>, children: null },
   render: () => {
     const states = [
       { label: 'Default' },

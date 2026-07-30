@@ -84,6 +84,11 @@ export const Ai: Story = {
 };
 
 export const StateMatrix: Story = {
+  args: {
+    label: 'Cash Position',
+    value: '6.84M',
+    currency: '€',
+  },
   render: () => (
     <div className="grid max-w-[980px] grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
       <KpiCard label="Default" value="1.2M" currency="€" delta={5.2} accent="iris" />

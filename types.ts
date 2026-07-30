@@ -97,14 +97,15 @@ export interface SystemSettings {
   lockDate?: string;
 }
 
-export type AuditAction = 
-  | 'LOGIN' 
-  | 'LOGOUT' 
-  | 'CREATE_TRANSACTION' 
-  | 'VOID_TRANSACTION' 
-  | 'UPDATE_SETTINGS' 
-  | 'RESET_DATA' 
-  | 'IMPORT_DATA' 
+export type AuditAction =
+  | 'LOGIN'
+  | 'LOGOUT'
+  | 'CREATE_TRANSACTION'
+  | 'VOID_TRANSACTION'
+  | 'DELETE'
+  | 'UPDATE_SETTINGS'
+  | 'RESET_DATA'
+  | 'IMPORT_DATA'
   | 'BACKUP_RESTORE'
   | 'RUN_PAYROLL'
   | 'RUN_DEPRECIATION'

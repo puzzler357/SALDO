@@ -13,6 +13,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Playground: Story = {
+  args: { open: false, title: 'Transaction details', size: 'md', onOpenChange: () => {}, children: null },
   render: () => {
     const [open, setOpen] = useState(false);
     return (
@@ -30,6 +31,7 @@ export const Playground: Story = {
 };
 
 export const StateMatrix: Story = {
+  args: { open: false, title: 'Default', size: 'md', onOpenChange: () => {}, children: null },
   render: () => {
     const states = [
       { label: 'Default' },

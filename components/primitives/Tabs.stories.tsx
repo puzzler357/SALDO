@@ -32,6 +32,7 @@ function TabsExample({ value, onValueChange }: { value: string; onValueChange: (
 }
 
 export const Playground: Story = {
+  args: { value: 'overview', onValueChange: () => {}, children: null },
   render: () => {
     const [value, setValue] = useState('overview');
     return <TabsExample value={value} onValueChange={setValue} />;
@@ -39,6 +40,7 @@ export const Playground: Story = {
 };
 
 export const StateMatrix: Story = {
+  args: { value: 'overview', onValueChange: () => {}, children: null },
   render: () => {
     const [value, setValue] = useState('overview');
     return (

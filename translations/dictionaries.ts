@@ -2740,8 +2740,7 @@ export const translations: Record<Language, Dictionary> = {
     'payroll.status.terminated': 'Terminated',
     'dock.all_tasks_few': 'All {count} tasks',
     'dock.all_tasks_many': 'All {count} tasks',
-    'dock.all_tasks_other': 'All {count} tasks',
-    
+
     // User Guide (English)
     'guide.title': 'Help Center',
     'guide.search_placeholder': 'Search help...',
@@ -2797,6 +2796,5 @@ export const translations: Record<Language, Dictionary> = {
     'stock.print_card': 'Print Card',
     'ai.welcome': 'Hello! I can help with financial questions.',
     'ai.input_placeholder': 'Example: Expense of 50 TMT for taxi...',
-    'common.unknown': 'Unknown',
   },
 };

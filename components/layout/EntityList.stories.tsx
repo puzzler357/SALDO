@@ -2,19 +2,28 @@ import React from 'react';
 import { EntityList } from './EntityList';
 import type { Meta, StoryObj } from '@storybook/react';
 
-const items = [
+interface EntityItem {
+  id: string;
+  sku: string;
+  name: string;
+  category: string;
+  quantity: number;
+  unit: string;
+}
+
+const items: EntityItem[] = [
   { id: '1', sku: 'SKU-001', name: 'Товар 1', category: 'Категория A', quantity: 10, unit: 'шт' },
   { id: '2', sku: 'SKU-002', name: 'Товар 2', category: 'Категория B', quantity: 2, unit: 'шт' },
   { id: '3', sku: 'SKU-003', name: 'Товар 3', category: 'Категория A', quantity: 0, unit: 'шт' },
 ];
 
-const meta: Meta<typeof EntityList> = {
+const meta: Meta<typeof EntityList<EntityItem>> = {
   title: 'Layout/EntityList',
   component: EntityList,
   tags: ['autodocs'],
 };
 export default meta;
-type Story = StoryObj<typeof EntityList>;
+type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   args: {
@@ -47,7 +56,6 @@ export const Loading: Story = {
     title: 'Товары',
     count: 0,
     items: [],
-    loading: true,
     renderItem: () => null,
   },
 };

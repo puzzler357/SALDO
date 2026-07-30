@@ -17,8 +17,8 @@ type Story = StoryObj<typeof AppShell>;
 
 export const Default: Story = {
   args: {
-    navRail: <NavRail />, // minimal props
-    headerRail: <HeaderRail />, // minimal props
+    navRail: <NavRail isOpen={false} setIsOpen={() => {}} currentPage="" onNavigate={() => {}} onOpenHelp={() => {}} />,
+    headerRail: <HeaderRail currentPath="" onOpenNav={() => {}} />,
     tasksDock: <TasksDock />,
     children: <div style={{ padding: 32 }}>Main content area</div>,
   },
