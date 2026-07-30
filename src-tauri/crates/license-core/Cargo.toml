@@ -1,0 +1,24 @@
+[package]
+name = "license-core"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+license = "MIT OR Apache-2.0"
+description = "Platform-independent offline License Core"
+publish = false
+
+[dependencies]
+base64 = "=0.23.0"
+license-core-platform = { path = "../license-core-platform", version = "=0.1.0" }
+license-protocol = { path = "../license-protocol", version = "=0.1.0" }
+semver = "=1.0.28"
+serde = { version = "=1.0.229", features = ["derive"] }
+sha2 = "=0.11.0"
+subtle = "=2.6.1"
+thiserror = "=2.0.19"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[dev-dependencies]
+ed25519-dalek = { version = "=3.0.0", features = ["zeroize"] }

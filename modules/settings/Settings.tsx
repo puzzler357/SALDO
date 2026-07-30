@@ -14,6 +14,14 @@ import { ErrorMonitoringSettings } from './components/ErrorMonitoringSettings';
 import Dexie from 'dexie';
 import { Dialog } from '../../components/primitives/Dialog';
 import { Button } from '../../components/Button';
+import {
+  ActivationRequestExport,
+  LicenseImportDialog,
+  LicenseStatusPanel,
+  PolicyImportDialog,
+  PublicCapabilitiesPanel,
+  RenewalRequestExport,
+} from '../../license-core-react/src';
 
 export const Settings: React.FC = () => {
   const { language, setLanguage, t } = useLanguage();
@@ -275,6 +283,21 @@ export const Settings: React.FC = () => {
         <h1 className="text-2xl font-bold text-[var(--text-1)]">{t('settings.title')}</h1>
         <p className="text-[var(--text-2)] text-sm">{t('settings.subtitle')}</p>
       </div>
+
+      <LicenseStatusPanel />
+      <section className="space-y-4 rounded-xl border border-[var(--border-hair)] bg-[var(--bg-surface)] p-6 shadow-sm">
+        <PublicCapabilitiesPanel />
+        <div className="flex flex-wrap gap-3">
+          <ActivationRequestExport />
+          <LicenseImportDialog />
+          <RenewalRequestExport />
+          <PolicyImportDialog />
+        </div>
+        <p className="text-xs text-[var(--text-2)]">
+          Application backups do not transfer non-exportable activation keys. Restoring on another
+          device requires reactivation.
+        </p>
+      </section>
 
       {/* Exchange Rates */}
       <section className="bg-[var(--bg-surface)] rounded-xl border border-[var(--border-hair)] p-6 shadow-sm">

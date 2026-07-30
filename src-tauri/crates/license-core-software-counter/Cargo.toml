@@ -1,0 +1,15 @@
+[package]
+name = "license-core-software-counter"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.89"
+license = "MIT OR Apache-2.0"
+description = "DPAPI-protected software rollback counter for License Core"
+publish = false
+
+[dependencies]
+license-core-platform = { path = "../license-core-platform", version = "=0.1.0" }
+zeroize = { version = "=1.8.2", features = ["alloc"] }
+
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"

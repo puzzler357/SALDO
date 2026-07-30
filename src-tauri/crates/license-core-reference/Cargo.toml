@@ -1,0 +1,21 @@
+[package]
+name = "license-core-reference"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+license = "MIT OR Apache-2.0"
+description = "Deterministic in-memory reference providers for License Core"
+publish = false
+
+[dependencies]
+ed25519-dalek = { version = "=3.0.0", features = ["zeroize"] }
+license-core = { path = "../license-core", version = "=0.1.0" }
+license-core-platform = { path = "../license-core-platform", version = "=0.1.0" }
+license-protocol = { path = "../license-protocol", version = "=0.1.0" }
+sha2 = "=0.11.0"
+
+[dev-dependencies]
+serde = { version = "=1.0.229", features = ["derive"] }
+
+[lints.rust]
+unsafe_code = "forbid"

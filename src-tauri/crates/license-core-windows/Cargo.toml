@@ -1,0 +1,36 @@
+[package]
+name = "license-core-windows"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+license = "MIT OR Apache-2.0"
+description = "Windows CNG keys, TPM 2.0 NV counter, and durable artifact adapters for License Core"
+publish = false
+
+[dependencies]
+base64 = "=0.23.0"
+license-core = { path = "../license-core", version = "=0.1.0" }
+license-core-platform = { path = "../license-core-platform", version = "=0.1.0" }
+zeroize = { version = "=1.8.2", features = ["alloc"] }
+
+[target.'cfg(windows)'.dependencies]
+license-protocol = { path = "../license-protocol", version = "=0.1.0" }
+p256 = "=0.14.0"
+sha2 = "=0.11.0"
+windows-sys = { version = "=0.61.2", features = [
+  "Win32_Foundation",
+  "Win32_Security",
+  "Win32_Security_Authorization",
+  "Win32_Security_Cryptography",
+  "Win32_Storage_FileSystem",
+  "Win32_System_IO",
+  "Win32_System_Registry",
+  "Win32_System_SystemInformation",
+  "Win32_System_Threading",
+] }
+
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+
+[dev-dependencies]
+license-core-reference = { path = "../license-core-reference", version = "=0.1.0" }

@@ -1,0 +1,12 @@
+[default]
+description = "Read public license decisions and perform explicit offline lifecycle actions."
+permissions = [
+  "allow-license-status",
+  "allow-license-public-capabilities",
+  "allow-license-entitlement-view",
+  "allow-license-create-activation-request",
+  "allow-license-import",
+  "allow-license-create-renewal-request",
+  "allow-license-import-policy",
+  "allow-protected-reports-generate",
+]

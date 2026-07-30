@@ -1,0 +1,13 @@
+# Automatically generated - DO NOT EDIT!
+
+"$schema" = "../../schemas/schema.json"
+
+[[permission]]
+identifier = "allow-license-public-capabilities"
+description = "Enables the license_public_capabilities command without any pre-configured scope."
+commands.allow = ["license_public_capabilities"]
+
+[[permission]]
+identifier = "deny-license-public-capabilities"
+description = "Denies the license_public_capabilities command without any pre-configured scope."
+commands.deny = ["license_public_capabilities"]

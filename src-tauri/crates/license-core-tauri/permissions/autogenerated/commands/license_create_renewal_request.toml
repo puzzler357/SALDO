@@ -1,0 +1,13 @@
+# Automatically generated - DO NOT EDIT!
+
+"$schema" = "../../schemas/schema.json"
+
+[[permission]]
+identifier = "allow-license-create-renewal-request"
+description = "Enables the license_create_renewal_request command without any pre-configured scope."
+commands.allow = ["license_create_renewal_request"]
+
+[[permission]]
+identifier = "deny-license-create-renewal-request"
+description = "Denies the license_create_renewal_request command without any pre-configured scope."
+commands.deny = ["license_create_renewal_request"]

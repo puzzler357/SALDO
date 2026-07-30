@@ -16,7 +16,11 @@
     "tauri:icon:classic": "npx tauri icon src-tauri/icons/app-icon-classic.svg",
     "tauri:icon:minimal": "npx tauri icon src-tauri/icons/app-icon-minimal.svg",
     "tauri:build:classic": "powershell -ExecutionPolicy Bypass -File scripts/build-tauri-variant.ps1 -Variant classic",
-    "tauri:build:minimal": "powershell -ExecutionPolicy Bypass -File scripts/build-tauri-variant.ps1 -Variant minimal"
+    "tauri:build:minimal": "powershell -ExecutionPolicy Bypass -File scripts/build-tauri-variant.ps1 -Variant minimal",
+    "lint": "tsc --noEmit",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run test:license",
+    "test:license": "node license-core-react/scripts/check-security-boundary.mjs"
   },
   "dependencies": {
     "@fontsource-variable/jetbrains-mono": "^5.2.8",

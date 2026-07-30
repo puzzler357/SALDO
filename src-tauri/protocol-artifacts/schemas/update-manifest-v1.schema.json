@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://license-core.invalid/schemas/update-manifest-v1.schema.json",
+  "title": "Emergency Update Manifest v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "manifest_version", "product_id", "policy_sequence", "package_id",
+    "created_at", "target_platforms", "architectures",
+    "min_installed_client_version", "payloads", "new_policy_sha256",
+    "release_key_id", "signature"
+  ],
+  "properties": {
+    "manifest_version": { "const": 1 },
+    "product_id": { "$ref": "#/$defs/asciiId" },
+    "policy_sequence": { "type": "integer", "minimum": 0 },
+    "package_id": { "$ref": "#/$defs/uuidV4" },
+    "created_at": { "$ref": "#/$defs/timestamp" },
+    "target_platforms": {
+      "type": "array", "minItems": 1, "uniqueItems": true,
+      "items": { "$ref": "#/$defs/asciiId" }
+    },
+    "architectures": {
+      "type": "array", "minItems": 1, "uniqueItems": true,
+      "items": { "$ref": "#/$defs/asciiId" }
+    },
+    "min_installed_client_version": { "type": "string", "minLength": 5, "maxLength": 128 },
+    "payloads": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 128,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "payload_type", "size", "sha256"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]{0,127}$"
+          },
+          "payload_type": {
+            "enum": ["policy_bundle", "client_binary", "installer_metadata"]
+          },
+          "size": { "type": "integer", "minimum": 0, "maximum": 536870912 },
+          "sha256": { "$ref": "#/$defs/hash" }
+        }
+      }
+    },
+    "new_policy_sha256": { "$ref": "#/$defs/hash" },
+    "release_key_id": { "type": "string", "pattern": "^[0-9a-f]{32}$" },
+    "signature": { "$ref": "#/$defs/signature" }
+  },
+  "$defs": {
+    "asciiId": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$" },
+    "uuidV4": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "timestamp": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+    },
+    "hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "signature": { "type": "string", "pattern": "^[A-Za-z0-9+/]{86}==$" }
+  }
+}
+

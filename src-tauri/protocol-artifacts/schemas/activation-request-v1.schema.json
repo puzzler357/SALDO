@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://license-core.invalid/schemas/activation-request-v1.schema.json",
+  "title": "Activation Request v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "request_version", "request_id", "activation_id", "product_id",
+    "device_id", "identity_public_key", "device_public_key",
+    "state_signing_public_key", "capabilities", "attestation", "created_at",
+    "signature_algorithm", "signature"
+  ],
+  "properties": {
+    "request_version": { "const": 1 },
+    "request_id": { "$ref": "#/$defs/uuidV4" },
+    "activation_id": { "$ref": "#/$defs/uuidV4" },
+    "product_id": { "$ref": "#/$defs/asciiId" },
+    "device_id": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "identity_public_key": { "type": "string", "minLength": 44, "maxLength": 48 },
+    "device_public_key": { "type": "string", "minLength": 44, "maxLength": 48 },
+    "state_signing_public_key": { "type": "string", "minLength": 44, "maxLength": 48 },
+    "capabilities": { "$ref": "#/$defs/capabilities" },
+    "attestation": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["format", "evidence_base64"],
+          "properties": {
+            "format": { "$ref": "#/$defs/asciiId" },
+            "evidence_base64": { "type": "string", "minLength": 4 }
+          }
+        }
+      ]
+    },
+    "created_at": { "$ref": "#/$defs/timestamp" },
+    "signature_algorithm": { "enum": ["p256-sha256-raw", "ed25519"] },
+    "signature": { "$ref": "#/$defs/signature" }
+  },
+  "$defs": {
+    "asciiId": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$" },
+    "uuidV4": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "timestamp": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+    },
+    "signature": { "type": "string", "pattern": "^[A-Za-z0-9+/]{86}==$" },
+    "capabilities": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key_protection", "rollback_protection", "attestation",
+        "virtualization", "key_algorithm", "attestation_crl_as_of"
+      ],
+      "properties": {
+        "key_protection": {
+          "enum": ["hardware_backed", "os_protected", "software_only"]
+        },
+        "rollback_protection": {
+          "enum": ["hardware_counter", "protected_software_counter", "none"]
+        },
+        "attestation": {
+          "enum": ["verified_hardware", "local_unverified", "none"]
+        },
+        "virtualization": { "enum": ["physical", "virtual", "unknown"] },
+        "key_algorithm": { "enum": ["p256", "ed25519"] },
+        "attestation_crl_as_of": {
+          "type": ["string", "null"]
+        }
+      }
+    }
+  }
+}
+

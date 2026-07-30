@@ -8,6 +8,7 @@ import { LanguageProvider } from './context/LanguageContext';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { AuthProvider } from './context/AuthContext';
 import { NotificationProvider } from './context/NotificationContext';
+import { LicenseProvider } from './license-core-react/src';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
@@ -20,11 +21,13 @@ root.render(
     <ErrorBoundary>
       <LanguageProvider>
         <NotificationProvider>
-          <AuthProvider>
-            <AccountingProvider>
-              <App />
-            </AccountingProvider>
-          </AuthProvider>
+          <LicenseProvider>
+            <AuthProvider>
+              <AccountingProvider>
+                <App />
+              </AccountingProvider>
+            </AuthProvider>
+          </LicenseProvider>
         </NotificationProvider>
       </LanguageProvider>
     </ErrorBoundary>

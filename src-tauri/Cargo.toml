@@ -5,6 +5,19 @@ description = "Global Accounting System - Desktop App"
 authors = ["GAS Team"]
 edition = "2021"
 
+[workspace]
+members = [
+  ".",
+  "crates/license-protocol",
+  "crates/license-core-platform",
+  "crates/license-core",
+  "crates/license-core-reference",
+  "crates/license-core-software-counter",
+  "crates/license-core-tauri",
+  "crates/license-core-windows",
+]
+resolver = "2"
+
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
 [lib]
@@ -16,10 +29,9 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 tauri = { version = "2", features = [] }
-tauri-plugin-opener = "2"
-tauri-plugin-shell = "2"
-tauri-plugin-dialog = "2"
-tauri-plugin-fs = "2"
-tauri-plugin-notification = "2"
+license-core = { path = "crates/license-core", version = "=0.1.0" }
+license-core-tauri = { package = "tauri-plugin-license-core", path = "crates/license-core-tauri", version = "=0.1.0" }
+license-core-windows = { path = "crates/license-core-windows", version = "=0.1.0" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+zeroize = { version = "=1.8.2", features = ["alloc"] }

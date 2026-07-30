@@ -1,0 +1,9 @@
+{
+  "artifact_version": "license-protocol/0.1.0",
+  "authority_public_key_base64": "6kpsY+KcUgq+9VB7Ey7F+ZVHdq6+vnuSQh7qaRRG0iw=",
+  "authority_key_id": "cfad2477b80b23776a1ce016edc8aa2d",
+  "identity_tagged_public_key_base64": "AROY9ixtGkV8UbpqS189vS9p/KkyFiGNyJl+QWvRfZPK",
+  "device_id": "c695e64832b37889510bd24f20168a89c4c427407dbf68634a297ad462c42341",
+  "binding_tagged_public_key_base64": "Af0XJDhaoMdbZPt4zWAvodmR/ev3axPFjtcC6sg16fYY",
+  "signature_base64": "g6YfotgHaEB2TJBaEz7T9RQMZ40/27iZAxtbHwXCUqJjeJkmVZ8GYsA9tUGMd4K9e0UZxVbxXfZydPx2P6O6DQ=="
+}

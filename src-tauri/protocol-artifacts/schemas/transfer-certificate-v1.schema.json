@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://license-core.invalid/schemas/transfer-certificate-v1.schema.json",
+  "title": "Transfer Certificate v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "request_version", "request_id", "product_id", "license_id",
+    "license_revision", "old_device_id", "old_device_public_key",
+    "new_activation_request_sha256", "declared_deactivated_at",
+    "identity_signature", "binding_signature"
+  ],
+  "properties": {
+    "request_version": { "const": 1 },
+    "request_id": { "$ref": "#/$defs/uuidV4" },
+    "product_id": { "$ref": "#/$defs/asciiId" },
+    "license_id": { "$ref": "#/$defs/uuidV4" },
+    "license_revision": { "type": "integer", "minimum": 1 },
+    "old_device_id": { "$ref": "#/$defs/hash" },
+    "old_device_public_key": { "type": "string", "minLength": 44, "maxLength": 48 },
+    "new_activation_request_sha256": { "$ref": "#/$defs/hash" },
+    "declared_deactivated_at": { "$ref": "#/$defs/timestamp" },
+    "identity_signature": { "$ref": "#/$defs/signature" },
+    "binding_signature": { "$ref": "#/$defs/signature" }
+  },
+  "$defs": {
+    "asciiId": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$" },
+    "uuidV4": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "timestamp": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+    },
+    "hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "signature": { "type": "string", "pattern": "^[A-Za-z0-9+/]{86}==$" }
+  }
+}
+
