@@ -1,5 +1,15 @@
-@import url('https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600&display=swap');
 @import '@fontsource-variable/jetbrains-mono';
+
+/* General Sans is self-hosted instead of loaded from the Fontshare CDN: that host is
+   unreachable on some networks, which failed the stylesheet and fell back to a system
+   font. Files live in public/fonts/ - see public/fonts/README.md to refresh them. */
+@font-face {
+  font-family: 'General Sans Variable';
+  src: url('/fonts/GeneralSans-Variable.woff2') format('woff2-variations');
+  font-weight: 200 700;
+  font-style: normal;
+  font-display: swap;
+}
 
 :root {
   --font-sans: "General Sans Variable", "General Sans", ui-sans-serif, system-ui, sans-serif;
