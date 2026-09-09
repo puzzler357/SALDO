@@ -369,9 +369,9 @@ export function Cockpit() {
             </CardHeader>
             <CardContent className="space-y-1 overflow-hidden">
               {recentJournal.length ? (
-                recentJournal.map(tx => (
+                recentJournal.map((tx, i) => (
                   <button
-                    key={tx.id}
+                    key={`${tx.id}_${i}`}
                     onClick={() => navigate('/accounting')}
                     style={{
                       display: 'flex',
