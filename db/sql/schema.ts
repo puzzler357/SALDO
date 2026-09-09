@@ -382,11 +382,15 @@ export interface ExpectedColumn {
   name: string;
   /** The column definition exactly as it appears in the DDL. */
   definition: string;
+  /** Declared type, upper-cased, for comparison against PRAGMA table_info. */
+  type: string;
 }
 
 export interface ExpectedTable {
   name: string;
   columns: ExpectedColumn[];
+  /** The CREATE statement itself, used when a table has to be rebuilt. */
+  createSql: string;
 }
 
 /**
@@ -401,8 +405,14 @@ export function parseSchemaTables(sql: string = SCHEMA_SQL): ExpectedTable[] {
   const tables: ExpectedTable[] = [];
   const tablePattern = /CREATE TABLE IF NOT EXISTS (\w+)\s*\(([\s\S]*?)\n\);/g;
 
-  for (const [, name, body] of sql.matchAll(tablePattern)) {
-    tables.push({ name, columns: parseColumns(body) });
+  for (const match of sql.matchAll(tablePattern)) {
+    const [statement, name, body] = match;
+    tables.push({
+      name,
+      columns: parseColumns(body),
+      // Without the trailing semicolon: statements are executed one at a time.
+      createSql: statement.replace(/;\s*$/, '')
+    });
   }
 
   return tables;
@@ -421,8 +431,8 @@ function parseColumns(body: string): ExpectedColumn[] {
     // Table-level clauses are not columns.
     if (/^(PRIMARY KEY|FOREIGN KEY|UNIQUE|CHECK|CONSTRAINT)\b/i.test(definition)) return;
 
-    const name = definition.split(/\s+/)[0];
-    if (name) columns.push({ name, definition });
+    const [name, type = ''] = definition.split(/\s+/);
+    if (name) columns.push({ name, definition, type: type.toUpperCase() });
   };
 
   for (const char of body) {

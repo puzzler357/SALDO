@@ -9,7 +9,13 @@
  */
 
 import { splitSqlStatements, type SqlDriver } from './driver';
-import { parseSchemaTables, SCHEMA_SQL, SCHEMA_VERSION, type ExpectedColumn } from './schema';
+import {
+  parseSchemaTables,
+  SCHEMA_SQL,
+  SCHEMA_VERSION,
+  type ExpectedColumn,
+  type ExpectedTable
+} from './schema';
 
 /**
  * Relative on purpose. tauri-plugin-sql resolves it inside the app data
@@ -93,49 +99,115 @@ async function applySchema(driver: SqlDriver): Promise<void> {
 }
 
 /**
- * Checks the tables against the DDL and adds back anything missing.
+ * Brings each table into line with the DDL it was created from.
  *
- * CREATE TABLE IF NOT EXISTS does nothing when a table is already there, whatever
- * shape it is in, so a database left half-built by an earlier failure would keep
- * that shape and report it much later as "no such column" from some unrelated
- * query. Repairing it here means the fix arrives with the release rather than
- * requiring the user to throw the database away.
+ * CREATE TABLE IF NOT EXISTS is silent when a table already exists in the wrong
+ * shape, so applying the schema is no proof the database matches it. A table
+ * left half-built by an earlier failure keeps that shape and reports it much
+ * later, from whatever query happens to touch the missing piece.
+ *
+ * Two repairs, in order of how much they disturb: add the missing columns where
+ * SQLite allows it, and otherwise rebuild the table around whatever data it
+ * already holds.
  */
 async function verifySchema(driver: SqlDriver): Promise<void> {
   for (const table of parseSchemaTables()) {
-    const info = await driver.select<{ name: string }>(`PRAGMA table_info(${table.name})`);
+    const info = await driver.select<{ name: string; type: string }>(
+      `PRAGMA table_info(${table.name})`
+    );
 
     if (!info.length) {
-      // The CREATE above should have handled this, so reaching here means the
-      // statement itself failed and the caller needs to know.
+      // The CREATE in the phase before this one should have handled it, so
+      // getting here means that statement failed.
       console.error(`[SQLite] Table ${table.name} is missing`);
       continue;
     }
 
-    const existing = new Set(info.map(column => column.name));
-    const missing = table.columns.filter(column => !existing.has(column.name));
+    const actual = new Map(info.map(column => [column.name, (column.type || '').toUpperCase()]));
+    const missing = table.columns.filter(column => !actual.has(column.name));
+
+    // A column of the wrong type is what surfaces later as "datatype mismatch",
+    // and no ALTER can change a column's type.
+    const mistyped = table.columns.filter(column => {
+      const declared = actual.get(column.name);
+      return declared !== undefined && column.type !== '' && declared !== column.type;
+    });
+
+    if (!missing.length && !mistyped.length) continue;
+
+    const unaddable = missing.filter(column => addableDefinition(column) === null);
+
+    if (mistyped.length || unaddable.length) {
+      const reason = mistyped.length
+        ? `wrong type on ${mistyped.map(c => c.name).join(', ')}`
+        : `cannot add ${unaddable.map(c => c.name).join(', ')} in place`;
+      await rebuildTable(driver, table, [...actual.keys()], reason);
+      continue;
+    }
 
     for (const column of missing) {
-      const definition = addableDefinition(column);
-
-      if (!definition) {
-        console.error(
-          `[SQLite] ${table.name}.${column.name} is missing and cannot be added in place`
-        );
-        continue;
-      }
-
-      await driver.run(`ALTER TABLE ${table.name} ADD COLUMN ${definition}`);
+      await driver.run(`ALTER TABLE ${table.name} ADD COLUMN ${addableDefinition(column)}`);
       console.warn(`[SQLite] Repaired ${table.name}: added ${column.name}`);
     }
   }
 }
 
 /**
- * Rewrites a column definition into one ALTER TABLE will accept.
+ * Recreates a table with the right shape, carrying over what it already holds.
  *
- * SQLite refuses to add a primary key, and refuses NOT NULL without a default
- * because the existing rows would have nowhere to get a value from.
+ * The last resort, for damage ALTER TABLE cannot express: a missing primary key
+ * column, or a column declared with the wrong type. Columns the old table and
+ * the new one have in common are copied; anything else is left behind, because
+ * there is nowhere for it to go.
+ *
+ * Foreign keys are switched off for the duration. Renaming a table normally
+ * rewrites the references to it in other tables, which would quietly repoint
+ * every child table at the temporary name.
+ */
+async function rebuildTable(
+  driver: SqlDriver,
+  table: ExpectedTable,
+  actualColumns: string[],
+  reason: string
+): Promise<void> {
+  const temporary = `${table.name}__superseded`;
+  const shared = table.columns
+    .map(column => column.name)
+    .filter(name => actualColumns.includes(name));
+
+  console.warn(`[SQLite] Rebuilding ${table.name} (${reason})`);
+
+  await driver.run('PRAGMA foreign_keys = OFF');
+  await driver.run('PRAGMA legacy_alter_table = ON');
+
+  try {
+    await driver.run(`DROP TABLE IF EXISTS ${temporary}`);
+    await driver.run(`ALTER TABLE ${table.name} RENAME TO ${temporary}`);
+    await driver.run(table.createSql);
+
+    if (shared.length) {
+      const columns = shared.join(', ');
+      await driver.run(
+        `INSERT INTO ${table.name} (${columns}) SELECT ${columns} FROM ${temporary}`
+      );
+    }
+
+    await driver.run(`DROP TABLE ${temporary}`);
+    console.warn(
+      `[SQLite] Rebuilt ${table.name}, kept ${shared.length} of ${table.columns.length} columns`
+    );
+  } finally {
+    await driver.run('PRAGMA legacy_alter_table = OFF');
+    await driver.run('PRAGMA foreign_keys = ON');
+  }
+}
+
+/**
+ * Rewrites a column definition into one ALTER TABLE will accept, or reports that
+ * it cannot be added at all.
+ *
+ * SQLite refuses to add a primary key or a unique column, and refuses NOT NULL
+ * without a default because the existing rows would have nowhere to get a value.
  */
 function addableDefinition(column: ExpectedColumn): string | null {
   const definition = column.definition.replace(/\s+/g, ' ').trim();
@@ -143,7 +215,7 @@ function addableDefinition(column: ExpectedColumn): string | null {
   if (/PRIMARY KEY|UNIQUE/i.test(definition)) return null;
   if (!/NOT NULL/i.test(definition) || /DEFAULT/i.test(definition)) return definition;
 
-  const fallback = /(REAL|INTEGER|NUMERIC)/i.test(definition) ? '0' : "''";
+  const fallback = /\b(REAL|INTEGER|NUMERIC)\b/i.test(definition) ? '0' : "''";
   return `${definition} DEFAULT ${fallback}`;
 }
 

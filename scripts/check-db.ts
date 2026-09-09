@@ -28,12 +28,24 @@ const sqlite3 = await sqlite3InitModule();
 const raw = new (sqlite3 as any).oo1.DB(':memory:');
 raw.exec('PRAGMA foreign_keys = ON');
 
-// Воспроизводим базу, оставшуюся от неудачного применения схемы: таблица есть,
-// но без части колонок. CREATE TABLE IF NOT EXISTS такую не чинит и молчит.
+// Воспроизводим базу, оставшуюся от неудачного применения схемы.
+// 1) Таблица без части обычных колонок — чинится добавлением.
 raw.exec(`CREATE TABLE recurring_templates (
   id TEXT PRIMARY KEY,
   description TEXT NOT NULL DEFAULT '',
   amount REAL NOT NULL DEFAULT 0
+)`);
+
+// 2) Таблица без колонки первичного ключа — ALTER TABLE такую добавить не может,
+//    нужна пересборка. Данные в общих колонках должны уцелеть.
+raw.exec('CREATE TABLE budgets (amount REAL NOT NULL DEFAULT 0)');
+raw.exec('INSERT INTO budgets (amount) VALUES (1234.5)');
+
+// 3) Колонка правильного имени, но неверного типа — источник datatype mismatch.
+raw.exec(`CREATE TABLE warehouses (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL,
+  is_default INTEGER NOT NULL DEFAULT 0
 )`);
 
 await useDriver(new NodeDriver(raw));
@@ -58,6 +70,24 @@ const repaired = raw.exec({
 check('починка: недостающие колонки добавлены',
   ['next_run_date', 'frequency', 'active'].every(c => repaired.includes(c)), true);
 check('починка: существующие колонки не тронуты', repaired.includes('description'), true);
+
+const budgetCols = raw.exec({
+  sql: 'PRAGMA table_info(budgets)', rowMode: 'object', returnValue: 'resultRows'
+}).map((c: any) => c.name);
+check('пересборка: колонка первичного ключа появилась', budgetCols.includes('account_id'), true);
+const keptAmount = raw.exec({
+  sql: 'SELECT amount FROM budgets', rowMode: 'array', returnValue: 'resultRows'
+});
+check('пересборка: данные общих колонок сохранены', keptAmount[0]?.[0], 1234.5);
+
+const whType = raw.exec({
+  sql: 'PRAGMA table_info(warehouses)', rowMode: 'object', returnValue: 'resultRows'
+}).find((c: any) => c.name === 'id');
+check('пересборка: неверный тип колонки исправлен', (whType as any)?.type, 'TEXT');
+
+// Именно эта вставка падала с datatype mismatch на таблице с INTEGER PRIMARY KEY.
+await WarehousesRepo.put({ id: 'wh_text_id', name: 'Проверка типа', isDefault: false });
+check('пересборка: текстовый id принимается', (await WarehousesRepo.getById('wh_text_id'))?.name, 'Проверка типа');
 
 // 1. Плоская сущность: round-trip, дробные суммы, необязательные поля
 await AccountsRepo.replaceAll([
