@@ -3,7 +3,7 @@
 // Phase 3: Enhanced PWA with Offline-First Strategy
 // ============================================
 
-const VERSION = '3.0.4';
+const VERSION = '3.0.5';
 const CACHE_NAME = `gas-v${VERSION}`;
 const CACHE_STATIC = `gas-static-v${VERSION}`;
 const CACHE_DYNAMIC = `gas-dynamic-v${VERSION}`;
@@ -16,22 +16,16 @@ const STATIC_ASSETS = [
   './manifest.json'
 ];
 
-// External resources
-// NOTE: only real, CORS-enabled URLs belong here. The bare 'https://fonts.gstatic.com/'
-// origin is not a resource and has no Access-Control-Allow-Origin header, so caching it
-// failed and rejected the whole install batch. Actual font files (.woff2) from gstatic
-// are cached lazily by the fetch handler instead.
-const EXTERNAL_RESOURCES = [
-  'https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Roboto+Mono:wght@400;500&display=swap'
-];
+// External resources.
+// Empty on purpose: every font the app renders is now served from its own origin,
+// so nothing here has to survive a network that cannot reach a CDN - which is the
+// situation the desktop build runs in.
+const EXTERNAL_RESOURCES = [];
 
-// Third-party origins the app still uses. Anything cached from an origin outside this
-// set is left over from a dependency that has since been removed, and is purged on
-// activation. fonts.gstatic.com serves the font files that the stylesheets above pull in.
-const ALLOWED_EXTERNAL_ORIGINS = [
-  'https://fonts.googleapis.com',
-  'https://fonts.gstatic.com'
-];
+// Third-party origins the app still uses. Anything cached from an origin outside
+// this set is left over from a dependency that has since been removed, and is
+// purged on activation.
+const ALLOWED_EXTERNAL_ORIGINS = [];
 
 // Cache size limits
 const CACHE_LIMITS = {

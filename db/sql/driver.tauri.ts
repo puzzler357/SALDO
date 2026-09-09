@@ -65,15 +65,6 @@ export class TauriSqlDriver implements SqlDriver {
     });
   }
 
-  exec(sql: string): Promise<void> {
-    return this.queue.run(async () => {
-      // execute() takes one statement at a time; DDL scripts arrive as a batch.
-      for (const statement of splitStatements(sql)) {
-        await this.db.execute(statement);
-      }
-    });
-  }
-
   async serialize(): Promise<Uint8Array> {
     // Reading the file through the fs plugin would need extra permissions, and
     // on desktop the file itself is the backup - callers copy it instead.
@@ -85,44 +76,4 @@ export class TauriSqlDriver implements SqlDriver {
   async close(): Promise<void> {
     await this.queue.run(() => this.db.close(this.path));
   }
-}
-
-/** Splits a DDL script into statements, ignoring semicolons inside literals. */
-function splitStatements(sql: string): string[] {
-  const statements: string[] = [];
-  let current = '';
-  let quote: string | null = null;
-
-  for (let i = 0; i < sql.length; i++) {
-    const char = sql[i];
-
-    if (quote) {
-      current += char;
-      if (char === quote) {
-        if (sql[i + 1] === quote) {
-          current += sql[++i];
-        } else {
-          quote = null;
-        }
-      }
-      continue;
-    }
-
-    if (char === "'" || char === '"') {
-      quote = char;
-      current += char;
-      continue;
-    }
-
-    if (char === ';') {
-      statements.push(current);
-      current = '';
-      continue;
-    }
-
-    current += char;
-  }
-
-  statements.push(current);
-  return statements.map(s => s.trim()).filter(Boolean);
 }

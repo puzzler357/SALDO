@@ -377,3 +377,65 @@ CREATE TABLE IF NOT EXISTS migration_log (
   details     TEXT
 );
 `;
+
+export interface ExpectedColumn {
+  name: string;
+  /** The column definition exactly as it appears in the DDL. */
+  definition: string;
+}
+
+export interface ExpectedTable {
+  name: string;
+  columns: ExpectedColumn[];
+}
+
+/**
+ * Reads the table shapes back out of the DDL above.
+ *
+ * CREATE TABLE IF NOT EXISTS is silent when a table already exists with the
+ * wrong shape, so applying the schema is not by itself proof that the database
+ * matches it. Deriving the expectation from the same text that creates the
+ * tables keeps the check from drifting away from what it checks.
+ */
+export function parseSchemaTables(sql: string = SCHEMA_SQL): ExpectedTable[] {
+  const tables: ExpectedTable[] = [];
+  const tablePattern = /CREATE TABLE IF NOT EXISTS (\w+)\s*\(([\s\S]*?)\n\);/g;
+
+  for (const [, name, body] of sql.matchAll(tablePattern)) {
+    tables.push({ name, columns: parseColumns(body) });
+  }
+
+  return tables;
+}
+
+function parseColumns(body: string): ExpectedColumn[] {
+  const columns: ExpectedColumn[] = [];
+  let current = '';
+  let depth = 0;
+
+  const flush = () => {
+    const definition = current.trim();
+    current = '';
+    if (!definition) return;
+
+    // Table-level clauses are not columns.
+    if (/^(PRIMARY KEY|FOREIGN KEY|UNIQUE|CHECK|CONSTRAINT)\b/i.test(definition)) return;
+
+    const name = definition.split(/\s+/)[0];
+    if (name) columns.push({ name, definition });
+  };
+
+  for (const char of body) {
+    if (char === '(') depth++;
+    if (char === ')') depth--;
+    // Commas inside a nested paren list belong to that list, not to the column list.
+    if (char === ',' && depth === 0) {
+      flush();
+      continue;
+    }
+    current += char;
+  }
+  flush();
+
+  return columns;
+}

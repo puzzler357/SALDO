@@ -18,7 +18,6 @@ type WorkerRequest =
   | { id: number; method: 'select'; sql: string; params: SqlValue[] }
   | { id: number; method: 'run'; sql: string; params: SqlValue[] }
   | { id: number; method: 'transaction'; statements: SqlStatement[] }
-  | { id: number; method: 'exec'; sql: string }
   | { id: number; method: 'serialize' }
   | { id: number; method: 'close' };
 
@@ -92,8 +91,6 @@ async function handle(request: WorkerRequest): Promise<unknown> {
       return run(request.sql, request.params);
     case 'transaction':
       return transaction(request.statements);
-    case 'exec':
-      return requireDb().exec(request.sql);
     case 'serialize':
       return serialize();
     case 'close':

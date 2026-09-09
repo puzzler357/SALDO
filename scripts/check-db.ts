@@ -20,7 +20,6 @@ class NodeDriver implements SqlDriver {
       this.db.exec('COMMIT');
     } catch (e) { this.db.exec('ROLLBACK'); throw e; }
   }
-  async exec(sql: string) { this.db.exec(sql); }
   async serialize() { return new Uint8Array(); }
   async close() { this.db.close(); }
 }
@@ -28,6 +27,15 @@ class NodeDriver implements SqlDriver {
 const sqlite3 = await sqlite3InitModule();
 const raw = new (sqlite3 as any).oo1.DB(':memory:');
 raw.exec('PRAGMA foreign_keys = ON');
+
+// Воспроизводим базу, оставшуюся от неудачного применения схемы: таблица есть,
+// но без части колонок. CREATE TABLE IF NOT EXISTS такую не чинит и молчит.
+raw.exec(`CREATE TABLE recurring_templates (
+  id TEXT PRIMARY KEY,
+  description TEXT NOT NULL DEFAULT '',
+  amount REAL NOT NULL DEFAULT 0
+)`);
+
 await useDriver(new NodeDriver(raw));
 
 let failures = 0;
@@ -42,6 +50,14 @@ function check(label: string, actual: unknown, expected: unknown) {
     console.log('OK    ' + label);
   }
 }
+
+// 0. Починка неполной таблицы при открытии
+const repaired = raw.exec({
+  sql: 'PRAGMA table_info(recurring_templates)', rowMode: 'object', returnValue: 'resultRows'
+}).map((c: any) => c.name);
+check('починка: недостающие колонки добавлены',
+  ['next_run_date', 'frequency', 'active'].every(c => repaired.includes(c)), true);
+check('починка: существующие колонки не тронуты', repaired.includes('description'), true);
 
 // 1. Плоская сущность: round-trip, дробные суммы, необязательные поля
 await AccountsRepo.replaceAll([

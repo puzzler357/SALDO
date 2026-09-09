@@ -8,8 +8,8 @@
  * in the wasm payload.
  */
 
-import type { SqlDriver } from './driver';
-import { SCHEMA_SQL, SCHEMA_VERSION } from './schema';
+import { splitSqlStatements, type SqlDriver } from './driver';
+import { parseSchemaTables, SCHEMA_SQL, SCHEMA_VERSION, type ExpectedColumn } from './schema';
 
 /**
  * Relative on purpose. tauri-plugin-sql resolves it inside the app data
@@ -59,22 +59,92 @@ async function openDriver(): Promise<SqlDriver> {
 /**
  * Creates missing tables and records the schema version.
  *
- * Every statement is CREATE ... IF NOT EXISTS, so this is safe to run on every
- * start. user_version is what later releases will branch on when a column has
- * to change; it is deliberately read before the DDL runs so a future upgrade
- * can tell an empty database from an old one.
+ * Runs in three phases, and the order matters: tables, then the repair pass,
+ * then everything else. An index declared over a column names that column, so
+ * building indexes before the repair is what turned a half-built table into a
+ * bare "no such column" on startup.
+ *
+ * Every statement is CREATE ... IF NOT EXISTS, so this is safe on every start.
+ * user_version is read first, so a later release can tell an empty database
+ * from an old one.
  */
 async function applySchema(driver: SqlDriver): Promise<void> {
   const [{ user_version: current }] = await driver.select<{ user_version: number }>(
     'PRAGMA user_version'
   );
 
-  await driver.exec(SCHEMA_SQL);
+  const statements = splitSqlStatements(SCHEMA_SQL);
+  const isTable = (sql: string) => /^CREATE TABLE/i.test(sql);
+
+  for (const statement of statements.filter(isTable)) {
+    await driver.run(statement);
+  }
+
+  await verifySchema(driver);
+
+  for (const statement of statements.filter(sql => !isTable(sql))) {
+    await driver.run(statement);
+  }
 
   if (current !== SCHEMA_VERSION) {
     // PRAGMA does not accept bound parameters, and the value is our own constant.
     await driver.run(`PRAGMA user_version = ${SCHEMA_VERSION}`);
   }
+}
+
+/**
+ * Checks the tables against the DDL and adds back anything missing.
+ *
+ * CREATE TABLE IF NOT EXISTS does nothing when a table is already there, whatever
+ * shape it is in, so a database left half-built by an earlier failure would keep
+ * that shape and report it much later as "no such column" from some unrelated
+ * query. Repairing it here means the fix arrives with the release rather than
+ * requiring the user to throw the database away.
+ */
+async function verifySchema(driver: SqlDriver): Promise<void> {
+  for (const table of parseSchemaTables()) {
+    const info = await driver.select<{ name: string }>(`PRAGMA table_info(${table.name})`);
+
+    if (!info.length) {
+      // The CREATE above should have handled this, so reaching here means the
+      // statement itself failed and the caller needs to know.
+      console.error(`[SQLite] Table ${table.name} is missing`);
+      continue;
+    }
+
+    const existing = new Set(info.map(column => column.name));
+    const missing = table.columns.filter(column => !existing.has(column.name));
+
+    for (const column of missing) {
+      const definition = addableDefinition(column);
+
+      if (!definition) {
+        console.error(
+          `[SQLite] ${table.name}.${column.name} is missing and cannot be added in place`
+        );
+        continue;
+      }
+
+      await driver.run(`ALTER TABLE ${table.name} ADD COLUMN ${definition}`);
+      console.warn(`[SQLite] Repaired ${table.name}: added ${column.name}`);
+    }
+  }
+}
+
+/**
+ * Rewrites a column definition into one ALTER TABLE will accept.
+ *
+ * SQLite refuses to add a primary key, and refuses NOT NULL without a default
+ * because the existing rows would have nowhere to get a value from.
+ */
+function addableDefinition(column: ExpectedColumn): string | null {
+  const definition = column.definition.replace(/\s+/g, ' ').trim();
+
+  if (/PRIMARY KEY|UNIQUE/i.test(definition)) return null;
+  if (!/NOT NULL/i.test(definition) || /DEFAULT/i.test(definition)) return definition;
+
+  const fallback = /(REAL|INTEGER|NUMERIC)/i.test(definition) ? '0' : "''";
+  return `${definition} DEFAULT ${fallback}`;
 }
 
 /**

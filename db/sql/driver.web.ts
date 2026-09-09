@@ -69,10 +69,6 @@ export class WebSqlDriver implements SqlDriver {
     return this.queue.run(() => this.call('transaction', { statements }));
   }
 
-  exec(sql: string): Promise<void> {
-    return this.queue.run(() => this.call('exec', { sql }));
-  }
-
   serialize(): Promise<Uint8Array> {
     return this.queue.run(() => this.call('serialize'));
   }

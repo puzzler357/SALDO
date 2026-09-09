@@ -32,9 +32,6 @@ export interface SqlDriver {
    */
   transaction(statements: SqlStatement[]): Promise<void>;
 
-  /** Multi-statement script without parameters, for DDL. */
-  exec(sql: string): Promise<void>;
-
   /** Raw bytes of the database, for backups and export. */
   serialize(): Promise<Uint8Array>;
 
@@ -100,4 +97,68 @@ export function toNumberedPlaceholders(sql: string): string {
   }
 
   return out;
+}
+
+/**
+ * Splits a DDL script into executable statements.
+ *
+ * Comments are stripped first. A semicolon inside a comment is not a statement
+ * boundary, and treating it as one silently truncated the schema: everything
+ * after the first such comment failed to apply, and the missing tables only
+ * surfaced later as "no such column" from an unrelated query.
+ */
+export function splitSqlStatements(sql: string): string[] {
+  const statements: string[] = [];
+  let current = '';
+  let quote: string | null = null;
+
+  for (let i = 0; i < sql.length; i++) {
+    const char = sql[i];
+
+    if (quote) {
+      current += char;
+      if (char === quote) {
+        if (sql[i + 1] === quote) {
+          current += sql[++i];
+        } else {
+          quote = null;
+        }
+      }
+      continue;
+    }
+
+    if (char === "'" || char === '"') {
+      quote = char;
+      current += char;
+      continue;
+    }
+
+    // Line comment: skip to the end of the line.
+    if (char === '-' && sql[i + 1] === '-') {
+      const newline = sql.indexOf(String.fromCharCode(10), i);
+      if (newline === -1) break;
+      i = newline;
+      current += String.fromCharCode(10);
+      continue;
+    }
+
+    // Block comment: skip to its terminator.
+    if (char === '/' && sql[i + 1] === '*') {
+      const end = sql.indexOf('*/', i + 2);
+      if (end === -1) break;
+      i = end + 1;
+      continue;
+    }
+
+    if (char === ';') {
+      statements.push(current);
+      current = '';
+      continue;
+    }
+
+    current += char;
+  }
+
+  statements.push(current);
+  return statements.map(statement => statement.trim()).filter(Boolean);
 }
