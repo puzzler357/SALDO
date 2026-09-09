@@ -1,9 +1,10 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Invoice, InventoryItem, Account, Transaction, BudgetMap } from '../../../types';
 import { Icon } from '../../../components/Icons';
 import { formatCurrency } from '../../../utils/formatters';
 import { useLanguage } from '../../../context/LanguageContext';
+import { BudgetsRepo } from '../../../db/sql/repositories';
 
 interface WidgetProps {
   invoices: Invoice[];
@@ -33,12 +34,19 @@ export const ActionableWidgets: React.FC<WidgetProps> = ({ invoices, inventory, 
       .slice(0, 5);
   }, [inventory]);
 
+  // Budgets are read once; the planning screen is where they are edited.
+  const [budgets, setBudgets] = useState<BudgetMap>({});
+
+  useEffect(() => {
+    BudgetsRepo.get()
+      .then(setBudgets)
+      .catch(e => console.error('Failed to load budgets', e));
+  }, []);
+
   // 3. Budget Alerts (> 90% utilization)
   const budgetAlerts = useMemo(() => {
-    const savedBudgets = localStorage.getItem('gas_budgets');
-    if (!savedBudgets) return [];
-    
-    const budgets: BudgetMap = JSON.parse(savedBudgets);
+    if (!Object.keys(budgets).length) return [];
+
     const startOfMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().split('T')[0];
     
     const expenseAccs = accounts.filter(a => a.type === 'EXPENSE');
@@ -68,7 +76,7 @@ export const ActionableWidgets: React.FC<WidgetProps> = ({ invoices, inventory, 
     });
 
     return alerts.sort((a, b) => b.percent - a.percent).slice(0, 5);
-  }, [accounts, transactions]);
+  }, [accounts, transactions, budgets]);
 
   if (overdueInvoices.length === 0 && lowStockItems.length === 0 && budgetAlerts.length === 0) {
     return null;

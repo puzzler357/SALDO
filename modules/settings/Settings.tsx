@@ -12,6 +12,7 @@ import { checkAndFixIntegrity } from '../../utils/integrity';
 import { AuditLogTable } from './components/AuditLogTable';
 import { ErrorMonitoringSettings } from './components/ErrorMonitoringSettings';
 import Dexie from 'dexie';
+import { resetDatabase } from '../../db/sql/connection';
 import { Dialog } from '../../components/primitives/Dialog';
 import { Button } from '../../components/Button';
 
@@ -88,6 +89,13 @@ export const Settings: React.FC = () => {
           'gas_purchaseorders', 'gas_payroll',
         ];
         GAS_KEYS.forEach(k => localStorage.removeItem(k));
+        // SQLite is the live store; without this the reload would simply read
+        // all of the supposedly deleted data straight back in.
+        try { await resetDatabase(); } catch (e) {
+          console.warn('[Reset] SQLite reset failed:', e);
+        }
+        // The legacy stores are wiped too, so a reset cannot be undone by the
+        // importer bringing the old rows back on the next start.
         try { await Dexie.delete('GAS_DB'); } catch (e) {
           console.warn('[Reset] IndexedDB delete failed:', e);
         }
@@ -97,11 +105,18 @@ export const Settings: React.FC = () => {
     );
   };
 
-  const handleBackupDownload = () => {
-    const backup = createBackup();
-    downloadBackup(backup);
-    logAction('BACKUP_RESTORE', 'Backup created');
-    notify(t('settings.backup.success'), 'success');
+  const handleBackupDownload = async () => {
+    try {
+      // Reading the database is asynchronous now, so a failure here is possible
+      // and must not leave the user thinking a backup was written.
+      const backup = await createBackup();
+      downloadBackup(backup);
+      logAction('BACKUP_RESTORE', 'Backup created');
+      notify(t('settings.backup.success'), 'success');
+    } catch (error) {
+      console.error('[Backup] Failed to create backup', error);
+      notify(t('settings.backup.error'), 'error');
+    }
   };
 
   const handleBackupRestore = (e: React.ChangeEvent<HTMLInputElement>) => {

@@ -3,6 +3,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { useAccounting } from '../../context/AccountingContext';
 import { Employee, EmployeeStatus } from '../../types';
 import { PieceRateModal } from './components/PieceRateModal';
+import { PayrollRunsRepo } from '../../db/sql/repositories';
 import { Icon } from '../../components/Icons';
 import { formatCurrency } from '../../utils/formatters';
 import { Sheet } from '../../components/Sheet';
@@ -38,8 +39,15 @@ export const Payroll: React.FC = () => {
   const [isPieceRateModalOpen, setIsPieceRateModalOpen] = useState(false);
   const [pendingPayrollAccounts, setPendingPayrollAccounts] = useState<{ expenseAcc: any; assetAcc: any } | null>(null);
   const [payrollSummary, setPayrollSummary] = useState<PayrollRow[] | null>(null);
-  const [payrollRuns, setPayrollRuns] = useState<PayrollRun[]>(() => JSON.parse(localStorage.getItem('gas_payroll_runs') || '[]'));
+  // Runs come from the database, so the list starts empty and fills in.
+  const [payrollRuns, setPayrollRuns] = useState<PayrollRun[]>([]);
   const [activeTab, setActiveTab] = useState<'employees' | 'ledger'>('employees');
+
+  useEffect(() => {
+    PayrollRunsRepo.getAll()
+      .then(runs => setPayrollRuns(runs as unknown as PayrollRun[]))
+      .catch(e => console.error('Failed to load payroll runs', e));
+  }, []);
   const [printingRun, setPrintingRun] = useState<PayrollRun | null>(null);
 
   const handlePrintRun = (run: PayrollRun) => {
@@ -215,7 +223,9 @@ export const Payroll: React.FC = () => {
     const newRun: PayrollRun = { id: runId, date: today, period, rows, refPrefix };
     const updatedRuns = [newRun, ...payrollRuns];
     setPayrollRuns(updatedRuns);
-    localStorage.setItem('gas_payroll_runs', JSON.stringify(updatedRuns));
+    PayrollRunsRepo.replaceAll(updatedRuns).catch(e =>
+      console.error('Failed to save payroll run', e)
+    );
 
     setPayrollSummary(rows);
   };
@@ -520,7 +530,9 @@ export const Payroll: React.FC = () => {
                             // Удалить запись ведомости
                             const updated = payrollRuns.filter(r => r.id !== run.id);
                             setPayrollRuns(updated);
-                            localStorage.setItem('gas_payroll_runs', JSON.stringify(updated));
+                            PayrollRunsRepo.delete(run.id).catch(e =>
+                              console.error('Failed to delete payroll run', e)
+                            );
                             notify(`Ведомость удалена, аннулировано проводок: ${toVoid.length}`, 'success');
                           }, { title: 'Удалить ведомость', description: `Удалить ведомость за ${run.period} и аннулировать все её проводки в журнале?`, confirmLabel: 'Удалить', confirmClass: 'bg-[var(--red,#e53935)]' })}
                           className="p-1.5 rounded-lg text-[var(--text-3)] hover:text-[var(--coral)] hover:bg-[var(--bg-canvas)] transition-colors"

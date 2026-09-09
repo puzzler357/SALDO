@@ -6,6 +6,7 @@ import { formatCurrency } from '../../utils/formatters';
 import { Icon } from '../../components/Icons';
 import { useNotification } from '../../context/NotificationContext';
 import { FinancialCalendar } from './components/FinancialCalendar';
+import { BudgetsRepo } from '../../db/sql/repositories';
 
 type PlanningTab = 'budget' | 'calendar';
 
@@ -19,16 +20,11 @@ export const Planning: React.FC = () => {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editValue, setEditValue] = useState<string>('');
 
-  // Load budgets from local storage
+  // Load budgets from the database
   useEffect(() => {
-    const saved = localStorage.getItem('gas_budgets');
-    if (saved) {
-      try {
-        setBudgets(JSON.parse(saved));
-      } catch (e) {
-        console.error('Failed to load budgets', e);
-      }
-    }
+    BudgetsRepo.get()
+      .then(setBudgets)
+      .catch(e => console.error('Failed to load budgets', e));
   }, []);
 
   // Calculate Total Liquid Assets (Cash/Bank) for Forecast
@@ -41,7 +37,7 @@ export const Planning: React.FC = () => {
   const saveBudget = (accountId: string, amount: number) => {
     const newBudgets = { ...budgets, [accountId]: amount };
     setBudgets(newBudgets);
-    localStorage.setItem('gas_budgets', JSON.stringify(newBudgets));
+    BudgetsRepo.save(newBudgets).catch(e => console.error('Failed to save budget', e));
     setEditingId(null);
     notify('Budget updated', 'success');
   };

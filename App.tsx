@@ -36,7 +36,6 @@ import { useAuth } from './context/AuthContext';
 import { useHotkeys } from './hooks/useHotkeys';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ScrollToTop } from './components/UIEnhancements';
-import { migrateFromLocalStorage } from './db/migration';
 import { setupAutoSync } from './services/syncQueue';
 import { setupGlobalErrorHandlers } from './utils/errorMonitoring';
 import { getRecommendedPrefetchBudgets, recordPrefetchSkip, recordRoutePrefetch, recordRoutePrefetchHit } from './utils/performance';
@@ -374,9 +373,9 @@ const App: React.FC = () => {
   useEffect(() => {
     const initializeDatabase = async () => {
       try {
-        console.log('[App] Initializing database...');
-        await migrateFromLocalStorage();
-        console.log('[App] Database initialized successfully');
+        // The move into SQLite, including the import of whatever the legacy
+        // stores still hold, is owned by AccountingContext now.
+        console.log('[App] Initializing services...');
         
         // Setup auto-sync for offline operations
         setupAutoSync();

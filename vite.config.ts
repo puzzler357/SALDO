@@ -22,6 +22,14 @@ export default defineConfig(({ mode }) => {
       // Tauri needs relative paths in production
       base: isTauri ? './' : '/',
       plugins: [react()],
+      // The wasm worker imports sqlite-wasm; without the ES format Vite would
+      // emit an IIFE worker that cannot use import statements.
+      worker: { format: 'es' },
+      optimizeDeps: {
+        // sqlite-wasm loads its .wasm relative to its own module URL. Pre-bundling
+        // rewrites that URL and the fetch then 404s, so it is served as-is.
+        exclude: ['@sqlite.org/sqlite-wasm']
+      },
       define: {
         'process.env.API_KEY': JSON.stringify(env.GEMINI_API_KEY),
         'process.env.GEMINI_API_KEY': JSON.stringify(env.GEMINI_API_KEY),

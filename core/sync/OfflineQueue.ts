@@ -1,4 +1,3 @@
-import { db } from '../../db/schema';
 import type { SyncOperation, QueuedOperation } from './types';
 
 /**

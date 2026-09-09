@@ -1,7 +1,6 @@
 import React, { useMemo } from 'react';
 import { useLanguage } from '../context/LanguageContext';
-import { db } from '../db/schema';
-import { useLiveQuery } from 'dexie-react-hooks';
+import { useAccounting } from '../context/AccountingContext';
 import {
   ChartContainer,
   BarChartComponent,
@@ -35,7 +34,10 @@ interface ABCItem {
 export const InventoryAnalytics: React.FC = () => {
   const { t } = useLanguage();
 
-  const items = useLiveQuery(() => db.inventoryItems.toArray(), []);
+  // Stock comes from the accounting context, which is the single reader of the
+  // inventory table; the live query this replaced watched an IndexedDB copy that
+  // the posting code no longer writes to.
+  const { inventory: items } = useAccounting();
 
   // Calculate inventory metrics
   const metrics = useMemo<InventoryMetrics>(() => {

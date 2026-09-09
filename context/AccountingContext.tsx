@@ -1,25 +1,26 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { 
   Account, Transaction, AccountType, SystemSettings, RecurringTemplate, AuditLogEntry, AuditAction, 
   Invoice, InvoiceStatus, InventoryItem, Contact, Project, BillOfMaterials, Bill, BillStatus, 
   Warehouse, WorkOrder, WorkOrderStatus, PurchaseOrder, InventoryOperationType, InvoiceItem
 } from '../types';
 import {
-  AccountsDB,
-  TransactionsDB,
-  SettingsDB,
-  RecurringDB,
-  AuditDB,
-  InvoicesDB,
-  BillsDB,
-  ContactsDB,
-  ProjectsDB,
-  BOMsDB,
-  WarehousesDB,
-  WorkOrdersDB,
-  PurchaseOrdersDB,
-  InventoryDB,
-} from '../db/helpers';
+  AccountsRepo,
+  TransactionsRepo,
+  SettingsRepo,
+  RecurringRepo,
+  AuditRepo,
+  InvoicesRepo,
+  BillsRepo,
+  ContactsRepo,
+  ProjectsRepo,
+  BomsRepo,
+  WarehousesRepo,
+  WorkOrdersRepo,
+  PurchaseOrdersRepo,
+  InventoryRepo,
+} from '../db/sql/repositories';
+import { importLegacyData } from '../db/sql/import';
 
 interface AccountingContextType {
   accounts: Account[];
@@ -35,6 +36,11 @@ interface AccountingContextType {
   warehouses: Warehouse[];
   workOrders: WorkOrder[];
   purchaseOrders: PurchaseOrder[];
+  inventory: InventoryItem[];
+  /** False until the first read of the database finishes. */
+  storageReady: boolean;
+  /** Set when the database could not be opened; no writes happen in that state. */
+  storageError: string | null;
   
   addTransaction: (tx: Omit<Transaction, 'id' | 'status'>) => Transaction;
   voidTransaction: (id: string) => void;
@@ -80,6 +86,8 @@ interface AccountingContextType {
   transferStock: (itemId: string, fromWhId: string, toWhId: string, qty: number) => void;
   adjustStock: (itemId: string, warehouseId: string, newQuantity: number, adjustmentAccountId: string, reason: string) => void;
   deleteInventoryItem: (id: string) => void;
+  addInventoryItem: (item: InventoryItem) => void;
+  updateInventoryItem: (id: string, changes: Partial<InventoryItem>) => void;
   
   addWorkOrder: (wo: Omit<WorkOrder, 'id'>) => void;
   updateWorkOrder: (id: string, updates: Partial<WorkOrder>) => void;
@@ -135,79 +143,144 @@ const DEFAULT_SETTINGS: SystemSettings = {
 };
 
 export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  // State initialization with localStorage persistence
-  const [accounts, setAccounts] = useState<Account[]>(() => JSON.parse(localStorage.getItem('gas_accounts') || '[]'));
-  const [transactions, setTransactions] = useState<Transaction[]>(() => JSON.parse(localStorage.getItem('gas_transactions') || '[]'));
-  const [settings, setSettings] = useState<SystemSettings>(() => JSON.parse(localStorage.getItem('gas_settings') || JSON.stringify(DEFAULT_SETTINGS)));
-  const [recurringTemplates, setRecurringTemplates] = useState<RecurringTemplate[]>(() => JSON.parse(localStorage.getItem('gas_recurring') || '[]'));
-  const [auditLog, setAuditLog] = useState<AuditLogEntry[]>(() => JSON.parse(localStorage.getItem('gas_audit') || '[]'));
-  
-  const [invoices, setInvoices] = useState<Invoice[]>(() => JSON.parse(localStorage.getItem('gas_invoices') || '[]'));
-  const [bills, setBills] = useState<Bill[]>(() => JSON.parse(localStorage.getItem('gas_bills') || '[]'));
-  const [contacts, setContacts] = useState<Contact[]>(() => JSON.parse(localStorage.getItem('gas_contacts') || '[]'));
-  const [projects, setProjects] = useState<Project[]>(() => JSON.parse(localStorage.getItem('gas_projects') || '[]'));
-  const [boms, setBoms] = useState<BillOfMaterials[]>(() => JSON.parse(localStorage.getItem('gas_boms') || '[]'));
-  const [warehouses, setWarehouses] = useState<Warehouse[]>(() => JSON.parse(localStorage.getItem('gas_warehouses') || '[]'));
-  const [workOrders, setWorkOrders] = useState<WorkOrder[]>(() => JSON.parse(localStorage.getItem('gas_workorders') || '[]'));
-  const [purchaseOrders, setPurchaseOrders] = useState<PurchaseOrder[]>(() => JSON.parse(localStorage.getItem('gas_purchaseorders') || '[]'));
+  // Every collection starts empty and is filled by the hydration effect below.
+  // Reading SQLite is asynchronous, so unlike the localStorage version there is
+  // no state to initialise synchronously.
+  const [accounts, setAccounts] = useState<Account[]>([]);
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [settings, setSettings] = useState<SystemSettings>(DEFAULT_SETTINGS);
+  const [recurringTemplates, setRecurringTemplates] = useState<RecurringTemplate[]>([]);
+  const [auditLog, setAuditLog] = useState<AuditLogEntry[]>([]);
 
-  // On startup: merge InventoryDB items into localStorage, then replay any posted bills whose
-  // stock updates were lost (bills posted before items existed in localStorage).
+  const [invoices, setInvoices] = useState<Invoice[]>([]);
+  const [bills, setBills] = useState<Bill[]>([]);
+  const [contacts, setContacts] = useState<Contact[]>([]);
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [boms, setBoms] = useState<BillOfMaterials[]>([]);
+  const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
+  const [workOrders, setWorkOrders] = useState<WorkOrder[]>([]);
+  const [purchaseOrders, setPurchaseOrders] = useState<PurchaseOrder[]>([]);
+  const [inventory, setInventoryState] = useState<InventoryItem[]>([]);
+
+  /**
+   * Stock, kept both in state and in a ref.
+   *
+   * The posting functions further down run a read-modify-write over the whole
+   * stock list from inside otherwise synchronous accounting code - awaiting a
+   * query there would make every caller async. The ref is what they read.
+   */
+  const inventoryRef = useRef<InventoryItem[]>([]);
+
+  const setInventory = (items: InventoryItem[]) => {
+    inventoryRef.current = items;
+    setInventoryState(items);
+  };
+
+  /** A copy the callers can mutate freely before handing it back. */
+  const readInventory = () => inventoryRef.current.map(item => ({ ...item }));
+
+  /**
+   * Set once the database has been read.
+   *
+   * The persistence effects check it before writing: firing on the empty
+   * starting state would otherwise overwrite the stored books with nothing.
+   * It stays false if loading failed, which is what makes an unreadable
+   * database a display problem rather than a destroyed one.
+   */
+  const hydrated = useRef(false);
+  const [storageReady, setStorageReady] = useState(false);
+  const [storageError, setStorageError] = useState<string | null>(null);
+
+  const persist = (label: string, write: () => Promise<unknown>) => {
+    if (!hydrated.current) return;
+    write().catch(error => console.error(`[Accounting] Failed to save ${label}`, error));
+  };
+
+  // Load everything once, after importing whatever the legacy stores still hold.
+  // The import is a no-op on every run after the first.
   useEffect(() => {
-    InventoryDB.getAll().then(dbItems => {
-      const lsItems = JSON.parse(localStorage.getItem('gas_inventory') || '[]') as InventoryItem[];
-      const lsIds = new Set(lsItems.map((i: InventoryItem) => i.id));
-      const missing = dbItems.filter(i => !lsIds.has(i.id));
-      const merged: InventoryItem[] = [...lsItems, ...missing];
+    let cancelled = false;
 
-      // Replay posted/paid bills that haven't been applied to localStorage yet
-      const syncedBillIds: string[] = JSON.parse(localStorage.getItem('gas_inventory_synced_bills') || '[]');
-      const syncedSet = new Set(syncedBillIds);
-      const billsToReplay = bills.filter(b => (b.status === 'POSTED' || b.status === 'PAID') && !syncedSet.has(b.id));
+    (async () => {
+      try {
+        const report = await importLegacyData();
+        if (!report.alreadyDone) {
+          console.log('[Accounting] Legacy data imported', report.counts);
+        }
 
-      billsToReplay.forEach(bill => {
-        const whId = bill.warehouseId || warehouses[0]?.id;
-        if (!whId) return;
-        bill.items.forEach(line => {
-          if (line.type === 'PRODUCT' && line.inventoryItemId) {
-            const idx = merged.findIndex(i => i.id === line.inventoryItemId);
-            if (idx > -1) {
-              const item = merged[idx];
-              const currentQty = item.stockByLocation?.[whId] || 0;
-              const oldVal = item.quantity * (item.averageCost || 0);
-              const newQty = item.quantity + line.quantity;
-              const newAvg = newQty > 0 ? (oldVal + line.total) / newQty : 0;
-              merged[idx] = {
-                ...item,
-                quantity: newQty,
-                averageCost: newAvg,
-                stockByLocation: { ...item.stockByLocation, [whId]: currentQty + line.quantity },
-              };
-            }
-          }
-        });
-        syncedBillIds.push(bill.id);
-      });
+        const [
+          loadedAccounts, loadedTransactions, loadedSettings, loadedRecurring,
+          loadedAudit, loadedInvoices, loadedBills, loadedContacts,
+          loadedProjects, loadedBoms, loadedWarehouses, loadedWorkOrders,
+          loadedPurchaseOrders, loadedInventory
+        ] = await Promise.all([
+          AccountsRepo.getAll(),
+          TransactionsRepo.getAll(),
+          SettingsRepo.get(),
+          RecurringRepo.getAll(),
+          AuditRepo.getAll(),
+          InvoicesRepo.getAll(),
+          BillsRepo.getAll(),
+          ContactsRepo.getAll(),
+          ProjectsRepo.getAll(),
+          BomsRepo.getAll(),
+          WarehousesRepo.getAll(),
+          WorkOrdersRepo.getAll(),
+          PurchaseOrdersRepo.getAll(),
+          InventoryRepo.getAll()
+        ]);
 
-      localStorage.setItem('gas_inventory', JSON.stringify(merged));
-      localStorage.setItem('gas_inventory_synced_bills', JSON.stringify(syncedBillIds));
-    });
-  }, [bills, warehouses]);
+        if (cancelled) return;
 
-  // Effects to save data
-  useEffect(() => localStorage.setItem('gas_accounts', JSON.stringify(accounts)), [accounts]);
-  useEffect(() => localStorage.setItem('gas_transactions', JSON.stringify(transactions)), [transactions]);
-  useEffect(() => localStorage.setItem('gas_settings', JSON.stringify(settings)), [settings]);
-  useEffect(() => localStorage.setItem('gas_recurring', JSON.stringify(recurringTemplates)), [recurringTemplates]);
-  useEffect(() => localStorage.setItem('gas_audit', JSON.stringify(auditLog)), [auditLog]);
-  useEffect(() => localStorage.setItem('gas_invoices', JSON.stringify(invoices)), [invoices]);
-  useEffect(() => localStorage.setItem('gas_bills', JSON.stringify(bills)), [bills]);
-  useEffect(() => localStorage.setItem('gas_contacts', JSON.stringify(contacts)), [contacts]);
-  useEffect(() => localStorage.setItem('gas_projects', JSON.stringify(projects)), [projects]);
-  useEffect(() => localStorage.setItem('gas_boms', JSON.stringify(boms)), [boms]);
-  useEffect(() => localStorage.setItem('gas_warehouses', JSON.stringify(warehouses)), [warehouses]);
-  useEffect(() => localStorage.setItem('gas_workorders', JSON.stringify(workOrders)), [workOrders]);
-  useEffect(() => localStorage.setItem('gas_purchaseorders', JSON.stringify(purchaseOrders)), [purchaseOrders]);
+        setAccounts(loadedAccounts);
+        setTransactions(loadedTransactions);
+        setSettings(loadedSettings ?? DEFAULT_SETTINGS);
+        setRecurringTemplates(loadedRecurring);
+        setAuditLog(loadedAudit);
+        setInvoices(loadedInvoices);
+        setBills(loadedBills);
+        setContacts(loadedContacts);
+        setProjects(loadedProjects);
+        setBoms(loadedBoms);
+        setWarehouses(loadedWarehouses);
+        setWorkOrders(loadedWorkOrders);
+        setPurchaseOrders(loadedPurchaseOrders);
+        setInventory(loadedInventory);
+
+        // Only now may the persistence effects run.
+        hydrated.current = true;
+        setStorageReady(true);
+      } catch (error) {
+        if (cancelled) return;
+        console.error('[Accounting] Could not open the database', error);
+        // hydrated stays false, so nothing is written over data we failed to read.
+        setStorageError(error instanceof Error ? error.message : String(error));
+        setStorageReady(true);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Persistence. Each effect mirrors one collection into its table, replacing the
+  // localStorage writes that used to sit here. Writing the whole collection on
+  // every change keeps the behaviour identical to the key-value version.
+  useEffect(() => persist('accounts', () => AccountsRepo.replaceAll(accounts)), [accounts]);
+  useEffect(() => persist('transactions', () => TransactionsRepo.replaceAll(transactions)), [transactions]);
+  useEffect(() => persist('settings', () => SettingsRepo.save(settings)), [settings]);
+  useEffect(() => persist('recurring templates', () => RecurringRepo.replaceAll(recurringTemplates)), [recurringTemplates]);
+  useEffect(() => persist('audit log', () => AuditRepo.replaceAll(auditLog)), [auditLog]);
+  useEffect(() => persist('invoices', () => InvoicesRepo.replaceAll(invoices)), [invoices]);
+  useEffect(() => persist('bills', () => BillsRepo.replaceAll(bills)), [bills]);
+  useEffect(() => persist('contacts', () => ContactsRepo.replaceAll(contacts)), [contacts]);
+  useEffect(() => persist('projects', () => ProjectsRepo.replaceAll(projects)), [projects]);
+  useEffect(() => persist('bills of materials', () => BomsRepo.replaceAll(boms)), [boms]);
+  useEffect(() => persist('warehouses', () => WarehousesRepo.replaceAll(warehouses)), [warehouses]);
+  useEffect(() => persist('work orders', () => WorkOrdersRepo.replaceAll(workOrders)), [workOrders]);
+  useEffect(() => persist('purchase orders', () => PurchaseOrdersRepo.replaceAll(purchaseOrders)), [purchaseOrders]);
+  useEffect(() => persist('inventory', () => InventoryRepo.replaceAll(inventory)), [inventory]);
 
   // --- Helper to broadcast changes (simulated for now) ---
   const notifyPeers = () => {
@@ -272,7 +345,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
     // Create reversal transaction
     const reversalTx: Transaction = {
-      id: Date.now().toString() + '_rev',
+      id: Date.now().toString() + Math.random().toString().slice(2) + '_rev',
       date: new Date().toISOString().split('T')[0],
       description: `VOID: ${tx.description}`,
       amount: tx.amount, // Same amount
@@ -420,7 +493,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     });
 
     // 2. COGS & Inventory Deduction
-    const inventoryItems = JSON.parse(localStorage.getItem('gas_inventory') || '[]') as InventoryItem[];
+    const inventoryItems = readInventory();
     let inventoryUpdated = false;
 
     let cogsAccount = accounts.find(a => a.id === settings.accountMapping.defaultCOGS) || accounts.find(a => a.type === 'EXPENSE');
@@ -459,7 +532,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     });
 
     if (inventoryUpdated) {
-      localStorage.setItem('gas_inventory', JSON.stringify(inventoryItems));
+      setInventory(inventoryItems);
     }
 
     setInvoices(prev => prev.map(i => i.id === id ? { ...i, status: 'POSTED' } : i));
@@ -499,7 +572,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
   const deleteInvoice = (id: string) => {
     setInvoices(prev => prev.filter(i => i.id !== id));
-    InvoicesDB.delete(id).catch(console.error);
+    InvoicesRepo.delete(id).catch(console.error);
     logAction('DELETE', 'Deleted invoice', id);
   };
 
@@ -545,7 +618,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     };
 
     // 3. Transactions & Inventory Update
-    const inventoryItems = JSON.parse(localStorage.getItem('gas_inventory') || '[]') as InventoryItem[];
+    const inventoryItems = readInventory();
     let totalCOGS = 0;
 
     // Inventory Deductions & COGS Calc
@@ -569,7 +642,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     });
 
     // Save Inventory State
-    localStorage.setItem('gas_inventory', JSON.stringify(inventoryItems));
+    setInventory(inventoryItems);
 
     // Create Transactions
     
@@ -636,7 +709,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     if (!apAccount) throw new Error('AP Account missing');
 
     // Update Inventory
-    const inventoryItems = JSON.parse(localStorage.getItem('gas_inventory') || '[]') as InventoryItem[];
+    const inventoryItems = readInventory();
     let inventoryUpdated = false;
 
     bill.items.forEach(line => {
@@ -690,15 +763,9 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     });
 
     if (inventoryUpdated) {
-      localStorage.setItem('gas_inventory', JSON.stringify(inventoryItems));
-      // Sync to InventoryDB (Dexie) so Manufacturing module sees updated stock/cost
-      inventoryItems.forEach(item => {
-        InventoryDB.update(item.id, {
-          quantity: item.quantity,
-          averageCost: item.averageCost,
-          stockByLocation: item.stockByLocation,
-        }).catch(console.error);
-      });
+      // One store now, so the second write that used to keep Dexie in step with
+      // localStorage - and the two of them drifting apart - is gone.
+      setInventory(inventoryItems);
     }
 
     setBills(prev => prev.map(b => b.id === id ? { ...b, status: 'POSTED' } : b));
@@ -732,12 +799,27 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
   const deleteBill = (id: string) => {
     setBills(prev => prev.filter(b => b.id !== id));
-    BillsDB.delete(id).catch(console.error);
+    BillsRepo.delete(id).catch(console.error);
     logAction('DELETE', 'Deleted bill', id);
   };
 
+  /**
+   * Stock edits go through the context because it owns the inventory table: it
+   * rewrites the table whenever its state changes, so a module writing to the
+   * same rows directly would have its change overwritten on the next save.
+   */
+  const addInventoryItem = (item: InventoryItem) => {
+    setInventory([item, ...readInventory()]);
+  };
+
+  const updateInventoryItem = (id: string, changes: Partial<InventoryItem>) => {
+    setInventory(readInventory().map(item => (item.id === id ? { ...item, ...changes } : item)));
+  };
+
   const deleteInventoryItem = (id: string) => {
-    InventoryDB.delete(id).catch(console.error);
+    // Previously this only removed the row from Dexie while the copy in
+    // localStorage survived, so a deleted item came back on the next read.
+    setInventory(readInventory().filter(item => item.id !== id));
     logAction('DELETE', 'Deleted inventory item', id);
   };
 
@@ -759,7 +841,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     const bom = boms.find(b => b.id === bomId);
     if (!bom) throw new Error('BOM not found');
 
-    const inventoryItems = JSON.parse(localStorage.getItem('gas_inventory') || '[]') as InventoryItem[];
+    const inventoryItems = readInventory();
     let totalCost = 0;
 
     // 1. Consume Ingredients
@@ -813,7 +895,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     });
 
     // Save Inventory
-    localStorage.setItem('gas_inventory', JSON.stringify(inventoryItems));
+    setInventory(inventoryItems);
     
     // Update WO if exists
     if (workOrderId) {
@@ -828,7 +910,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const deleteWarehouse = (id: string) => setWarehouses(prev => prev.filter(w => w.id !== id));
   
   const transferStock = (itemId: string, fromWhId: string, toWhId: string, qty: number) => {
-    const inventoryItems = JSON.parse(localStorage.getItem('gas_inventory') || '[]') as InventoryItem[];
+    const inventoryItems = readInventory();
     const index = inventoryItems.findIndex(i => i.id === itemId);
     if (index === -1) throw new Error('Item not found');
     
@@ -847,12 +929,12 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     };
     
     inventoryItems[index] = newItem;
-    localStorage.setItem('gas_inventory', JSON.stringify(inventoryItems));
+    setInventory(inventoryItems);
     logAction('TRANSFER_STOCK', `Moved ${qty} of ${item.name} from ${fromWhId} to ${toWhId}`, itemId);
   };
 
   const adjustStock = (itemId: string, warehouseId: string, newQuantity: number, adjustmentAccountId: string, reason: string) => {
-    const inventoryItems = JSON.parse(localStorage.getItem('gas_inventory') || '[]') as InventoryItem[];
+    const inventoryItems = readInventory();
     const itemIndex = inventoryItems.findIndex(i => i.id === itemId);
     
     if (itemIndex === -1) throw new Error('Item not found');
@@ -904,7 +986,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     };
 
     inventoryItems[itemIndex] = updatedItem;
-    localStorage.setItem('gas_inventory', JSON.stringify(inventoryItems));
+    setInventory(inventoryItems);
     logAction('ADJUST_INVENTORY', `Adjusted ${item.sku} in ${warehouseId} by ${diff}. Reason: ${reason}`, itemId);
   };
 
@@ -954,10 +1036,12 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   return (
     <AccountingContext.Provider value={{ 
       accounts, transactions, settings, recurringTemplates, auditLog, invoices, bills, contacts, projects, boms, warehouses, workOrders, purchaseOrders,
+      inventory, storageReady, storageError,
       addTransaction, voidTransaction, getAccountBalance, addAccount, deleteAccount, importData, updateSettings,
       addRecurringTemplate, updateRecurringTemplate, deleteRecurringTemplate, processRecurring, logAction, clearAuditLog,
       addInvoice, postInvoice, payInvoice, voidInvoice, deleteInvoice, addBill, postBill, payBill, deleteBill, addContact, updateContact, deleteContact, addProject, updateProject, deleteProject,
       addBOM, deleteBOM, produceItem, addWarehouse, deleteWarehouse, transferStock, adjustStock, deleteInventoryItem,
+      addInventoryItem, updateInventoryItem,
       addWorkOrder, updateWorkOrder, deleteWorkOrder, toggleReconciled,
       addPurchaseOrder, updatePurchaseOrder, deletePurchaseOrder, convertPOtoBill,
       processPOSSale

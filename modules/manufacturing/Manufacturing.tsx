@@ -14,7 +14,7 @@ import { BulkSelectionToolbar } from '../../components/BulkSelectionToolbar';
 import { useSelectableIds } from '../../hooks/useSelectableIds';
 
 export const Manufacturing: React.FC = () => {
-  const { boms, addBOM, deleteBOM, produceItem, accounts, workOrders, addWorkOrder, updateWorkOrder, deleteWorkOrder } = useAccounting();
+  const { boms, addBOM, deleteBOM, produceItem, accounts, workOrders, addWorkOrder, updateWorkOrder, deleteWorkOrder, inventory: stock } = useAccounting();
   const { t } = useLanguage();
   const { notify } = useNotification();
   const [activeTab, setActiveTab] = useState<'run' | 'bom' | 'wo'>('wo');
@@ -45,11 +45,12 @@ export const Manufacturing: React.FC = () => {
     isSelected: isBomSelected,
   } = useSelectableIds();
 
+  // Stock follows the accounting context now; the copy that used to be read out
+  // of localStorage went stale the moment anything posted through SQLite.
   useEffect(() => {
-    const items = JSON.parse(localStorage.getItem('gas_inventory') || '[]') as InventoryItem[];
-    setInventory(items);
+    setInventory(stock);
     setIsLoading(false);
-  }, [boms]);
+  }, [stock]);
 
   const handleSaveBOM = (data: Omit<BillOfMaterials, 'id'>) => {
     addBOM(data);
@@ -70,9 +71,8 @@ export const Manufacturing: React.FC = () => {
       setActiveWO(null);
       notify(t('pos.success'), 'success');
 
-      // Reload inventory from localStorage
-      const items = JSON.parse(localStorage.getItem('gas_inventory') || '[]') as InventoryItem[];
-      setInventory(items);
+      // No reload needed: producing an item updates the context, which feeds the
+      // effect above.
     } catch (e: any) {
       notify(e.message, 'error');
     }

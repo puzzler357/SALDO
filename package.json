@@ -16,7 +16,8 @@
     "tauri:icon:classic": "npx tauri icon src-tauri/icons/app-icon-classic.svg",
     "tauri:icon:minimal": "npx tauri icon src-tauri/icons/app-icon-minimal.svg",
     "tauri:build:classic": "powershell -ExecutionPolicy Bypass -File scripts/build-tauri-variant.ps1 -Variant classic",
-    "tauri:build:minimal": "powershell -ExecutionPolicy Bypass -File scripts/build-tauri-variant.ps1 -Variant minimal"
+    "tauri:build:minimal": "powershell -ExecutionPolicy Bypass -File scripts/build-tauri-variant.ps1 -Variant minimal",
+    "check:db": "esbuild scripts/check-db.ts --bundle --platform=node --format=esm --external:@sqlite.org/sqlite-wasm --outfile=node_modules/.cache/check-db.mjs --log-level=error && node node_modules/.cache/check-db.mjs"
   },
   "dependencies": {
     "@fontsource-variable/jetbrains-mono": "^5.2.8",
@@ -34,12 +35,14 @@
     "@radix-ui/react-toolbar": "^1.1.11",
     "@radix-ui/react-tooltip": "^1.2.8",
     "@radix-ui/react-visually-hidden": "^1.2.4",
+    "@sqlite.org/sqlite-wasm": "^3.53.4-build1",
     "@tanstack/react-virtual": "^3.13.25",
     "@tauri-apps/api": "^2",
     "@tauri-apps/plugin-dialog": "^2",
     "@tauri-apps/plugin-fs": "^2",
     "@tauri-apps/plugin-notification": "^2",
     "@tauri-apps/plugin-shell": "^2",
+    "@tauri-apps/plugin-sql": "^2.4.1",
     "@use-gesture/react": "^10.3.1",
     "autoprefixer": "^10.4.24",
     "cmdk": "^1.1.1",

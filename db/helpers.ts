@@ -1,201 +1,284 @@
-import { db } from './schema';
+/**
+ * Entity helpers used by the module screens.
+ *
+ * The API is unchanged from the Dexie version - same names, same signatures -
+ * but every call now goes to SQLite. Keeping the surface identical is what let
+ * the seventeen screens that import from here move over without being touched,
+ * and it keeps the diff of this migration reviewable.
+ *
+ * New code should prefer db/sql/repositories directly; this module exists for
+ * the callers that predate it.
+ */
+
 import {
-  Account, Transaction, Employee, PayrollRecord, InventoryItem,
-  Asset, Contact, Invoice, Bill, Project, BillOfMaterials,
-  Warehouse, WorkOrder, PurchaseOrder, RecurringTemplate,
-  AuditLogEntry, SystemSettings
+  Account, Asset, AuditLogEntry, Bill, BillOfMaterials, Contact, Employee,
+  InventoryItem, Invoice, PayrollRecord, Project, PurchaseOrder,
+  RecurringTemplate, SystemSettings, Transaction, Warehouse, WorkOrder
 } from '../types';
+import { getDb } from './sql/connection';
+import {
+  AccountsRepo, AssetsRepo, AuditRepo, BillsRepo, BomsRepo, ContactsRepo,
+  EmployeesRepo, InventoryRepo, InvoicesRepo, PayrollRepo, ProjectsRepo,
+  PurchaseOrdersRepo, RecurringRepo, SettingsRepo, TransactionsRepo,
+  WarehousesRepo, WorkOrdersRepo
+} from './sql/repositories';
 
 /**
- * Dexie Helpers - утилиты для работы с IndexedDB
+ * Applies a partial change to a document that owns child rows.
+ *
+ * The document repositories write a whole document at a time, because their
+ * lines have to be replaced as a set. A field-level update is therefore a read,
+ * a merge and a write rather than a single UPDATE.
  */
+async function patchDocument<T extends { id: string }>(
+  repo: { getById(id: string): Promise<T | undefined>; put(entity: T): Promise<void> },
+  id: string,
+  changes: Partial<T>
+): Promise<void> {
+  const current = await repo.getById(id);
+  if (!current) return;
+  await repo.put({ ...current, ...changes });
+}
 
 // ================== ACCOUNTS ==================
 export const AccountsDB = {
-  getAll: () => db.accounts.toArray(),
-  getById: (id: string) => db.accounts.get(id),
-  add: (account: Account) => db.accounts.add(account),
-  update: (id: string, changes: Partial<Account>) => db.accounts.update(id, changes),
-  delete: (id: string) => db.accounts.delete(id),
-  bulkAdd: (accounts: Account[]) => db.accounts.bulkAdd(accounts),
-  byType: (type: string) => db.accounts.where('type').equals(type).toArray(),
-  byCode: (code: string) => db.accounts.where('code').equals(code).first(),
+  getAll: () => AccountsRepo.getAll(),
+  getById: (id: string) => AccountsRepo.getById(id),
+  add: (account: Account) => AccountsRepo.put(account),
+  update: (id: string, changes: Partial<Account>) => AccountsRepo.update(id, changes),
+  delete: (id: string) => AccountsRepo.delete(id),
+  bulkAdd: (accounts: Account[]) => AccountsRepo.putMany(accounts),
+  byType: (type: string) => AccountsRepo.getBy('type', type),
+  byCode: async (code: string) => (await AccountsRepo.getBy('code', code))[0],
 };
 
 // ================== TRANSACTIONS ==================
 export const TransactionsDB = {
-  getAll: () => db.transactions.toArray(),
-  getById: (id: string) => db.transactions.get(id),
-  add: (tx: Transaction) => db.transactions.add(tx),
-  update: (id: string, changes: Partial<Transaction>) => db.transactions.update(id, changes),
-  delete: (id: string) => db.transactions.delete(id),
-  bulkAdd: (transactions: Transaction[]) => db.transactions.bulkAdd(transactions),
-  byDateRange: (startDate: string, endDate: string) => 
-    db.transactions.where('date').between(startDate, endDate, true, true).toArray(),
-  byAccount: (accountId: string) => 
-    db.transactions.where('debitAccountId').equals(accountId)
-      .or('creditAccountId').equals(accountId).toArray(),
-  byStatus: (status: string) => db.transactions.where('status').equals(status).toArray(),
+  getAll: () => TransactionsRepo.getAll(),
+  getById: (id: string) => TransactionsRepo.getById(id),
+  add: (tx: Transaction) => TransactionsRepo.put(tx),
+  update: (id: string, changes: Partial<Transaction>) => TransactionsRepo.update(id, changes),
+  delete: (id: string) => TransactionsRepo.delete(id),
+  bulkAdd: (transactions: Transaction[]) => TransactionsRepo.putMany(transactions),
+
+  byDateRange: async (startDate: string, endDate: string) => {
+    // Dates are ISO strings, so a plain BETWEEN orders them correctly.
+    const db = await getDb();
+    const rows = await db.select<Record<string, any>>(
+      'SELECT id FROM transactions WHERE date BETWEEN ? AND ? ORDER BY date',
+      [startDate, endDate]
+    );
+    const ids = new Set(rows.map(row => row.id));
+    return (await TransactionsRepo.getAll()).filter(tx => ids.has(tx.id));
+  },
+
+  byAccount: async (accountId: string) => {
+    const [debits, credits] = await Promise.all([
+      TransactionsRepo.getBy('debitAccountId', accountId),
+      TransactionsRepo.getBy('creditAccountId', accountId)
+    ]);
+    // A transaction can hit the same account on both sides; return it once.
+    const byId = new Map([...debits, ...credits].map(tx => [tx.id, tx]));
+    return [...byId.values()];
+  },
+
+  byStatus: (status: string) => TransactionsRepo.getBy('status', status),
 };
 
 // ================== EMPLOYEES ==================
 export const EmployeesDB = {
-  getAll: () => db.employees.toArray(),
-  getById: (id: string) => db.employees.get(id),
-  add: (employee: Employee) => db.employees.add(employee),
-  update: (id: string, changes: Partial<Employee>) => db.employees.update(id, changes),
-  delete: (id: string) => db.employees.delete(id),
-  bulkAdd: (employees: Employee[]) => db.employees.bulkAdd(employees),
-  byDepartment: (department: string) => db.employees.where('department').equals(department).toArray(),
-  byStatus: (status: string) => db.employees.where('status').equals(status).toArray(),
+  getAll: () => EmployeesRepo.getAll(),
+  getById: (id: string) => EmployeesRepo.getById(id),
+  add: (employee: Employee) => EmployeesRepo.put(employee),
+  update: (id: string, changes: Partial<Employee>) => EmployeesRepo.update(id, changes),
+  delete: (id: string) => EmployeesRepo.delete(id),
+  bulkAdd: (employees: Employee[]) => EmployeesRepo.putMany(employees),
+  byDepartment: (department: string) => EmployeesRepo.getBy('department', department),
+  byStatus: (status: string) => EmployeesRepo.getBy('status', status),
 };
 
 // ================== PAYROLL RECORDS ==================
 export const PayrollDB = {
-  getAll: () => db.payrollRecords.toArray(),
-  getById: (id: string) => db.payrollRecords.get(id),
-  add: (record: PayrollRecord) => db.payrollRecords.add(record),
-  update: (id: string, changes: Partial<PayrollRecord>) => db.payrollRecords.update(id, changes),
-  delete: (id: string) => db.payrollRecords.delete(id),
-  bulkAdd: (records: PayrollRecord[]) => db.payrollRecords.bulkAdd(records),
-  byEmployee: (employeeId: string) => db.payrollRecords.where('employeeId').equals(employeeId).toArray(),
-  byPeriod: (period: string) => db.payrollRecords.where('period').equals(period).toArray(),
+  getAll: () => PayrollRepo.getAll(),
+  getById: (id: string) => PayrollRepo.getById(id),
+  add: (record: PayrollRecord) => PayrollRepo.put(record),
+  update: (id: string, changes: Partial<PayrollRecord>) => PayrollRepo.update(id, changes),
+  delete: (id: string) => PayrollRepo.delete(id),
+  bulkAdd: (records: PayrollRecord[]) => PayrollRepo.putMany(records),
+  byEmployee: (employeeId: string) => PayrollRepo.getBy('employeeId', employeeId),
+  byPeriod: (period: string) => PayrollRepo.getBy('period', period),
 };
 
 // ================== INVENTORY ==================
 export const InventoryDB = {
-  getAll: () => db.inventoryItems.toArray(),
-  getById: (id: string) => db.inventoryItems.get(id),
-  add: (item: InventoryItem) => db.inventoryItems.add(item),
-  update: (id: string, changes: Partial<InventoryItem>) => db.inventoryItems.update(id, changes),
-  delete: (id: string) => db.inventoryItems.delete(id),
-  bulkAdd: (items: InventoryItem[]) => db.inventoryItems.bulkAdd(items),
-  byCategory: (category: string) => db.inventoryItems.where('category').equals(category).toArray(),
-  bySKU: (sku: string) => db.inventoryItems.where('sku').equals(sku).first(),
+  getAll: () => InventoryRepo.getAll(),
+  getById: (id: string) => InventoryRepo.getById(id),
+  add: (item: InventoryItem) => InventoryRepo.put(item),
+
+  update: async (id: string, changes: Partial<InventoryItem>) => {
+    // Goes through the document path because stockByLocation lives in its own
+    // table and has to be rewritten with the item.
+    const current = await InventoryRepo.getById(id);
+    if (!current) return;
+    await InventoryRepo.put({ ...current, ...changes });
+  },
+
+  delete: (id: string) => InventoryRepo.delete(id),
+
+  bulkAdd: async (items: InventoryItem[]) => {
+    for (const item of items) await InventoryRepo.put(item);
+  },
+
+  byCategory: async (category: string) =>
+    (await InventoryRepo.getAll()).filter(item => item.category === category),
+
+  bySKU: async (sku: string) => (await InventoryRepo.getAll()).find(item => item.sku === sku),
 };
 
 // ================== ASSETS ==================
 export const AssetsDB = {
-  getAll: () => db.assets.toArray(),
-  getById: (id: string) => db.assets.get(id),
-  add: (asset: Asset) => db.assets.add(asset),
-  update: (id: string, changes: Partial<Asset>) => db.assets.update(id, changes),
-  delete: (id: string) => db.assets.delete(id),
-  bulkAdd: (assets: Asset[]) => db.assets.bulkAdd(assets),
-  byCategory: (category: string) => db.assets.where('category').equals(category).toArray(),
-  byStatus: (status: string) => db.assets.where('status').equals(status).toArray(),
+  getAll: () => AssetsRepo.getAll(),
+  getById: (id: string) => AssetsRepo.getById(id),
+  add: (asset: Asset) => AssetsRepo.put(asset),
+  update: (id: string, changes: Partial<Asset>) => AssetsRepo.update(id, changes),
+  delete: (id: string) => AssetsRepo.delete(id),
+  bulkAdd: (assets: Asset[]) => AssetsRepo.putMany(assets),
+
+  // The Asset type carries neither category nor status; the old Dexie indexes
+  // for them matched nothing. Filtering keeps the callers compiling and the
+  // result honest - an empty list - instead of querying a column that does not
+  // exist and failing at runtime.
+  byCategory: async (category: string) =>
+    (await AssetsRepo.getAll()).filter(asset => (asset as any).category === category),
+  byStatus: async (status: string) =>
+    (await AssetsRepo.getAll()).filter(asset => (asset as any).status === status),
 };
 
 // ================== CONTACTS ==================
 export const ContactsDB = {
-  getAll: () => db.contacts.toArray(),
-  getById: (id: string) => db.contacts.get(id),
-  add: (contact: Contact) => db.contacts.add(contact),
-  update: (id: string, changes: Partial<Contact>) => db.contacts.update(id, changes),
-  delete: (id: string) => db.contacts.delete(id),
-  bulkAdd: (contacts: Contact[]) => db.contacts.bulkAdd(contacts),
-  byType: (type: string) => db.contacts.where('type').equals(type).toArray(),
+  getAll: () => ContactsRepo.getAll(),
+  getById: (id: string) => ContactsRepo.getById(id),
+  add: (contact: Contact) => ContactsRepo.put(contact),
+  update: (id: string, changes: Partial<Contact>) => ContactsRepo.update(id, changes),
+  delete: (id: string) => ContactsRepo.delete(id),
+  bulkAdd: (contacts: Contact[]) => ContactsRepo.putMany(contacts),
+  byType: (type: string) => ContactsRepo.getBy('type', type),
 };
 
 // ================== INVOICES ==================
 export const InvoicesDB = {
-  getAll: () => db.invoices.toArray(),
-  getById: (id: string) => db.invoices.get(id),
-  add: (invoice: Invoice) => db.invoices.add(invoice),
-  update: (id: string, changes: Partial<Invoice>) => db.invoices.update(id, changes),
-  delete: (id: string) => db.invoices.delete(id),
-  bulkAdd: (invoices: Invoice[]) => db.invoices.bulkAdd(invoices),
-  byContact: (contactId: string) => db.invoices.where('contactId').equals(contactId).toArray(),
-  byStatus: (status: string) => db.invoices.where('status').equals(status).toArray(),
+  getAll: () => InvoicesRepo.getAll(),
+  getById: (id: string) => InvoicesRepo.getById(id),
+  add: (invoice: Invoice) => InvoicesRepo.put(invoice),
+  update: (id: string, changes: Partial<Invoice>) => patchDocument(InvoicesRepo, id, changes),
+  delete: (id: string) => InvoicesRepo.delete(id),
+  bulkAdd: async (invoices: Invoice[]) => {
+    for (const invoice of invoices) await InvoicesRepo.put(invoice);
+  },
+  byContact: async (contactId: string) =>
+    (await InvoicesRepo.getAll()).filter(invoice => invoice.contactId === contactId),
+  byStatus: async (status: string) =>
+    (await InvoicesRepo.getAll()).filter(invoice => invoice.status === status),
 };
 
 // ================== BILLS ==================
 export const BillsDB = {
-  getAll: () => db.bills.toArray(),
-  getById: (id: string) => db.bills.get(id),
-  add: (bill: Bill) => db.bills.add(bill),
-  update: (id: string, changes: Partial<Bill>) => db.bills.update(id, changes),
-  delete: (id: string) => db.bills.delete(id),
-  bulkAdd: (bills: Bill[]) => db.bills.bulkAdd(bills),
-  byContact: (contactId: string) => db.bills.where('contactId').equals(contactId).toArray(),
-  byStatus: (status: string) => db.bills.where('status').equals(status).toArray(),
+  getAll: () => BillsRepo.getAll(),
+  getById: (id: string) => BillsRepo.getById(id),
+  add: (bill: Bill) => BillsRepo.put(bill),
+  update: (id: string, changes: Partial<Bill>) => patchDocument(BillsRepo, id, changes),
+  delete: (id: string) => BillsRepo.delete(id),
+  bulkAdd: async (bills: Bill[]) => {
+    for (const bill of bills) await BillsRepo.put(bill);
+  },
+  byContact: async (contactId: string) =>
+    (await BillsRepo.getAll()).filter(bill => bill.contactId === contactId),
+  byStatus: async (status: string) =>
+    (await BillsRepo.getAll()).filter(bill => bill.status === status),
 };
 
 // ================== PROJECTS ==================
 export const ProjectsDB = {
-  getAll: () => db.projects.toArray(),
-  getById: (id: string) => db.projects.get(id),
-  add: (project: Project) => db.projects.add(project),
-  update: (id: string, changes: Partial<Project>) => db.projects.update(id, changes),
-  delete: (id: string) => db.projects.delete(id),
-  bulkAdd: (projects: Project[]) => db.projects.bulkAdd(projects),
-  byStatus: (status: string) => db.projects.where('status').equals(status).toArray(),
+  getAll: () => ProjectsRepo.getAll(),
+  getById: (id: string) => ProjectsRepo.getById(id),
+  add: (project: Project) => ProjectsRepo.put(project),
+  update: (id: string, changes: Partial<Project>) => ProjectsRepo.update(id, changes),
+  delete: (id: string) => ProjectsRepo.delete(id),
+  bulkAdd: (projects: Project[]) => ProjectsRepo.putMany(projects),
+  byStatus: (status: string) => ProjectsRepo.getBy('status', status),
 };
 
 // ================== WAREHOUSES ==================
 export const WarehousesDB = {
-  getAll: () => db.warehouses.toArray(),
-  getById: (id: string) => db.warehouses.get(id),
-  add: (warehouse: Warehouse) => db.warehouses.add(warehouse),
-  update: (id: string, changes: Partial<Warehouse>) => db.warehouses.update(id, changes),
-  delete: (id: string) => db.warehouses.delete(id),
+  getAll: () => WarehousesRepo.getAll(),
+  getById: (id: string) => WarehousesRepo.getById(id),
+  add: (warehouse: Warehouse) => WarehousesRepo.put(warehouse),
+  update: (id: string, changes: Partial<Warehouse>) => WarehousesRepo.update(id, changes),
+  delete: (id: string) => WarehousesRepo.delete(id),
 };
 
 // ================== WORK ORDERS ==================
 export const WorkOrdersDB = {
-  getAll: () => db.workOrders.toArray(),
-  getById: (id: string) => db.workOrders.get(id),
-  add: (wo: WorkOrder) => db.workOrders.add(wo),
-  update: (id: string, changes: Partial<WorkOrder>) => db.workOrders.update(id, changes),
-  delete: (id: string) => db.workOrders.delete(id),
-  byStatus: (status: string) => db.workOrders.where('status').equals(status).toArray(),
+  getAll: () => WorkOrdersRepo.getAll(),
+  getById: (id: string) => WorkOrdersRepo.getById(id),
+  add: (wo: WorkOrder) => WorkOrdersRepo.put(wo),
+  update: (id: string, changes: Partial<WorkOrder>) => WorkOrdersRepo.update(id, changes),
+  delete: (id: string) => WorkOrdersRepo.delete(id),
+  byStatus: (status: string) => WorkOrdersRepo.getBy('status', status),
 };
 
 // ================== PURCHASE ORDERS ==================
 export const PurchaseOrdersDB = {
-  getAll: () => db.purchaseOrders.toArray(),
-  getById: (id: string) => db.purchaseOrders.get(id),
-  add: (po: PurchaseOrder) => db.purchaseOrders.add(po),
-  update: (id: string, changes: Partial<PurchaseOrder>) => db.purchaseOrders.update(id, changes),
-  delete: (id: string) => db.purchaseOrders.delete(id),
-  byStatus: (status: string) => db.purchaseOrders.where('status').equals(status).toArray(),
+  getAll: () => PurchaseOrdersRepo.getAll(),
+  getById: (id: string) => PurchaseOrdersRepo.getById(id),
+  add: (po: PurchaseOrder) => PurchaseOrdersRepo.put(po),
+  update: (id: string, changes: Partial<PurchaseOrder>) =>
+    patchDocument(PurchaseOrdersRepo, id, changes),
+  delete: (id: string) => PurchaseOrdersRepo.delete(id),
+  byStatus: async (status: string) =>
+    (await PurchaseOrdersRepo.getAll()).filter(po => po.status === status),
 };
 
 // ================== RECURRING TEMPLATES ==================
 export const RecurringDB = {
-  getAll: () => db.recurringTemplates.toArray(),
-  getById: (id: string) => db.recurringTemplates.get(id),
-  add: (template: RecurringTemplate) => db.recurringTemplates.add(template),
-  update: (id: string, changes: Partial<RecurringTemplate>) => db.recurringTemplates.update(id, changes),
-  delete: (id: string) => db.recurringTemplates.delete(id),
-  getActive: async () => {
-    const all = await db.recurringTemplates.toArray();
-    return all.filter(t => t.active);
-  },
+  getAll: () => RecurringRepo.getAll(),
+  getById: (id: string) => RecurringRepo.getById(id),
+  add: (template: RecurringTemplate) => RecurringRepo.put(template),
+  update: (id: string, changes: Partial<RecurringTemplate>) => RecurringRepo.update(id, changes),
+  delete: (id: string) => RecurringRepo.delete(id),
+  getActive: async () => (await RecurringRepo.getAll()).filter(template => template.active),
 };
 
 // ================== AUDIT LOG ==================
 export const AuditDB = {
-  getAll: () => db.auditLog.toArray(),
-  getById: (id: string) => db.auditLog.get(id),
-  add: (entry: AuditLogEntry) => db.auditLog.add(entry),
-  delete: (id: string) => db.auditLog.delete(id),
-  clear: () => db.auditLog.clear(),
-  byEntity: (entityId: string) => db.auditLog.where('entityId').equals(entityId).toArray(),
+  getAll: () => AuditRepo.getAll(),
+  getById: (id: string) => AuditRepo.getById(id),
+  add: (entry: AuditLogEntry) => AuditRepo.put(entry),
+  delete: (id: string) => AuditRepo.delete(id),
+  clear: () => AuditRepo.clear(),
+  byEntity: (entityId: string) => AuditRepo.getBy('entityId', entityId),
 };
 
 // ================== SETTINGS ==================
 export const SettingsDB = {
-  get: () => db.settings.get('main'),
-  set: (settings: SystemSettings) => db.settings.put({ ...settings, id: 'main' } as any),
-  update: (changes: Partial<SystemSettings>) => db.settings.update('main', changes),
+  get: () => SettingsRepo.get(),
+  set: (settings: SystemSettings) => SettingsRepo.save(settings),
+  update: async (changes: Partial<SystemSettings>) => {
+    const current = await SettingsRepo.get();
+    if (!current) return;
+    await SettingsRepo.save({ ...current, ...changes });
+  },
 };
 
 // ================== BOMs ==================
 export const BOMsDB = {
-  getAll: () => db.boms.toArray(),
-  getById: (id: string) => db.boms.get(id),
-  add: (bom: BillOfMaterials) => db.boms.add(bom),
-  update: (id: string, changes: Partial<BillOfMaterials>) => db.boms.update(id, changes),
-  delete: (id: string) => db.boms.delete(id),
+  getAll: () => BomsRepo.getAll(),
+  getById: async (id: string) => (await BomsRepo.getAll()).find(bom => bom.id === id),
+  add: (bom: BillOfMaterials) => BomsRepo.put(bom),
+  update: async (id: string, changes: Partial<BillOfMaterials>) => {
+    const current = (await BomsRepo.getAll()).find(bom => bom.id === id);
+    if (!current) return;
+    await BomsRepo.put({ ...current, ...changes });
+  },
+  delete: (id: string) => BomsRepo.delete(id),
 };

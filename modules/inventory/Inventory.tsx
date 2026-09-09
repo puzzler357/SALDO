@@ -14,7 +14,6 @@ import { useNotification } from '../../context/NotificationContext';
 import { usePagination } from '../../hooks/usePagination';
 import { Pagination } from '../../components/Pagination';
 import { exportToExcel, generateTemplate, readExcelFile, importExcelWithValidation } from '../../utils/excel';
-import { InventoryDB } from '../../db/helpers';
 import { TableSkeleton } from '../../components/Skeletons';
 import { DataTable, VirtualTableColumn } from '../../components/VirtualTable';
 import { useDebounce } from '../../utils/performance';
@@ -32,7 +31,7 @@ type InventoryTab = 'items' | 'analytics';
 
 export const Inventory: React.FC = () => {
   const { t } = useLanguage();
-  const { addTransaction, accounts, settings, warehouses, transferStock, adjustStock, invoices, bills, auditLog, deleteInventoryItem } = useAccounting();
+  const { addTransaction, accounts, settings, warehouses, transferStock, adjustStock, invoices, bills, auditLog, deleteInventoryItem, inventory: stock, addInventoryItem, updateInventoryItem } = useAccounting();
   const { notify } = useNotification();
   
   const [activeTab, setActiveTab] = useState<InventoryTab>('items');
@@ -78,17 +77,11 @@ export const Inventory: React.FC = () => {
     const roundQty = (arr: InventoryItem[]) =>
       arr.map(i => ({ ...i, quantity: Math.round((isNaN(i.quantity) ? 0 : i.quantity) * 1000) / 1000 }));
 
-    const lsItems = JSON.parse(localStorage.getItem('gas_inventory') || '[]') as InventoryItem[];
-    if (lsItems.length > 0) {
-      setItems(roundQty(lsItems));
-      setIsLoading(false);
-    } else {
-      InventoryDB.getAll().then(dbItems => {
-        setItems(roundQty(dbItems));
-        setIsLoading(false);
-      }).catch(() => setIsLoading(false));
-    }
-  }, []);
+    // One source now. The old two-step - localStorage first, Dexie as a fallback -
+    // existed only because the two stores could disagree.
+    setItems(roundQty(stock));
+    setIsLoading(false);
+  }, [stock]);
 
   const categories = useMemo(() => {
     const cats = [...new Set(items.map(i => i.category))].filter((c): c is string => Boolean(c));
@@ -121,8 +114,7 @@ export const Inventory: React.FC = () => {
         ...data,
         id: `inv_${Date.now()}_${Math.random().toString(36).slice(2)}`,
       };
-      await InventoryDB.add(newItem);
-      setItems(prev => [newItem, ...prev]);
+      addInventoryItem(newItem);
       setIsAddModalOpen(false);
       notify(t('common.save'), 'success');
     } catch (e: any) {
@@ -139,21 +131,16 @@ export const Inventory: React.FC = () => {
       const prevLocQty = item.stockByLocation?.[data.warehouseId] ?? 0;
       const newLocQty = Math.round((prevLocQty + delta) * 1000) / 1000;
 
-      const lsItems = JSON.parse(localStorage.getItem('gas_inventory') || '[]') as InventoryItem[];
-      const idx = lsItems.findIndex((i: InventoryItem) => i.id === item.id);
-      if (idx !== -1) {
-        lsItems[idx] = {
-          ...lsItems[idx],
-          quantity: newTotalQty,
-          averageCost: operationModal.type === 'PURCHASE' && data.unitPrice > 0 ? data.unitPrice : lsItems[idx].averageCost,
-          stockByLocation: {
-            ...lsItems[idx].stockByLocation,
-            [data.warehouseId]: newLocQty,
-          },
-        };
-        localStorage.setItem('gas_inventory', JSON.stringify(lsItems));
-      }
-      setItems(prev => prev.map(i => i.id === item.id ? lsItems[idx] ?? i : i));
+      updateInventoryItem(item.id, {
+        quantity: newTotalQty,
+        ...(operationModal.type === 'PURCHASE' && data.unitPrice > 0
+          ? { averageCost: data.unitPrice }
+          : {}),
+        stockByLocation: {
+          ...item.stockByLocation,
+          [data.warehouseId]: newLocQty,
+        },
+      });
       setOperationModal({ isOpen: false });
       notify(t('common.save'), 'success');
     } catch (e: any) {
@@ -164,9 +151,8 @@ export const Inventory: React.FC = () => {
   const handleTransfer = async (itemId: string, fromWhId: string, toWhId: string, qty: number) => {
     if (!transferModal.item) return;
     try {
+      // transferStock updates the context, which feeds the effect above.
       await transferStock(itemId, fromWhId, toWhId, qty);
-      const updatedItems = JSON.parse(localStorage.getItem('gas_inventory') || '[]') as InventoryItem[];
-      setItems(updatedItems);
       setTransferModal({ isOpen: false });
       notify(t('common.save'), 'success');
     } catch (e: any) {
@@ -178,8 +164,6 @@ export const Inventory: React.FC = () => {
     if (!adjustmentModal.item) return;
     try {
       await adjustStock(adjustmentModal.item.id, warehouseId, newQuantity, accountId, reason);
-      const lsItems = JSON.parse(localStorage.getItem('gas_inventory') || '[]') as InventoryItem[];
-      setItems(lsItems.length > 0 ? lsItems : await InventoryDB.getAll());
       setAdjustmentModal({ isOpen: false });
       notify(t('common.save'), 'success');
     } catch (e: any) {
@@ -204,8 +188,7 @@ export const Inventory: React.FC = () => {
           return;
         }
 
-        await InventoryDB.update(rowId, { salesPrice: parsed });
-        setItems((prev) => prev.map((item) => (item.id === rowId ? { ...item, salesPrice: parsed } : item)));
+        updateInventoryItem(rowId, { salesPrice: parsed });
         notify(t('common.save'), 'success');
         return;
       }
@@ -217,8 +200,7 @@ export const Inventory: React.FC = () => {
           return;
         }
 
-        await InventoryDB.update(rowId, { name: nextName });
-        setItems((prev) => prev.map((item) => (item.id === rowId ? { ...item, name: nextName } : item)));
+        updateInventoryItem(rowId, { name: nextName });
         notify(t('common.save'), 'success');
       }
     } catch (error: any) {
@@ -239,14 +221,7 @@ export const Inventory: React.FC = () => {
     }
 
     try {
-      await Promise.all(selectedRowIds.map((id) => InventoryDB.update(id, { category: nextCategory })));
-
-      const selectedSet = new Set(selectedRowIds);
-      setItems((prev) => prev.map((item) => (
-        selectedSet.has(item.id)
-          ? { ...item, category: nextCategory }
-          : item
-      )));
+      selectedRowIds.forEach((id) => updateInventoryItem(id, { category: nextCategory }));
 
       clearSelection();
       setBulkCategory('');
@@ -326,12 +301,7 @@ export const Inventory: React.FC = () => {
 
       if (validItems.length > 0) {
         if (confirm(`${t('common.import_success')} ${validItems.length} items. Skipped: ${skipped}.\nImport?`)) {
-          // Add all items to Dexie
-          await Promise.all(validItems.map(item => InventoryDB.add(item)));
-          
-          // Reload from database
-          const updatedItems = await InventoryDB.getAll();
-          setItems(updatedItems);
+          validItems.forEach(item => addInventoryItem(item));
           
           notify(`${t('common.import_success')}`, 'success');
         }

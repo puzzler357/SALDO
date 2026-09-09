@@ -14,7 +14,7 @@ import { CardSkeleton } from '../../components/Skeletons';
 
 export const POS: React.FC = () => {
   const { t } = useLanguage();
-  const { warehouses, settings, processPOSSale } = useAccounting();
+  const { warehouses, settings, processPOSSale, inventory: stock } = useAccounting();
   const { notify } = useNotification();
   const navigate = useNavigate();
 
@@ -28,11 +28,12 @@ export const POS: React.FC = () => {
   
   const defaultWarehouseId = useMemo(() => warehouses.find(w => w.isDefault)?.id || warehouses[0]?.id, [warehouses]);
 
+  // Selling updates the context, so the till reflects the sale without re-reading
+  // a separate copy of the stock list.
   useEffect(() => {
-    const items = JSON.parse(localStorage.getItem('gas_inventory') || '[]') as InventoryItem[];
-    setInventory(items);
+    setInventory(stock);
     setIsLoading(false);
-  }, [completedInvoice]);
+  }, [stock]);
 
   const addToCart = (item: InventoryItem) => {
     const stock = item.stockByLocation?.[defaultWarehouseId] || 0;
