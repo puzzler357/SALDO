@@ -11,6 +11,7 @@ import { ReceiptModal } from './components/ReceiptModal';
 import { useNotification } from '../../context/NotificationContext';
 import { InventoryDB } from '../../db/helpers';
 import { CardSkeleton } from '../../components/Skeletons';
+import { newId } from '../../utils/id';
 
 export const POS: React.FC = () => {
   const { t } = useLanguage();
@@ -52,7 +53,7 @@ export const POS: React.FC = () => {
       ));
     } else {
       setCart([...cart, {
-        id: Date.now().toString(),
+        id: newId(),
         inventoryItemId: item.id,
         description: item.name,
         quantity: 1,

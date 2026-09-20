@@ -5,6 +5,8 @@
  * Ready for integration with services like Sentry, LogRocket, or custom backends.
  */
 
+import { newId } from './id';
+
 export interface ErrorLog {
   id: string;
   timestamp: string;
@@ -73,7 +75,7 @@ export function logError(
  * Generate a unique error ID
  */
 function generateErrorId(): string {
-  return `err_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+  return newId('err');
 }
 
 /**

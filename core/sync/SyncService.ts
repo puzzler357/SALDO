@@ -8,6 +8,7 @@ import type {
   SyncStats,
   DeviceInfo 
 } from './types';
+import { newId } from '../../utils/id';
 
 /**
  * SyncService - основной сервис синхронизации по LAN
@@ -81,7 +82,7 @@ export class SyncService {
   private getOrCreateDeviceId(): string {
     let deviceId = localStorage.getItem('device_id');
     if (!deviceId) {
-      deviceId = `device_${Date.now()}_${Math.random().toString(36).substring(7)}`;
+      deviceId = newId('device');
       localStorage.setItem('device_id', deviceId);
     }
     return deviceId;

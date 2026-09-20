@@ -11,6 +11,7 @@ import { Button } from '../../../components/Button';
 import { Select } from '../../../components/primitives';
 import { Dialog } from '../../../components/primitives/Dialog';
 import { useNotification } from '../../../context/NotificationContext';
+import { newId } from '../../../utils/id';
 
 interface InvoiceFormProps {
   onSave: (invoice: Omit<Invoice, 'id' | 'status'>) => void;
@@ -84,7 +85,7 @@ export const InvoiceForm: React.FC<InvoiceFormProps> = ({ onSave, onCancel }) =>
 
     const available = invItem.stockByLocation?.[warehouseId] || 0;
     const newItem: InvoiceItem = {
-      id: Date.now().toString(),
+      id: newId(),
       inventoryItemId: invItem.id,
       description: invItem.name,
       quantity: qty,

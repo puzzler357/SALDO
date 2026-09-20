@@ -25,6 +25,7 @@ import { Button, IconButton } from '../../components/Button';
 import { BulkSelectionToolbar } from '../../components/BulkSelectionToolbar';
 import { useSelectableIds } from '../../hooks/useSelectableIds';
 import { Dialog } from '../../components/primitives/Dialog';
+import { newId } from '../../utils/id';
 
 type InventoryTab = 'items' | 'analytics';
 
@@ -112,7 +113,7 @@ export const Inventory: React.FC = () => {
     try {
       const newItem: InventoryItem = {
         ...data,
-        id: `inv_${Date.now()}_${Math.random().toString(36).slice(2)}`,
+        id: newId('inv'),
       };
       addInventoryItem(newItem);
       setIsAddModalOpen(false);
@@ -284,7 +285,7 @@ export const Inventory: React.FC = () => {
       for (const row of rawData as any[]) {
         if (row.sku && row.name) {
           validItems.push({
-            id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
+            id: newId('inv'),
             sku: String(row.sku),
             name: String(row.name),
             unit: String(row.unit || 'шт'),

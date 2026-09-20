@@ -15,6 +15,7 @@ import { BulkSelectionToolbar } from '../../components/BulkSelectionToolbar';
 import { useSelectableIds } from '../../hooks/useSelectableIds';
 import { useNotification } from '../../context/NotificationContext';
 import { Dialog } from '../../components/primitives/Dialog';
+import { newId } from '../../utils/id';
 
 type StatusFilter = 'ALL' | 'ACTIVE' | 'ON_LEAVE' | 'TERMINATED';
 type PayrollRow = { empId: string; name: string; gross: number; income: number; social: number; net: number };
@@ -106,7 +107,7 @@ export const Payroll: React.FC = () => {
     }
     try {
       const newEmployee: Employee = {
-        id: `emp_${Date.now()}_${Math.random().toString(36).slice(2)}`,
+        id: newId('emp'),
         ...data,
       };
       await EmployeesDB.add(newEmployee);
@@ -150,8 +151,8 @@ export const Payroll: React.FC = () => {
   const processPayroll = (units: Record<string, number>, expenseAcc: any, assetAcc: any) => {
     const today = new Date().toISOString().split('T')[0];
     const now = new Date();
-    const runId = Date.now().toString();
-    const refPrefix = `PAY-${runId.slice(-8)}`;
+    const runId = newId();
+    const refPrefix = `PAY-${Date.now().toString().slice(-8)}`;
     const period = now.toLocaleString('ru-RU', { month: 'long', year: 'numeric' });
     const rows: PayrollRow[] = [];
 

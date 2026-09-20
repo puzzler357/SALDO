@@ -1,4 +1,5 @@
 import type { SyncConflict, ConflictResolution } from './types';
+import { newId } from '../../utils/id';
 
 /**
  * Conflict Resolver - разрешение конфликтов при синхронизации
@@ -30,7 +31,7 @@ export class ConflictResolver {
     }
 
     const conflict: SyncConflict = {
-      id: `${entity}_${entityId}_${Date.now()}`,
+      id: newId(`${entity}_${entityId}`),
       entity,
       entityId,
       localVersion,

@@ -15,6 +15,7 @@ import Dexie from 'dexie';
 import { resetDatabase } from '../../db/sql/connection';
 import { Dialog } from '../../components/primitives/Dialog';
 import { Button } from '../../components/Button';
+import { newId } from '../../utils/id';
 
 export const Settings: React.FC = () => {
   const { language, setLanguage, t } = useLanguage();
@@ -210,7 +211,7 @@ export const Settings: React.FC = () => {
 
       if ('code' in firstRow && 'type' in firstRow) {
         importedAccounts = rawData.map((row: any) => ({
-          id: row.id || Date.now().toString() + Math.random().toString().slice(2),
+          id: row.id || newId(),
           code: String(row.code),
           name: String(row.name),
           type: String(row.type).toUpperCase() as AccountType,
@@ -220,7 +221,7 @@ export const Settings: React.FC = () => {
         setImportStatus(`Accounts: ${importedAccounts.length}`);
       } else if ('amount' in firstRow) {
         importedTransactions = rawData.map((row: any) => ({
-          id: row.id || Date.now().toString() + Math.random().toString().slice(2),
+          id: row.id || newId(),
           date: row.date || new Date().toISOString().split('T')[0],
           description: row.description,
           amount: Number(row.amount),

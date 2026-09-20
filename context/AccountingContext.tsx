@@ -4,6 +4,7 @@ import {
   Invoice, InvoiceStatus, InventoryItem, Contact, Project, BillOfMaterials, Bill, BillStatus, 
   Warehouse, WorkOrder, WorkOrderStatus, PurchaseOrder, InventoryOperationType, InvoiceItem
 } from '../types';
+import { newId } from '../utils/id';
 import {
   AccountsRepo,
   TransactionsRepo,
@@ -289,7 +290,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
   const logAction = (action: AuditAction, details: string, entityId?: string) => {
     const entry: AuditLogEntry = {
-      id: Date.now().toString() + Math.random(),
+      id: newId(),
       timestamp: new Date().toISOString(),
       action,
       user: 'Current User', // In real app, get from Auth
@@ -308,7 +309,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     if (!debitAcc || !creditAcc) throw new Error('Invalid accounts');
 
     const newTx: Transaction = {
-      id: Date.now().toString() + Math.random().toString().slice(2),
+      id: newId(),
       ...txData,
       debitAccountName: debitAcc.name,
       creditAccountName: creditAcc.name,
@@ -345,7 +346,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
     // Create reversal transaction
     const reversalTx: Transaction = {
-      id: Date.now().toString() + Math.random().toString().slice(2) + '_rev',
+      id: newId() + '_rev',
       date: new Date().toISOString().split('T')[0],
       description: `VOID: ${tx.description}`,
       amount: tx.amount, // Same amount
@@ -391,7 +392,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
   const addAccount = (data: Omit<Account, 'id' | 'balance'>) => {
     const newAccount: Account = {
-      id: Date.now().toString(),
+      id: newId(),
       ...data,
       balance: 0
     };
@@ -424,7 +425,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
   // --- Recurring ---
   const addRecurringTemplate = (tpl: Omit<RecurringTemplate, 'id'>) => {
-    setRecurringTemplates(prev => [...prev, { ...tpl, id: Date.now().toString() }]);
+    setRecurringTemplates(prev => [...prev, { ...tpl, id: newId() }]);
   };
 
   const updateRecurringTemplate = (id: string, updates: Partial<RecurringTemplate>) => {
@@ -460,7 +461,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   // --- Invoicing ---
   const addInvoice = (data: Omit<Invoice, 'id' | 'status'>) => {
     const newInvoice: Invoice = {
-      id: Date.now().toString(),
+      id: newId(),
       ...data,
       status: 'DRAFT'
     };
@@ -602,7 +603,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
     // 2. Create Invoice Object
     const newInvoice: Invoice = {
-      id: Date.now().toString(),
+      id: newId(),
       number: invoiceNumber,
       date,
       dueDate: date,
@@ -695,7 +696,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
   // --- Bills (Purchases) ---
   const addBill = (data: Omit<Bill, 'id' | 'status'>) => {
-    setBills(prev => [...prev, { ...data, id: Date.now().toString(), status: 'DRAFT' }]);
+    setBills(prev => [...prev, { ...data, id: newId(), status: 'DRAFT' }]);
   };
 
   const postBill = (id: string) => {
@@ -824,17 +825,17 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   };
 
   // --- Contacts ---
-  const addContact = (data: Omit<Contact, 'id'>) => setContacts(prev => [...prev, { ...data, id: Date.now().toString() }]);
+  const addContact = (data: Omit<Contact, 'id'>) => setContacts(prev => [...prev, { ...data, id: newId() }]);
   const updateContact = (id: string, updates: Partial<Contact>) => setContacts(prev => prev.map(c => c.id === id ? { ...c, ...updates } : c));
   const deleteContact = (id: string) => setContacts(prev => prev.filter(c => c.id !== id));
 
   // --- Projects ---
-  const addProject = (data: Omit<Project, 'id'>) => setProjects(prev => [...prev, { ...data, id: Date.now().toString() }]);
+  const addProject = (data: Omit<Project, 'id'>) => setProjects(prev => [...prev, { ...data, id: newId() }]);
   const updateProject = (id: string, updates: Partial<Project>) => setProjects(prev => prev.map(p => p.id === id ? { ...p, ...updates } : p));
   const deleteProject = (id: string) => setProjects(prev => prev.filter(p => p.id !== id));
 
   // --- BOM & Manufacturing ---
-  const addBOM = (data: Omit<BillOfMaterials, 'id'>) => setBoms(prev => [...prev, { ...data, id: Date.now().toString() }]);
+  const addBOM = (data: Omit<BillOfMaterials, 'id'>) => setBoms(prev => [...prev, { ...data, id: newId() }]);
   const deleteBOM = (id: string) => setBoms(prev => prev.filter(b => b.id !== id));
   
   const produceItem = (bomId: string, quantity: number, srcAccountId: string, tgtAccountId: string, srcWhId: string, tgtWhId: string, workOrderId?: string) => {
@@ -906,7 +907,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   };
 
   // --- Warehousing ---
-  const addWarehouse = (data: Omit<Warehouse, 'id'>) => setWarehouses(prev => [...prev, { ...data, id: Date.now().toString() }]);
+  const addWarehouse = (data: Omit<Warehouse, 'id'>) => setWarehouses(prev => [...prev, { ...data, id: newId() }]);
   const deleteWarehouse = (id: string) => setWarehouses(prev => prev.filter(w => w.id !== id));
   
   const transferStock = (itemId: string, fromWhId: string, toWhId: string, qty: number) => {
@@ -991,12 +992,12 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   };
 
   // --- Work Orders ---
-  const addWorkOrder = (data: Omit<WorkOrder, 'id'>) => setWorkOrders(prev => [...prev, { ...data, id: Date.now().toString() }]);
+  const addWorkOrder = (data: Omit<WorkOrder, 'id'>) => setWorkOrders(prev => [...prev, { ...data, id: newId() }]);
   const updateWorkOrder = (id: string, updates: Partial<WorkOrder>) => setWorkOrders(prev => prev.map(w => w.id === id ? { ...w, ...updates } : w));
   const deleteWorkOrder = (id: string) => setWorkOrders(prev => prev.filter(w => w.id !== id));
 
   // --- Purchase Orders ---
-  const addPurchaseOrder = (data: Omit<PurchaseOrder, 'id'>) => setPurchaseOrders(prev => [...prev, { ...data, id: Date.now().toString() }]);
+  const addPurchaseOrder = (data: Omit<PurchaseOrder, 'id'>) => setPurchaseOrders(prev => [...prev, { ...data, id: newId() }]);
   const updatePurchaseOrder = (id: string, updates: Partial<PurchaseOrder>) => setPurchaseOrders(prev => prev.map(p => p.id === id ? { ...p, ...updates } : p));
   const deletePurchaseOrder = (id: string) => setPurchaseOrders(prev => prev.filter(p => p.id !== id));
   

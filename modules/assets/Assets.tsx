@@ -13,6 +13,7 @@ import { TableSkeleton } from '../../components/Skeletons';
 import { BulkSelectionToolbar } from '../../components/BulkSelectionToolbar';
 import { useSelectableIds } from '../../hooks/useSelectableIds';
 import { Dialog } from '../../components/primitives/Dialog';
+import { newId } from '../../utils/id';
 
 export const Assets: React.FC = () => {
   const { t } = useLanguage();
@@ -67,7 +68,7 @@ export const Assets: React.FC = () => {
   const handleAddAsset = async (data: Omit<Asset, 'id' | 'accumulatedDepreciation' | 'isFullyDepreciated'>, createTransaction: boolean, paymentAccountId?: string) => {
     try {
       const newAsset: Asset = {
-        id: `ast_${Date.now()}_${Math.random().toString(36).slice(2)}`,
+        id: newId('ast'),
         ...data,
         accumulatedDepreciation: 0,
         isFullyDepreciated: false
@@ -229,7 +230,7 @@ export const Assets: React.FC = () => {
       for (const row of rawData as any[]) {
         if (row.name && row.cost) {
           validAssets.push({
-            id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
+            id: newId('ast'),
             name: String(row.name),
             serialNumber: String(row.serialNumber || 'N/A'),
             purchaseDate: String(row.purchaseDate || new Date().toISOString().split('T')[0]),

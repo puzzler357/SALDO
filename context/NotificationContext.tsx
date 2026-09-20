@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useCallback } from 'react';
 import { Notification, NotificationType } from '../types';
 import { ToastContainer } from '../components/Toast';
+import { newId } from '../utils/id';
 
 interface NotificationContextType {
   notify: (
@@ -28,7 +29,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
       onAction?: () => void;
     }
   ) => {
-    const id = Date.now().toString() + Math.random().toString();
+    const id = newId();
     const newNotification: Notification = {
       id,
       message,

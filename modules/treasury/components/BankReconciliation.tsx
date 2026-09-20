@@ -5,6 +5,7 @@ import { Icon } from '../../../components/Icons';
 import { formatCurrency } from '../../../utils/formatters';
 import { Account, Transaction } from '../../../types';
 import { Select } from '../../../components/primitives';
+import { newId } from '../../../utils/id';
 
 interface BankLine {
   id: string;
@@ -59,7 +60,7 @@ export const BankReconciliation: React.FC = () => {
       const amount = isDebit ? tx.amount : -tx.amount;
       
       return {
-        id: `bank-${Date.now()}-${Math.random()}`,
+        id: newId('bank'),
         date: tx.date,
         description: `${t('treasury.recon.bank_transfer')}: ${tx.description.substring(0, 15)}...`,
         amount: amount,
@@ -68,7 +69,7 @@ export const BankReconciliation: React.FC = () => {
 
     // Add noise (Fees, Interest)
     lines.push({
-      id: `bank-fee-${Date.now()}`,
+      id: newId('bank-fee'),
       date: new Date().toISOString().split('T')[0],
       description: t('treasury.recon.bank_fee'),
       amount: -15.00

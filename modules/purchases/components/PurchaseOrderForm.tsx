@@ -8,6 +8,7 @@ import { InventoryDB } from '../../../db/helpers';
 import { Field } from '../../../components/Field';
 import { Input } from '../../../components/Input';
 import { Select } from '../../../components/primitives';
+import { newId } from '../../../utils/id';
 
 interface PurchaseOrderFormProps {
   onSave: (po: Omit<PurchaseOrder, 'id'>) => void;
@@ -51,7 +52,7 @@ export const PurchaseOrderForm: React.FC<PurchaseOrderFormProps> = ({ onSave, on
     if (!invItem) return;
 
     const newItem: BillItem = {
-      id: Date.now().toString(),
+      id: newId(),
       type: 'PRODUCT',
       inventoryItemId: invItem.id,
       description: invItem.name,

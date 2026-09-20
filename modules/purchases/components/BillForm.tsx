@@ -8,6 +8,7 @@ import { InventoryDB } from '../../../db/helpers';
 import { Field } from '../../../components/Field';
 import { Input } from '../../../components/Input';
 import { Select } from '../../../components/primitives';
+import { newId } from '../../../utils/id';
 
 interface BillFormProps {
   onSave: (bill: Omit<Bill, 'id' | 'status'>) => void;
@@ -69,7 +70,7 @@ export const BillForm: React.FC<BillFormProps> = ({ onSave, onCancel, contacts, 
       const invItem = inventory.find(i => i.id === selectedItemId);
       if (!invItem) return;
       newItem = {
-        id: Date.now().toString(),
+        id: newId(),
         type: 'PRODUCT',
         inventoryItemId: invItem.id,
         description: invItem.name,
@@ -80,7 +81,7 @@ export const BillForm: React.FC<BillFormProps> = ({ onSave, onCancel, contacts, 
     } else {
       if (!selectedAccountId || !description) return;
       newItem = {
-        id: Date.now().toString(),
+        id: newId(),
         type: 'EXPENSE',
         expenseAccountId: selectedAccountId,
         description: description,

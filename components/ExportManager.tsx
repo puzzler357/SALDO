@@ -10,6 +10,7 @@ import {
   exportToCSV,
   exportToJSON,
 } from '../utils/export';
+import { newId } from '../utils/id';
 
 interface ExportManagerProps {
   data: any[];
@@ -63,7 +64,7 @@ export const ExportManager: React.FC<ExportManagerProps> = ({
     }
 
     const template: ExportTemplate = {
-      id: `${module}_${Date.now()}`,
+      id: newId(module),
       name: templateName,
       type: 'excel',
       module,
