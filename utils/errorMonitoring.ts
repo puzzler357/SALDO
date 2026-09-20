@@ -29,6 +29,8 @@ export interface ErrorStats {
 
 const ERROR_STORAGE_KEY = 'gas_errors';
 const MAX_STORED_ERRORS = 50;
+/** Cap on one stringified console argument, so a big object cannot fill the store. */
+const MAX_LOGGED_VALUE = 500;
 
 /**
  * Log an error to local storage and console
@@ -214,6 +216,74 @@ function sendToMonitoringService(errorLog: ErrorLog): void {
 /**
  * Set up global error handlers
  */
+/**
+ * Render one console argument as text.
+ *
+ * `String(value)` turns every object into "[object Object]", which is what the
+ * stored log used to hold in place of the detail the console was showing.
+ */
+function describeConsoleArg(value: unknown): string {
+  if (typeof value === 'string') return value;
+  if (value instanceof Error) return value.stack || `${value.name}: ${value.message}`;
+
+  if (typeof value === 'object' && value !== null) {
+    try {
+      const json = JSON.stringify(value);
+      if (json === undefined) return String(value);
+      return json.length > MAX_LOGGED_VALUE ? `${json.slice(0, MAX_LOGGED_VALUE)}...` : json;
+    } catch {
+      // Circular, or a getter that throws.
+      return String(value);
+    }
+  }
+
+  return String(value);
+}
+
+/**
+ * Apply the substitution the console itself performs.
+ *
+ * `console.error('unique "key" prop.%s%s See ...', stack, info)` prints the
+ * arguments where the markers sit. Joining the arguments instead left the
+ * markers in the text and stranded the values behind the closing sentence,
+ * which is why every stored React warning read as `prop.%s%s See ...` with the
+ * component name far from the complaint. Substituting first keeps the stored
+ * copy identical to what the console displays.
+ */
+function formatConsoleArgs(args: unknown[]): string {
+  const [template, ...rest] = args;
+
+  if (typeof template !== 'string' || !/%[sdifoOc%]/.test(template)) {
+    return args.map(describeConsoleArg).join(' ');
+  }
+
+  let used = 0;
+  const filled = template.replace(/%([sdifoOc%])/g, (marker, spec: string) => {
+    if (spec === '%') return '%';
+    if (used >= rest.length) return marker; // more markers than arguments
+
+    const value = rest[used++];
+    switch (spec) {
+      case 'd':
+      case 'i': {
+        const n = Number(value);
+        return Number.isFinite(n) ? String(Math.trunc(n)) : 'NaN';
+      }
+      case 'f': {
+        const n = Number(value);
+        return Number.isFinite(n) ? String(n) : 'NaN';
+      }
+      case 'c':
+        return ''; // a CSS directive: consumes its argument and prints nothing
+      default:
+        return describeConsoleArg(value);
+    }
+  });
+
+  // Arguments past the last marker are appended, exactly as the console does.
+  return [filled, ...rest.slice(used).map(describeConsoleArg)].join(' ');
+}
+
 export function setupGlobalErrorHandlers(): void {
   // Handle unhandled promise rejections
   window.addEventListener('unhandledrejection', (event) => {
@@ -252,8 +322,7 @@ export function setupGlobalErrorHandlers(): void {
 
     // Log to monitoring (but avoid infinite loops)
     if (args[0] !== '[Error Monitor]') {
-      const message = args.map((arg) => String(arg)).join(' ');
-      logError(message, {
+      logError(formatConsoleArgs(args), {
         module: 'Console',
         severity: 'error',
       });
