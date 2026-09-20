@@ -96,12 +96,33 @@ function storeError(errorLog: ErrorLog): void {
 }
 
 /**
- * Get all stored errors from localStorage
+ * Get all stored errors from localStorage.
+ *
+ * Whatever sits under the storage key was written by some earlier build of the
+ * app, so it cannot be trusted to match ErrorLog. Entries predating the id
+ * field have none, and entries from the Date.now() generator can share one with
+ * a sibling logged in the same millisecond. React renders this list keyed by
+ * id, and either flaw makes it report the rows as unkeyed, so ids are repaired
+ * here rather than in the view: every caller - the list, the export, the
+ * selected-error dialog - then gets entries it can rely on.
  */
 export function getStoredErrors(): ErrorLog[] {
   try {
     const stored = localStorage.getItem(ERROR_STORAGE_KEY);
-    return stored ? JSON.parse(stored) : [];
+    if (!stored) return [];
+
+    const parsed = JSON.parse(stored);
+    if (!Array.isArray(parsed)) return [];
+
+    const seen = new Set<string>();
+    return parsed.map((entry): ErrorLog => {
+      const id =
+        typeof entry?.id === 'string' && entry.id !== '' && !seen.has(entry.id)
+          ? entry.id
+          : newId('err');
+      seen.add(id);
+      return { ...entry, id };
+    });
   } catch (e) {
     console.error('Failed to retrieve errors:', e);
     return [];
