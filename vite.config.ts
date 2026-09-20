@@ -58,6 +58,7 @@ export default defineConfig(({ mode }) => {
                 if (id.includes('/@tauri-apps/')) return 'tauri-vendor';
                 if (id.includes('/socket.io-client/')) return 'realtime-vendor';
                 if (id.includes('recharts')) return 'charts-vendor';
+                if (id.includes('/@google/genai/')) return 'ai-vendor';
                 return 'vendor';
               }
 
