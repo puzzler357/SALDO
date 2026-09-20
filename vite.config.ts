@@ -54,7 +54,7 @@ export default defineConfig(({ mode }) => {
               if (id.includes('node_modules')) {
                 if (id.includes('exceljs')) return 'exceljs-vendor';
                 if (id.includes('/xlsx/')) return 'xlsx-vendor';
-                if (id.includes('/dexie/') || id.includes('/dexie-react-hooks/')) return 'data-vendor';
+                if (id.includes('/dexie/')) return 'data-vendor';
                 if (id.includes('/@tauri-apps/')) return 'tauri-vendor';
                 if (id.includes('/socket.io-client/')) return 'realtime-vendor';
                 if (id.includes('recharts')) return 'charts-vendor';
