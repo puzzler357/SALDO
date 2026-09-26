@@ -1,20 +1,109 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
-</div>
+# GAS — Global Accounting System
 
-# Run and deploy your AI Studio app
+Офлайн-ориентированная система учёта: настольное приложение на Tauri с локальной базой
+SQLite, синхронизацией по локальной сети, выгрузками в Excel и многоязычным интерфейсом.
 
-This contains everything you need to run your app locally.
+Данные хранятся на машине пользователя и работают без интернета; сеть нужна только для
+синхронизации между устройствами и для ИИ-помощника.
 
-View your app in AI Studio: https://ai.studio/apps/drive/1_fFFXzexjV_FX-C_xEZbgBKaU8G1dwOB
+## Состав
 
-## Run Locally
+| Слой | Где лежит |
+| --- | --- |
+| Интерфейс | `components/`, `modules/` — 17 разделов: учёт, касса, склад, зарплата, производство, проекты, отчёты и прочие |
+| Доступ к данным | `db/` — схема, репозитории и два драйвера SQLite |
+| Синхронизация | `core/sync/` — клиент, очередь офлайн-операций, разрешение конфликтов |
+| Сервер синхронизации | `server/` — отдельный Node.js + socket.io процесс для LAN |
+| Оболочка рабочего стола | `src-tauri/` — Rust-часть Tauri 2 |
 
-**Prerequisites:**  Node.js
+Стек: React 19, TypeScript, Vite, Tailwind, Tauri 2, SQLite.
 
+## Хранение данных
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+Один и тот же бандл работает в двух средах, драйвер выбирается в рантайме
+(`db/sql/connection.ts`):
+
+- **Настольная версия** — нативный SQLite через `tauri-plugin-sql`, файл `gas.db`
+  в каталоге данных приложения.
+- **Браузер** — SQLite на WebAssembly поверх OPFS.
+
+Схема применяется при каждом старте и при необходимости чинит таблицы, отставшие от
+текущей версии, — подробности в комментариях `db/sql/connection.ts`.
+
+## Требования
+
+- Node.js 18 или новее
+- Для сборки настольной версии — Rust и системные зависимости Tauri 2
+  (см. https://v2.tauri.app/start/prerequisites/)
+
+## Установка и запуск
+
+```bash
+npm install
+```
+
+Создайте `.env.local` в корне:
+
+```
+GEMINI_API_KEY=<ваш ключ>
+```
+
+Ключ нужен только ИИ-помощнику (`services/ai.ts`); без него работает всё остальное.
+
+> **Внимание при раздаче сборок.** `vite.config.ts` подставляет этот ключ прямо в бандл
+> на этапе сборки. Значит, ключ окажется в открытом виде внутри каждого установщика,
+> который вы передадите наружу. Для распространяемых сборок ключ должен быть не ваш
+> личный, либо запросы к ИИ нужно проксировать через свой сервер.
+
+Запуск:
+
+```bash
+npm run dev          # веб-версия на http://localhost:3000
+npm run tauri:dev    # настольное приложение
+npm run storybook    # каталог компонентов на порту 6006
+```
+
+## Сборка
+
+```bash
+npm run build         # веб-бандл в dist/
+npm run tauri:build   # установщики NSIS и MSI
+```
+
+Сборка с выбором варианта иконки — `classic` или `minimal`:
+
+```bash
+npm run tauri:build:classic
+npm run tauri:build:minimal
+```
+
+Скрипт `scripts/build-tauri-variant.ps1` подменяет иконку, собирает установщик и
+переименовывает результат с суффиксом варианта.
+
+## Сервер синхронизации
+
+Нужен только при работе нескольких устройств в одной сети. Запускается отдельно:
+
+```bash
+cd server
+npm install
+npm start
+```
+
+Подробности и список событий — в `server/QUICKSTART.md` и `server/README.md`.
+
+## Проверки и документация
+
+```bash
+npm run check:db     # схема и репозитории на временной базе в памяти
+```
+
+- `UserManual.md` — руководство пользователя
+- `TESTING_CHECKLIST.md`, `TESTING_LOG.md` — ручное тестирование
+- `GAS_test_scenario.md` — сквозной сценарий проверки
+
+## Лицензия
+
+Проприетарное программное обеспечение. Все права защищены. Копирование,
+распространение и передача третьим лицам без письменного разрешения правообладателя
+не допускаются.
