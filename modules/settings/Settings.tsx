@@ -22,7 +22,7 @@ export const Settings: React.FC = () => {
   const { theme, changeTheme } = useTheme();
   const { importData, settings, updateSettings, accounts, transactions, logAction, auditLog, clearAuditLog, warehouses, addWarehouse, deleteWarehouse } = useAccounting();
   const { notify } = useNotification();
-  const { isDevMode, setDevMode, changePin } = useAuth();
+  const { isDevMode, isDevModeAvailable, setDevMode, changePin } = useAuth();
 
   const [localSettings, setLocalSettings] = useState(settings);
   const [importStatus, setImportStatus] = useState<string>('');
@@ -392,21 +392,24 @@ export const Settings: React.FC = () => {
         </h2>
         
         <div className="space-y-6">
-          {/* Dev Mode Toggle */}
-          <div className="flex items-center justify-between">
-            <div>
-              <div className="font-medium text-[var(--text-1)]">{t('settings.security.dev_mode')}</div>
-              <div className="text-xs text-[var(--text-2)]">
-                {t('auth.dev_desc')}
+          {/* Dev Mode Toggle. A release build has no developer bypass, so the
+              switch is not offered there rather than left dead. */}
+          {isDevModeAvailable && (
+            <div className="flex items-center justify-between">
+              <div>
+                <div className="font-medium text-[var(--text-1)]">{t('settings.security.dev_mode')}</div>
+                <div className="text-xs text-[var(--text-2)]">
+                  {t('auth.dev_desc')}
+                </div>
               </div>
+              <button
+                onClick={() => setDevMode(!isDevMode)}
+                className={`w-12 h-6 rounded-full p-1 transition-colors duration-200 ease-in-out ${isDevMode ? 'bg-[color:var(--mint)]' : 'bg-[var(--border-hair)]'}`}
+              >
+                <div className={`w-4 h-4 bg-white rounded-full shadow-md transform transition-transform duration-200 ease-in-out ${isDevMode ? 'translate-x-6' : 'translate-x-0'}`} />
+              </button>
             </div>
-            <button
-              onClick={() => setDevMode(!isDevMode)}
-              className={`w-12 h-6 rounded-full p-1 transition-colors duration-200 ease-in-out ${isDevMode ? 'bg-[color:var(--mint)]' : 'bg-[var(--border-hair)]'}`}
-            >
-              <div className={`w-4 h-4 bg-white rounded-full shadow-md transform transition-transform duration-200 ease-in-out ${isDevMode ? 'translate-x-6' : 'translate-x-0'}`} />
-            </button>
-          </div>
+          )}
 
           <div className="border-t border-[var(--border-hair)] pt-4">
              <label className="block text-sm font-medium text-[var(--text-2)] mb-2">

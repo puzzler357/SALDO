@@ -5,6 +5,7 @@ import {
   Warehouse, WorkOrder, WorkOrderStatus, PurchaseOrder, InventoryOperationType, InvoiceItem
 } from '../types';
 import { newId } from '../utils/id';
+import { getDeviceId } from '../utils/device';
 import {
   AccountsRepo,
   TransactionsRepo,
@@ -295,7 +296,8 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       action,
       user: 'Current User', // In real app, get from Auth
       details,
-      entityId
+      entityId,
+      deviceId: getDeviceId()
     };
     setAuditLog(prev => [entry, ...prev]);
   };

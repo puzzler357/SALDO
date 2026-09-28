@@ -134,6 +134,12 @@ export interface AuditLogEntry {
   user: string;
   details: string;
   entityId?: string;
+  /**
+   * Which installation wrote the row. Rows that arrive over LAN sync carry a
+   * peer's id, and the licence clock anchor ignores those: one machine with a
+   * wrong clock would otherwise poison the anchor for the whole office.
+   */
+  deviceId?: string;
 }
 
 export type InvoiceStatus = 'DRAFT' | 'POSTED' | 'PAID' | 'VOID';

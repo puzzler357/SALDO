@@ -1,7 +1,13 @@
 import { NavItem } from './types';
 
 export const APP_NAME = "Global Accounting System";
-export const APP_VERSION = "2.0";
+/**
+ * One source of truth for the version. vite injects it from package.json,
+ * and the build refuses to run unless Cargo.toml and tauri.conf.json agree:
+ * the licence checks the running version, so three numbers out of step make
+ * a build unverifiable.
+ */
+export const APP_VERSION = __APP_VERSION__;
 
 export const COLORS = {
   primary: '#1E88E5',

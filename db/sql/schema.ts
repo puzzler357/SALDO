@@ -17,7 +17,7 @@
  * reference instead of bringing the books over.
  */
 
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 export const SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS accounts (
@@ -75,9 +75,11 @@ CREATE TABLE IF NOT EXISTS audit_log (
   action    TEXT NOT NULL,
   user      TEXT NOT NULL DEFAULT '',
   details   TEXT NOT NULL DEFAULT '',
-  entity_id TEXT
+  entity_id TEXT,
+  device_id TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_audit_timestamp ON audit_log (timestamp);
+CREATE INDEX IF NOT EXISTS idx_audit_device ON audit_log (device_id, timestamp);
 CREATE INDEX IF NOT EXISTS idx_audit_entity ON audit_log (entity_id, timestamp);
 
 CREATE TABLE IF NOT EXISTS contacts (

@@ -8,7 +8,7 @@ import type {
   SyncStats,
   DeviceInfo 
 } from './types';
-import { newId } from '../../utils/id';
+import { getDeviceId } from '../../utils/device';
 
 /**
  * SyncService - основной сервис синхронизации по LAN
@@ -80,12 +80,9 @@ export class SyncService {
    * Получить или создать уникальный ID устройства
    */
   private getOrCreateDeviceId(): string {
-    let deviceId = localStorage.getItem('device_id');
-    if (!deviceId) {
-      deviceId = newId('device');
-      localStorage.setItem('device_id', deviceId);
-    }
-    return deviceId;
+    // Shared with the audit log, which records the origin of every row so the
+    // licence clock anchor can tell this device's rows from a peer's.
+    return getDeviceId();
   }
 
   /**

@@ -52,7 +52,7 @@ export const RecurringRepo = new SqlTable<RecurringTemplate>(
 
 export const AuditRepo = new SqlTable<AuditLogEntry>(
   'audit_log',
-  { fields: ['id', 'timestamp', 'action', 'user', 'details', 'entityId'] },
+  { fields: ['id', 'timestamp', 'action', 'user', 'details', 'entityId', 'deviceId'] },
   'timestamp DESC'
 );
 

@@ -7,11 +7,48 @@ const packageJson = JSON.parse(
   fs.readFileSync(path.resolve(__dirname, 'package.json'), 'utf-8')
 ) as { name?: string; version?: string };
 
+/**
+ * The three version numbers used to disagree - package.json 0.0.0,
+ * constants.ts 2.0, Cargo.toml 1.0.0 - and the licence checks the version
+ * the application reports. A build whose numbers are out of step cannot be
+ * verified against a licence, so it fails here instead.
+ */
+const cargoVersion = /^version\s*=\s*"([^"]+)"/m.exec(
+  fs.readFileSync(path.resolve(__dirname, 'src-tauri/Cargo.toml'), 'utf-8')
+)?.[1];
+const tauriConfVersion = (JSON.parse(
+  fs.readFileSync(path.resolve(__dirname, 'src-tauri/tauri.conf.json'), 'utf-8')
+) as { version?: string }).version;
+
+for (const [where, version] of [
+  ['Cargo.toml', cargoVersion],
+  ['tauri.conf.json', tauriConfVersion]
+] as const) {
+  if (version && version !== packageJson.version) {
+    throw new Error(
+      `Version mismatch: package.json is ${packageJson.version}, ${where} is ${version}`
+    );
+  }
+}
+
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
     const env = loadEnv(mode, '.', '');
     // Detect if running inside Tauri
     const isTauri = process.env.TAURI_ENV_DEBUG !== undefined;
+    /**
+     * Which shell this bundle is built for.
+     *
+     * The driver is chosen at runtime, so both normally land in the same
+     * dist/ - and a desktop installer then carries a complete working browser
+     * copy of GAS. Extracting dist/ and serving it statically runs the whole
+     * application with no Rust behind it, and so with no licence check at all.
+     * 'desktop' aliases the web driver to a stub, which drops it, its worker
+     * and the sqlite wasm payload from the output.
+     */
+    const gasTarget = (process.env.GAS_TARGET ?? (isTauri ? 'desktop' : 'web')) as
+      | 'desktop'
+      | 'web';
     return {
       server: {
         port: 3000,
@@ -37,9 +74,15 @@ export default defineConfig(({ mode }) => {
         __APP_VERSION__: JSON.stringify(packageJson.version || '0.0.0')
       },
       resolve: {
-        alias: {
-          '@': path.resolve(__dirname, '.'),
-        }
+        alias: [
+          { find: '@', replacement: path.resolve(__dirname, '.') },
+          ...(gasTarget === 'desktop'
+            ? [{
+                find: /^\.\/driver\.web$/,
+                replacement: path.resolve(__dirname, 'db/sql/driver.web.stub.ts')
+              }]
+            : [])
+        ]
       },
       // Tauri: use chromium-based renderer, no need for polyfills
       build: {
