@@ -8,6 +8,8 @@ import { LanguageProvider } from './context/LanguageContext';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { AuthProvider } from './context/AuthContext';
 import { NotificationProvider } from './context/NotificationContext';
+import { LicenseProvider } from './context/LicenseContext';
+import { LicenseGate } from './components/LicenseGate';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
@@ -21,9 +23,13 @@ root.render(
       <LanguageProvider>
         <NotificationProvider>
           <AuthProvider>
-            <AccountingProvider>
-              <App />
-            </AccountingProvider>
+            <LicenseProvider>
+              <AccountingProvider>
+                <LicenseGate>
+                  <App />
+                </LicenseGate>
+              </AccountingProvider>
+            </LicenseProvider>
           </AuthProvider>
         </NotificationProvider>
       </LanguageProvider>

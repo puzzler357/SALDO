@@ -1,0 +1,10 @@
+{
+  "name": "gas-license",
+  "private": true,
+  "type": "module",
+  "main": "cli.js",
+  "description": "Issues GAS licence files until the licence server exists (LICENSING_SPEC.md 10.3)",
+  "scripts": {
+    "test": "node --test test.js"
+  }
+}

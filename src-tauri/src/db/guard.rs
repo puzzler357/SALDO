@@ -61,9 +61,8 @@ impl Guard {
         Mode::from_u8(self.mode.load(Ordering::SeqCst))
     }
 
-    /// Only Rust calls this - no command takes a mode from the webview. Until
-    /// the licence module arrives the mode stays FULL.
-    #[allow(dead_code)]
+    /// Only Rust calls this - no command takes a mode from the webview; the
+    /// licence manager does, on every status change.
     pub fn set_mode(&self, mode: Mode) {
         self.mode.store(mode.to_u8(), Ordering::SeqCst);
     }

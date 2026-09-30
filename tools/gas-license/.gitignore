@@ -1,0 +1,6 @@
+# Журнал выданных лицензий dev-ключом и временные файлы утилиты
+dev/journal.db*
+*.gasreq
+*.gaslic
+*.gasclock
+*.gasdeact

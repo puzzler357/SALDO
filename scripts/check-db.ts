@@ -1,6 +1,7 @@
 import sqlite3InitModule from '@sqlite.org/sqlite-wasm';
 import { getDb, useDriver } from '../db/sql/connection';
 import type { SqlDriver, SqlStatement, SqlValue } from '../db/sql/driver';
+import { readOwnTimeAnchor } from '../db/sql/timeAnchor';
 import {
   AccountsRepo, TransactionsRepo, InvoicesRepo, InventoryRepo, BomsRepo,
   SettingsRepo, WarehousesRepo, FlagsRepo, BudgetsRepo, PayrollRunsRepo
@@ -213,6 +214,16 @@ try {
   // ожидаемо
 }
 check('транзакция: откат при ошибке', await AccountsRepo.getById('bad'), undefined);
+
+// 12. Якорь времени лицензии (тест 22): учитываются только свои записи журнала.
+//     Чужое устройство с часами на год вперёд не должно сдвигать якорь.
+await db.transaction([
+  { sql: "INSERT INTO audit_log (id, timestamp, action, device_id) VALUES ('own-1', '2026-09-01T10:00:00.000Z', 'x', 'device-me')" },
+  { sql: "INSERT INTO audit_log (id, timestamp, action, device_id) VALUES ('own-2', '2026-09-20T10:00:00.000Z', 'x', 'device-me')" },
+  { sql: "INSERT INTO audit_log (id, timestamp, action, device_id) VALUES ('peer', '2027-09-20T10:00:00.000Z', 'x', 'device-peer')" }
+]);
+check('якорь: только свои записи', await readOwnTimeAnchor(db, 'device-me'), '2026-09-20T10:00:00.000Z');
+check('якорь: нет своих записей — нет якоря', await readOwnTimeAnchor(db, 'device-new'), null);
 
 console.log('');
 console.log(failures ? 'ПРОВАЛЕНО ПРОВЕРОК: ' + failures : 'ВСЕ ПРОВЕРКИ ПРОЙДЕНЫ');

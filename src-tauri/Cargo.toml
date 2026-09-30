@@ -13,6 +13,7 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
+serde_json = "1"
 
 [dependencies]
 tauri = { version = "2", features = [] }
@@ -26,6 +27,21 @@ tauri-plugin-notification = "2"
 # compiles SQLite in, instead of depending on whatever the system provides.
 rusqlite = { version = "0.32", features = ["bundled"] }
 regex = "1"
+# Licence verification (src/license/). Ed25519 signatures over the payload
+# bytes, HMAC over the local state file, SHA-256 for fingerprint components.
+ed25519-dalek = { version = "2", features = ["rand_core"] }
+rand = "0.8"
+sha2 = "0.10"
+hmac = "0.12"
+base64 = "0.22"
+chrono = { version = "0.4", default-features = false, features = ["std", "clock", "serde"] }
+
+# The machine side of licensing: MachineGuid and the state copy in the
+# registry, SMBIOS UUID and disk serial through WMI, DPAPI for the device key.
+[target.'cfg(windows)'.dependencies]
+winreg = "0.55"
+wmi = "0.17"
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Security_Cryptography"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 

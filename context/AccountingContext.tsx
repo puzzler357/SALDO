@@ -23,6 +23,7 @@ import {
   InventoryRepo,
 } from '../db/sql/repositories';
 import { importLegacyData } from '../db/sql/import';
+import { useLicense } from './LicenseContext';
 
 interface AccountingContextType {
   accounts: Account[];
@@ -193,8 +194,17 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const [storageReady, setStorageReady] = useState(false);
   const [storageError, setStorageError] = useState<string | null>(null);
 
+  /**
+   * READ_ONLY licence: the shell refuses every write, so none is attempted.
+   * This is courtesy, not the boundary - the guard in Rust is. A ref, so the
+   * persistence effects see the current mode without re-running on a change.
+   */
+  const { isReadOnly } = useLicense();
+  const readOnly = useRef(isReadOnly);
+  readOnly.current = isReadOnly;
+
   const persist = (label: string, write: () => Promise<unknown>) => {
-    if (!hydrated.current) return;
+    if (!hydrated.current || readOnly.current) return;
     write().catch(error => console.error(`[Accounting] Failed to save ${label}`, error));
   };
 
@@ -205,9 +215,15 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
     (async () => {
       try {
-        const report = await importLegacyData();
-        if (!report.alreadyDone) {
-          console.log('[Accounting] Legacy data imported', report.counts);
+        // The one-off import writes. In READ_ONLY it is refused, and that must
+        // not stop the books from loading: reading is what READ_ONLY is for.
+        try {
+          const report = await importLegacyData();
+          if (!report.alreadyDone) {
+            console.log('[Accounting] Legacy data imported', report.counts);
+          }
+        } catch (error) {
+          console.warn('[Accounting] Legacy import skipped', error);
         }
 
         const [

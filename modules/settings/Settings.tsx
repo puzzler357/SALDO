@@ -11,6 +11,7 @@ import { useAuth } from '../../context/AuthContext';
 import { checkAndFixIntegrity } from '../../utils/integrity';
 import { AuditLogTable } from './components/AuditLogTable';
 import { ErrorMonitoringSettings } from './components/ErrorMonitoringSettings';
+import { LicenseSettings } from './components/LicenseSettings';
 import Dexie from 'dexie';
 import { resetDatabase } from '../../db/sql/connection';
 import { Dialog } from '../../components/primitives/Dialog';
@@ -775,6 +776,8 @@ export const Settings: React.FC = () => {
           </button>
         </div>
       </section>
+
+      <LicenseSettings />
 
       {/* Backup & Restore */}
       <section className="bg-[var(--bg-surface)] rounded-xl border border-[var(--border-hair)] p-6 shadow-sm">

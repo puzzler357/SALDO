@@ -2,12 +2,16 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod db;
+mod license;
 
 use std::sync::Arc;
 
-use tauri::Manager;
+use tauri::{Emitter, Manager};
 
 use db::commands::DbState;
+use license::keys::KeyRing;
+use license::platform::SystemPlatform;
+use license::LicenseManager;
 
 #[tauri::command]
 fn get_app_version() -> String {
@@ -28,6 +32,44 @@ fn open_database(app: &tauri::App) -> Result<Arc<db::Database>, String> {
         .map_err(|e| e.to_string())
 }
 
+/// The licence manager, wired to the database guard and to the webview.
+///
+/// Every status it computes sets the guard's mode, so a licence that lapses
+/// or is revoked mid-session stops writes at once, not at the next start.
+fn start_licensing(
+    app: &tauri::App,
+    database: Option<Arc<db::Database>>,
+) -> Result<Arc<LicenseManager>, String> {
+    let dir = app.path().app_config_dir().map_err(|e| e.to_string())?.join("license");
+    let manager = Arc::new(LicenseManager::new(
+        dir,
+        Arc::new(SystemPlatform::default()),
+        KeyRing::embedded(),
+        env!("CARGO_PKG_VERSION"),
+    ));
+
+    let handle = app.handle().clone();
+    manager.on_change(move |view| {
+        if let Some(database) = &database {
+            database.guard().set_mode(view.state.mode());
+        }
+        let _ = handle.emit("license://changed", view);
+    });
+
+    // Before the window's scripts run: the first status sets the guard.
+    manager.refresh();
+
+    // 6: the high-water mark grows while the app runs, and a licence that
+    // expires during the session is noticed within the interval.
+    let ticking = Arc::clone(&manager);
+    std::thread::spawn(move || loop {
+        std::thread::sleep(license::clock::tick_interval());
+        ticking.refresh();
+    });
+
+    Ok(manager)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -41,15 +83,29 @@ pub fn run() {
             db::commands::db_select,
             db::commands::db_execute,
             db::commands::db_transaction,
-            db::commands::db_serialize
+            db::commands::db_serialize,
+            license::commands::license_status,
+            license::commands::license_refresh,
+            license::commands::license_export_request,
+            license::commands::license_import,
+            license::commands::license_deactivate,
+            license::commands::license_report_time_anchor
         ])
         .setup(|app| {
-            // Before the window's scripts can ask for anything: the schema is
-            // applied here, ahead of any licence mode.
+            // Order matters (9.3): the schema is applied as the database
+            // opens, before any licence mode exists; then the mode is computed
+            // and set on the guard; only then can the window ask for anything.
             let database = open_database(app);
             if let Err(reason) = &database {
                 eprintln!("[SQLite] Could not open the database: {reason}");
             }
+            if let Ok(database) = &database {
+                // Fail closed until the licence says otherwise.
+                database.guard().set_mode(db::guard::Mode::ReadOnly);
+            }
+
+            let manager = start_licensing(app, database.as_ref().ok().cloned())?;
+            app.manage(manager);
             app.manage(DbState(database));
 
             #[cfg(debug_assertions)]

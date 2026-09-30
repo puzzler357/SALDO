@@ -124,8 +124,7 @@ impl Database {
         })
     }
 
-    /// The licence module (stage 2) sets the mode through this.
-    #[allow(dead_code)]
+    /// The licence module sets the mode through this.
     pub fn guard(&self) -> &Guard {
         &self.guard
     }
@@ -139,6 +138,18 @@ impl Database {
         // A panic while the lock was held cannot leave the connection itself
         // unusable, so a poisoned lock is taken over rather than propagated.
         self.conn.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
+    /// True when the books hold nothing yet. Decides, together with the
+    /// licence state, between the activation screen and read-only browsing
+    /// (LICENSING_SPEC.md 8.2). Settings alone do not count: the app writes
+    /// them on first start.
+    pub fn is_empty(&self) -> bool {
+        const BOOKS: &str = "SELECT NOT (EXISTS (SELECT 1 FROM accounts) OR EXISTS (SELECT 1 FROM transactions) \
+             OR EXISTS (SELECT 1 FROM invoices) OR EXISTS (SELECT 1 FROM bills))";
+        self.lock()
+            .query_row(BOOKS, [], |row| row.get::<_, bool>(0))
+            .unwrap_or(true)
     }
 
     /// Rows of a read statement, in any mode.
