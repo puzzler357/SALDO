@@ -122,6 +122,9 @@ export interface ProcessResult {
 
 const LIVE = "status IN ('ACTIVE', 'FORK_SUSPECTED')";
 
+/** More automatic rebinds of one seat in 30 days than this is suspicious. */
+const REBINDS_PER_MONTH = 3;
+
 export class LicenseService {
   readonly db: Db;
   private readonly signer: Signer | null;
@@ -690,7 +693,8 @@ export class LicenseService {
     const license = this.license(activation.license_id);
 
     return inTransaction(this.db, () => {
-      this.db.prepare('UPDATE activations SET last_seen = ?, last_counter = ? WHERE id = ?')
+      this.checkCounter(activation, request);
+      this.db.prepare('UPDATE activations SET last_seen = ?, last_counter = max(last_counter, ?) WHERE id = ?')
         .run(iso(this.clock.now()), request.counter, activation.id);
       if (license.status === 'REVOKED' || activation.status === 'REVOKED') {
         return { status: this.signedStatus(activation, 'REVOKED', request.nonce) };
@@ -700,6 +704,76 @@ export class LicenseService {
       }
       return { license: JSON.parse(this.issueLicenseFile(activation.id, 'client', 'REFRESH').content) };
     });
+  }
+
+  /**
+   * 5.1: the device counts its requests. The same activation asking with a
+   * counter that is not higher than last time means a second copy of the
+   * system - a cloned virtual machine, a restored disk image - running in
+   * parallel. Nothing is refused: the activation is marked FORK_SUSPECTED
+   * for the seller to look at (10.2), since a restored backup is innocent.
+   */
+  private checkCounter(activation: ActivationRow, request: RequestPayload) {
+    if (Number(request.counter) > Number(activation.last_counter)) return;
+    if (activation.status === 'ACTIVE') {
+      this.db.prepare("UPDATE activations SET status = 'FORK_SUSPECTED' WHERE id = ?").run(activation.id);
+    }
+    this.event('client', 'FORK_SUSPECTED',
+      { counter: request.counter, last_counter: activation.last_counter, type: request.type },
+      { license_id: activation.license_id, activation_id: activation.id, severity: 'warning' });
+  }
+
+  /**
+   * POST /v1/rebind (7.1): the same computer after a reinstall - two of three
+   * fingerprint components still match, the device key is new. Automatic,
+   * and not a transfer. Another computer is a transfer, which only the
+   * seller approves.
+   *
+   * A seat that keeps being rebound is also how two machines fighting over
+   * one activation look, so frequent rebinds are flagged like a fork.
+   */
+  rebindOnline(signed: unknown): { license: object } {
+    const request = this.parse(signed, 'client');
+    if (request.type !== 'REBIND') throw new RuleError('WRONG_TYPE', 'Ожидался запрос REBIND');
+    const decision = this.inspectRequest(signed, { actor: 'client' });
+    if (decision.action === 'TRANSFER') {
+      throw new RuleError('APPROVAL_REQUIRED', 'Это другой компьютер: перенос одобряет продавец', 409);
+    }
+    const { file } = this.processRequest(signed, { actor: 'client' });
+    const recent = Number((this.db.prepare(`SELECT count(*) AS n FROM events WHERE action = 'REBIND'
+      AND activation_id = ? AND at >= ?`).get(file!.activation_id,
+      iso(new Date(this.clock.now().getTime() - 30 * 86_400_000))) as { n: number }).n);
+    if (recent > REBINDS_PER_MONTH) {
+      this.db.prepare("UPDATE activations SET status = 'FORK_SUSPECTED' WHERE id = ? AND status = 'ACTIVE'")
+        .run(file!.activation_id);
+      this.event('client', 'FORK_SUSPECTED', { rebinds_30d: recent },
+        { license_id: file!.license_id, activation_id: file!.activation_id, severity: 'warning' });
+    }
+    return { license: JSON.parse(file!.content) };
+  }
+
+  /**
+   * POST /v1/deactivate (7.2, online): frees the seat on the device's own
+   * signed request, and answers with a signed TRANSFERRED echoing the nonce -
+   * the client removes its licence only on that answer.
+   */
+  deactivateOnline(signed: unknown): { status: object } {
+    const request = this.parse(signed, 'client');
+    if (request.type !== 'DEACTIVATE') throw new RuleError('WRONG_TYPE', 'Ожидался запрос DEACTIVATE');
+    // Two steps on purpose: a refusal must stay in the journal, and a retry
+    // after a lost answer finds the seat already free and just answers again.
+    const { decision } = this.processRequest(signed, { actor: 'client' });
+    const activation = this.activation(decision.activation!.id);
+    return inTransaction(this.db, () => ({ status: this.signedStatus(activation, 'TRANSFERRED', request.nonce) }));
+  }
+
+  /** The seller looked at a FORK_SUSPECTED activation and found it innocent. */
+  clearForkSuspicion(activationId: string, actor: string): ActivationRow {
+    const activation = this.activation(activationId);
+    if (activation.status !== 'FORK_SUSPECTED') return activation;
+    this.db.prepare("UPDATE activations SET status = 'ACTIVE' WHERE id = ?").run(activationId);
+    this.event(actor, 'FORK_CLEARED', {}, { license_id: activation.license_id, activation_id: activationId });
+    return this.activation(activationId);
   }
 
   /** A signed REVOKED / TRANSFERRED (3.4), consuming the next revision. */

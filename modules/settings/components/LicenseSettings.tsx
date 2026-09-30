@@ -53,6 +53,7 @@ export const LicenseSettings: React.FC = () => {
   };
 
   const license = status.license;
+  const online = license?.activation_mode === 'ONLINE';
   const never = t('license.never');
   const healthy = status.mode === 'FULL';
   const rows: [string, string][] = license
@@ -147,22 +148,34 @@ export const LicenseSettings: React.FC = () => {
         open={confirmDeactivate}
         onOpenChange={setConfirmDeactivate}
         title={t('license.deactivate.title')}
-        description={t('license.deactivate.desc')}
+        description={t(online ? 'license.deactivate.desc_online' : 'license.deactivate.desc')}
       >
-        <div className="flex justify-end gap-3">
+        <div className="flex flex-wrap justify-end gap-3">
           <Button variant="ghost" onClick={() => setConfirmDeactivate(false)}>
             {t('common.cancel')}
           </Button>
           <Button
-            variant="destructive"
+            variant={online ? 'secondary' : 'destructive'}
             disabled={busy}
             onClick={() => {
               setConfirmDeactivate(false);
-              run(deactivate, 'license.msg.deactivated');
+              run(() => deactivate('file'), 'license.msg.deactivated');
             }}
           >
-            {t('license.action.deactivate')}
+            {t('license.action.deactivate_file')}
           </Button>
+          {online && (
+            <Button
+              variant="destructive"
+              disabled={busy}
+              onClick={() => {
+                setConfirmDeactivate(false);
+                run(() => deactivate('online'), 'license.msg.deactivated_online');
+              }}
+            >
+              {t('license.action.deactivate_online')}
+            </Button>
+          )}
         </div>
       </Dialog>
     </section>

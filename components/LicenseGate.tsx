@@ -41,7 +41,8 @@ const ACTION: Record<LicenseState, Action> = {
  */
 function actionFor(status: LicenseStatus): Action {
   const online = status.license?.activation_mode === 'ONLINE';
-  const serverFixes: LicenseState[] = ['EXPIRED', 'LEASE_EXPIRED', 'STATE_MISSING', 'CLOCK_ROLLBACK', 'REVOKED', 'GRACE'];
+  // REBIND_REQUIRED included: the check rebinds the same computer itself (7.1).
+  const serverFixes: LicenseState[] = ['EXPIRED', 'LEASE_EXPIRED', 'STATE_MISSING', 'CLOCK_ROLLBACK', 'REVOKED', 'GRACE', 'REBIND_REQUIRED'];
   return online && serverFixes.includes(status.state) ? 'refresh' : ACTION[status.state];
 }
 

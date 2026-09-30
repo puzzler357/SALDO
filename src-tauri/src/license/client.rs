@@ -244,7 +244,10 @@ impl LicenseManager {
         let now = self.platform.now();
         let state = self.status().state;
         license.refresh_after.is_some_and(|after| now >= after)
-            || matches!(state, Status::StateMissing | Status::ClockRollback | Status::LeaseExpired)
+            || matches!(
+                state,
+                Status::StateMissing | Status::ClockRollback | Status::LeaseExpired | Status::RebindRequired
+            )
     }
 
     /// 5.2 `/v1/refresh`. Never makes things worse: only a signed answer for
@@ -270,7 +273,7 @@ impl LicenseManager {
             .and_then(|s| s.device.map(|d| d.public_b64()))
             .is_some_and(|key| key == license.activation.device_pubkey);
         if !key_matches {
-            return Outcome::NotApplicable("Нужна повторная привязка этого компьютера".into());
+            return self.rebind_exchange(&license, &url);
         }
 
         let (request, signed) = match self.prepare(RequestType::Refresh, None, Some(&license), true) {
@@ -296,6 +299,78 @@ impl LicenseManager {
                     Err(why) => Outcome::Refused(why),
                 }
             }
+        }
+    }
+}
+
+impl LicenseManager {
+    /// 7.1, online: the same computer lost its device key (a reinstall) but
+    /// still matches two of three fingerprint components. A new key is made
+    /// and the server binds the seat to it; not a transfer. Another computer
+    /// (MACHINE_MISMATCH) never gets here - that needs the seller.
+    fn rebind_exchange(&self, license: &LicensePayload, url: &str) -> Outcome {
+        let threshold = license.activation.fp_threshold.max(1);
+        if self.platform.fingerprint().matches(&license.activation.fp) < threshold {
+            return Outcome::NotApplicable("Лицензия выпущена для другого компьютера".into());
+        }
+        let (request, signed) = match self.prepare(RequestType::Rebind, None, Some(license), false) {
+            Ok(prepared) => prepared,
+            Err(error) => return Outcome::Refused(error),
+        };
+        match self.exchange(&format!("{url}/rebind"), &signed) {
+            Answer::Unreachable(why) => Outcome::Unreachable(why),
+            Answer::Refused(why) => Outcome::Refused(why),
+            Answer::Signed(bytes, Signed::License(fresh)) => {
+                let _op = lock(&self.op);
+                match self.install_license(&bytes, fresh, true) {
+                    Ok(()) => Outcome::Updated,
+                    Err(why) => Outcome::Refused(why),
+                }
+            }
+            Answer::Signed(_, Signed::Status(status)) => {
+                let kind = status.kind;
+                match self.accept_server_status(&status, &request.nonce) {
+                    Ok(_) if kind == StatusKind::Revoked => Outcome::Revoked,
+                    Ok(_) => Outcome::Transferred,
+                    Err(why) => Outcome::Refused(why),
+                }
+            }
+        }
+    }
+
+    /// 7.2, online: the server frees the seat, and only its signed answer to
+    /// this request removes the licence and the key here.
+    pub fn deactivate_online(&self) -> OpResult<StatusView> {
+        let license = self.installed_license().ok_or("Нет установленной лицензии")?;
+        let url = server_url(Some(&license)).ok_or("Адрес сервера лицензий не задан в этой сборке")?;
+        let key_matches = self
+            .store
+            .load()
+            .and_then(|s| s.device.map(|d| d.public_b64()))
+            .is_some_and(|key| key == license.activation.device_pubkey);
+        if !key_matches {
+            return Err("Ключ этого устройства не совпадает с лицензией; деактивация невозможна".into());
+        }
+        let (request, signed) = self.prepare(RequestType::Deactivate, None, Some(&license), true)?;
+
+        match self.exchange(&format!("{url}/deactivate"), &signed) {
+            Answer::Signed(_, Signed::Status(status)) if status.kind == StatusKind::Transferred => {
+                if status.nonce.as_deref() != Some(request.nonce.as_str())
+                    || status.license_id != license.license_id
+                    || status.activation_id != license.activation.activation_id
+                {
+                    return Err("Ответ сервера не относится к этому запросу".into());
+                }
+                let _op = lock(&self.op);
+                let mut stored = self.store.load().ok_or("Хранилище лицензии недоступно")?;
+                self.finish_deactivation(&mut stored, &license)?;
+                Ok(self.refresh_locked())
+            }
+            Answer::Signed(..) => Err("Сервер ответил не подтверждением деактивации".into()),
+            Answer::Unreachable(why) => Err(format!(
+                "Нет связи с сервером лицензий ({why}). Можно сохранить файл подтверждения и передать его продавцу."
+            )),
+            Answer::Refused(why) => Err(why),
         }
     }
 }

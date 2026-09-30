@@ -299,6 +299,12 @@ async function licenseView() {
       { high_water_to: `${values.high_water_to}T00:00:00Z` }), 'Файл разблокировки выпущен');
     if (file) { download(file); render(); }
   };
+  const clearFork = async activation => {
+    const values = await ask(`Снять подозрение с ${activation.device_name}?`, [
+      { note: 'FORK_SUSPECTED ставится, когда счётчик запросов устройства пошёл назад или повторился, либо место слишком часто перепривязывается. Невинные причины: восстановление из резервной копии, откат виртуальной машины. Если клиент это подтвердил, подозрение можно снять.' }
+    ], 'Снять подозрение');
+    if (values && await act(() => api('POST', `/admin/api/activations/${activation.id}/clear-fork`), 'Подозрение снято')) render();
+  };
   const release = async activation => {
     const values = await ask(`Освободить место ${activation.device_name}?`, [
       { note: 'Используйте, когда клиент подтвердил, что больше не работает на этом компьютере. Файл лицензии на нём продолжит действовать до своего срока.' }
@@ -331,6 +337,7 @@ async function licenseView() {
         { title: 'Первая / последняя связь', value: a => [dateTime(a.first_seen), h('div', { class: 'muted' }, dateTime(a.last_seen))] },
         { title: '', value: a => (a.status === 'ACTIVE' || a.status === 'FORK_SUSPECTED') && !revoked
           ? h('div', { class: 'row' },
+              a.status === 'FORK_SUSPECTED' && h('button', { onclick: () => clearFork(a) }, 'Снять подозрение'),
               h('button', { onclick: () => issue(a) }, 'Выпустить файл'),
               h('button', { onclick: () => clockReset(a) }, '.gasclock'),
               h('button', { class: 'danger', onclick: () => release(a) }, 'Освободить'))

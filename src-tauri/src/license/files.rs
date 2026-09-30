@@ -300,6 +300,13 @@ impl LicenseManager {
         // vendor cannot free the seat.
         fs::write(path, json).map_err(|e| format!("Не удалось записать файл: {e}"))?;
 
+        self.finish_deactivation(&mut stored, &license)?;
+        Ok(self.refresh_locked())
+    }
+
+    /// 7.2: the licence and the device key go; a mark stays, so this very
+    /// file cannot be imported again.
+    pub(super) fn finish_deactivation(&self, stored: &mut Stored, license: &LicensePayload) -> OpResult<()> {
         stored.state.deactivated = Some(Deactivated {
             license_id: license.license_id.clone(),
             activation_id: license.activation.activation_id.clone(),
@@ -307,9 +314,8 @@ impl LicenseManager {
         });
         stored.state.track = None;
         stored.device = None;
-        self.store.save(&stored)?;
-        self.store.remove_license()?;
-        Ok(self.refresh_locked())
+        self.store.save(stored)?;
+        self.store.remove_license()
     }
 
     /// 6.1: the newest audit-log row this device wrote. It may only raise the

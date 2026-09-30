@@ -114,11 +114,18 @@ pub async fn license_import(manager: State<'_, Arc<LicenseManager>>, path: Strin
     blocking(&manager, move |m| m.import(&PathBuf::from(path))).await
 }
 
-/// Offline deactivation: writes the `.gasdeact` proof to `path`. The online
-/// path (stage 5) will not need one.
+/// 7.2. With `path`: offline, the `.gasdeact` proof is written there for the
+/// seller. Without: online, the server frees the seat itself.
 #[tauri::command]
-pub async fn license_deactivate(manager: State<'_, Arc<LicenseManager>>, path: String) -> OpResult<StatusView> {
-    blocking(&manager, move |m| m.deactivate(&PathBuf::from(path))).await
+pub async fn license_deactivate(
+    manager: State<'_, Arc<LicenseManager>>,
+    path: Option<String>,
+) -> OpResult<StatusView> {
+    blocking(&manager, move |m| match path {
+        Some(path) => m.deactivate(&PathBuf::from(path)),
+        None => m.deactivate_online(),
+    })
+    .await
 }
 
 #[tauri::command]

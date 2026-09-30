@@ -72,7 +72,11 @@ interface LicenseContextValue {
   /** Asks for a file and imports it; resolves false if the dialog was cancelled. */
   importFile: () => Promise<boolean>;
   exportRequest: (kind: 'ACTIVATE' | 'REBIND', licenseKey?: string) => Promise<boolean>;
-  deactivate: () => Promise<boolean>;
+  /**
+   * 7.2. 'online': the server frees the seat. 'file': a confirmation file
+   * for the seller; resolves false if the save dialog was cancelled.
+   */
+  deactivate: (how: 'online' | 'file') => Promise<boolean>;
 }
 
 const WEB_STATUS: LicenseStatus = {
@@ -192,13 +196,16 @@ export const LicenseProvider: React.FC<{ children: React.ReactNode }> = ({ child
     return true;
   }, [load]);
 
-  const deactivate = useCallback(async () => {
-    const { save } = await import('@tauri-apps/plugin-dialog');
-    const path = await save({
-      defaultPath: 'deactivation_proof.gasdeact',
-      filters: [{ name: 'GAS', extensions: ['gasdeact'] }]
-    });
-    if (!path) return false;
+  const deactivate = useCallback(async (how: 'online' | 'file') => {
+    let path: string | null = null;
+    if (how === 'file') {
+      const { save } = await import('@tauri-apps/plugin-dialog');
+      path = await save({
+        defaultPath: 'deactivation_proof.gasdeact',
+        filters: [{ name: 'GAS', extensions: ['gasdeact'] }]
+      });
+      if (!path) return false;
+    }
     try {
       await invokeShell('license_deactivate', { path });
     } catch (error) {

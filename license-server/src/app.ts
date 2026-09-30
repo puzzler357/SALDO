@@ -1,12 +1,11 @@
 /**
  * HTTP surface of the licence server (5.2, 10.2).
  *
- * /v1/activate, /v1/refresh   the GAS client, authenticated by device signature
- * /v1/offline/*               offline request files, License Manager only
- * /admin                      the License Manager panel (static files)
- * /admin/api/*                its JSON API: signed-in seller only
- *
- * /v1/rebind and /v1/deactivate arrive in stage 5 on the same LicenseService.
+ * /v1/activate, /v1/refresh,   the GAS client, authenticated by device signature
+ * /v1/rebind, /v1/deactivate
+ * /v1/offline/*                offline request files, License Manager only
+ * /admin                       the License Manager panel (static files)
+ * /admin/api/*                 its JSON API: signed-in seller only
  */
 
 import path from 'node:path';
@@ -77,6 +76,10 @@ export function createApp(service: LicenseService, options: AppOptions = {}) {
     req => service.activateOnline(req.body));
   route('post', '/v1/refresh', rateLimit({ name: 'refresh', windowMs: 60 * 60_000, max: 120 }),
     req => service.refreshOnline(req.body));
+  route('post', '/v1/rebind', rateLimit({ name: 'rebind', windowMs: 60 * 60_000, max: 20 }),
+    req => service.rebindOnline(req.body));
+  route('post', '/v1/deactivate', rateLimit({ name: 'deactivate', windowMs: 60 * 60_000, max: 20 }),
+    req => service.deactivateOnline(req.body));
 
   // ------------------------------------------------------------ sign-in
 
@@ -138,6 +141,8 @@ export function createApp(service: LicenseService, options: AppOptions = {}) {
 
   route('post', '/admin/api/activations/:id/release', (req, res) => service.releaseActivation(String(req.params.id), actor(res)));
   route('post', '/admin/api/activations/:id/file', (req, res) => service.issueLicenseFile(String(req.params.id), actor(res)));
+  route('post', '/admin/api/activations/:id/clear-fork', (req, res) =>
+    service.clearForkSuspicion(String(req.params.id), actor(res)));
   route('post', '/admin/api/activations/:id/clock-reset', (req, res) =>
     service.issueClockReset(String(req.params.id), req.body?.high_water_to ?? null, actor(res)));
 

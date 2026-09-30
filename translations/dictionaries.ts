@@ -2,6 +2,10 @@ import { Language, Dictionary } from '../types';
 
 export const translations: Record<Language, Dictionary> = {
   [Language.RU]: {
+    'license.msg.deactivated_online': 'Компьютер деактивирован, место освобождено',
+    'license.deactivate.desc_online': 'Сервер освободит место этого компьютера, и лицензия будет удалена с него. Без интернета можно создать файл подтверждения (.gasdeact) и передать его продавцу. Данные учёта останутся доступны для просмотра.',
+    'license.action.deactivate_file': 'Создать файл подтверждения',
+    'license.action.deactivate_online': 'Деактивировать через интернет',
     'license.msg.activated': 'GAS активирован',
     'license.activate.offline_title': 'Без интернета — обменом файлами',
     'license.action.activate_online': 'Активировать через интернет',
@@ -1016,6 +1020,10 @@ export const translations: Record<Language, Dictionary> = {
     'guide.performance.content': '⚡ Советы по оптимизации работы.\n\nРЕКОМЕНДАЦИИ:\n• Используйте последние версии Chrome/Edge\n• Закрывайте неиспользуемые вкладки\n• Регулярно очищайте кэш\n• Включите аппаратное ускорение\n• Архивируйте старые данные\n\n📊 МОНИТОРИНГ:\n• Проверяйте индикатор производительности\n• Следите за размером БД\n• Используйте фильтры в больших таблицах\n\n💡 При работе с большими объёмами данных используйте фильтры и группировки.',
   },
   [Language.TK]: {
+    'license.msg.deactivated_online': 'Kompýuter öçürildi, orun boşadyldy',
+    'license.deactivate.desc_online': 'Serwer bu kompýuteriň ornuny boşadar we ygtyýarnama ondan aýrylar. Internetsiz tassyklama faýlyny (.gasdeact) döredip satyja iberip bilersiňiz. Hasap maglumatlary görmek üçin elýeterli galar.',
+    'license.action.deactivate_file': 'Tassyklama faýlyny döret',
+    'license.action.deactivate_online': 'Internet arkaly öçür',
     'license.msg.activated': 'GAS işjeňleşdirildi',
     'license.activate.offline_title': 'Internetsiz — faýl alyşmak arkaly',
     'license.action.activate_online': 'Internet arkaly işjeňleşdir',
@@ -1993,6 +2001,10 @@ export const translations: Record<Language, Dictionary> = {
     'ai.input_placeholder': 'Mysal: Taksi üçin 50 TMT çykdajy...',
   },
   [Language.EN]: {
+    'license.msg.deactivated_online': 'Computer deactivated; the seat is free',
+    'license.deactivate.desc_online': 'The server will free this computer’s seat and the licence will be removed from it. Without internet, create a confirmation file (.gasdeact) and send it to the vendor. Your books stay available for viewing.',
+    'license.action.deactivate_file': 'Create confirmation file',
+    'license.action.deactivate_online': 'Deactivate online',
     'license.msg.activated': 'GAS activated',
     'license.activate.offline_title': 'Without internet — by exchanging files',
     'license.action.activate_online': 'Activate online',

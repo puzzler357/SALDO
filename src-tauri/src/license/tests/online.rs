@@ -6,6 +6,7 @@ use std::sync::Mutex;
 
 use super::super::client::{FakeTransport, HttpReply, Outcome};
 use super::super::device_key::verify_request;
+use super::super::model::Fingerprint;
 use super::*;
 
 #[derive(Clone)]
@@ -17,6 +18,8 @@ enum Behaviour {
     ForgedAnswer,
     Revoke { nonce: Option<String> },
     Transfer,
+    /// A TRANSFERRED that answers some other request.
+    TransferForeign,
 }
 
 /// The licence server: issues ONLINE files by the rules of 2.1 with its own
@@ -75,8 +78,23 @@ impl Server {
                     let status = status_of(StatusKind::Transferred, Some(request.nonce.clone()), *revision);
                     reply(200, format!(r#"{{"status":{}}}"#, envelope(vendor.status(&status))))
                 }
+                Behaviour::TransferForeign => {
+                    *revision += 1;
+                    let status = status_of(StatusKind::Transferred, Some("someone-else".into()), *revision);
+                    reply(200, format!(r#"{{"status":{}}}"#, envelope(vendor.status(&status))))
+                }
+                // 7.2 online: the seat is freed, a signed TRANSFERRED confirms it.
+                Behaviour::Up if url.ends_with("/deactivate") => {
+                    assert_eq!(request.kind, RequestType::Deactivate);
+                    *revision += 1;
+                    let status = status_of(StatusKind::Transferred, Some(request.nonce.clone()), *revision);
+                    reply(200, format!(r#"{{"status":{}}}"#, envelope(vendor.status(&status))))
+                }
                 Behaviour::Up => {
-                    assert!(url.ends_with("/activate") || url.ends_with("/refresh"), "{url}");
+                    assert!(url.ends_with("/activate") || url.ends_with("/refresh") || url.ends_with("/rebind"), "{url}");
+                    if url.ends_with("/rebind") {
+                        assert_eq!(request.kind, RequestType::Rebind);
+                    }
                     *revision += 1;
                     let terms = online_terms(now, paid_until, plan, *revision);
                     reply(200, format!(r#"{{"license":{}}}"#, envelope(vendor.license(&request, &terms))))
@@ -320,6 +338,69 @@ fn offline_and_perpetual_licences_are_never_refreshed_in_the_background() {
     assert!(matches!(w.client.manager.refresh_online().1, Outcome::NotApplicable(_)));
 }
 
+
+// ------------------------------------------------------------------ stage 5
+
+/// Windows reinstalled on the same computer: MachineGuid new, vault gone.
+fn reinstall(client: &Client) {
+    client.machine.fp.lock().unwrap().mg = "reinstalled".into();
+    *client.machine.vault.lock().unwrap() = None;
+}
+
+// Test 5, online, and test 24, ONLINE with everything wiped: without network
+// read-only; with it the seat rebinds itself and the state is made anew.
+#[test]
+fn t05_t24_online_reinstall_rebinds_itself() {
+    let o = online();
+    reinstall(&o.client);
+    assert_eq!(o.client.status(), Status::RebindRequired);
+    assert!(o.client.manager.refresh_due());
+
+    o.server.set(Behaviour::Down);
+    let (view, outcome) = o.client.manager.refresh_online();
+    assert!(matches!(outcome, Outcome::Unreachable(_)));
+    assert_eq!(view.state, Status::RebindRequired);
+    assert!(!o.client.can_write());
+
+    o.server.set(Behaviour::Up);
+    let (view, outcome) = o.client.manager.refresh_online();
+    assert_eq!(outcome, Outcome::Updated);
+    assert_eq!(view.state, Status::Active);
+    assert!(view.has_device_key);
+    assert!(o.client.can_write());
+}
+
+#[test]
+fn another_computer_is_never_rebound_automatically() {
+    let o = online();
+    *o.client.machine.fp.lock().unwrap() = Fingerprint { mg: "x".into(), smbios: "y".into(), disk: "z".into() };
+    *o.client.machine.vault.lock().unwrap() = None;
+    assert_eq!(o.client.status(), Status::MachineMismatch);
+    assert!(!o.client.manager.refresh_due());
+    assert!(matches!(o.client.manager.refresh_online().1, Outcome::NotApplicable(_)));
+}
+
+#[test]
+fn online_deactivation_removes_the_licence_on_a_signed_answer() {
+    let o = online();
+    let old = license_file(&o.client);
+    let view = o.client.manager.deactivate_online().unwrap();
+    assert_eq!(view.state, Status::Unlicensed);
+    assert!(!view.has_device_key);
+    assert!(o.client.manager.import_bytes(&old).is_err());
+}
+
+#[test]
+fn online_deactivation_without_a_proper_answer_keeps_the_licence() {
+    let o = online();
+    for behaviour in [Behaviour::Down, Behaviour::Status500, Behaviour::TransferForeign] {
+        o.server.set(behaviour);
+        assert!(o.client.manager.deactivate_online().is_err());
+        assert_eq!(o.client.status(), Status::Active);
+        assert!(o.client.can_write());
+    }
+}
+
 /// Over real HTTP: the actual reqwest client against the actual licence
 /// server (Node, started here and stopped here). Activation, refresh,
 /// revocation. Needs Node 22.18+ on PATH:
@@ -402,6 +483,20 @@ fn e2e_online_over_http() {
     assert_eq!(outcome, Outcome::Updated);
     assert_eq!(view.license.unwrap().revision, 2);
 
+    // 7.1 online: Windows reinstalled, the seat rebinds itself.
+    machine.fp.lock().unwrap().mg = "reinstalled".into();
+    *machine.vault.lock().unwrap() = None;
+    assert_eq!(manager.refresh().state, Status::RebindRequired);
+    let (view, outcome) = manager.refresh_online();
+    assert_eq!(outcome, Outcome::Updated);
+    assert_eq!(view.state, Status::Active);
+
+    // 7.2 online: the seat is freed on the server, the licence goes here.
+    assert_eq!(manager.deactivate_online().unwrap().state, Status::Unlicensed);
+
+    // A fresh activation, then the seller revokes the licence.
+    let view = manager.activate_online(&key).unwrap();
+    assert_eq!(view.state, Status::Active);
     cli(&["revoke", "--license-id", &license_id, "--reason", "e2e"]);
     let (view, outcome) = manager.refresh_online();
     assert_eq!(outcome, Outcome::Revoked);
