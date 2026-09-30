@@ -86,13 +86,31 @@ impl Transport for HttpTransport {
                 .header("content-type", "application/json")
                 .body(body)
                 .send()
-                .map_err(|e| e.to_string())?;
+                .map_err(describe)?;
             let status = response.status().as_u16();
-            let body = response.bytes().map_err(|e| e.to_string())?.to_vec();
+            let body = response.bytes().map_err(describe)?.to_vec();
             Ok(HttpReply { status, body })
         })
         .join()
-        .map_err(|_| "network thread failed".to_string())?
+        .map_err(|_| "сбой сетевого потока".to_string())?
+    }
+}
+
+/// What went wrong, in words the user can act on. reqwest's own message
+/// ("error sending request for url ...") says neither what nor why.
+fn describe(error: reqwest::Error) -> String {
+    if error.is_timeout() {
+        "сервер не ответил вовремя".into()
+    } else if error.is_connect() {
+        // No route, refused, DNS, or the TLS handshake failed; the source says which.
+        match std::error::Error::source(&error).map(|source| source.to_string()) {
+            Some(detail) if detail.to_lowercase().contains("certificate") => {
+                "сертификат сервера не прошёл проверку".into()
+            }
+            _ => "сервер не отвечает — проверьте подключение к интернету".into(),
+        }
+    } else {
+        error.to_string()
     }
 }
 
@@ -101,7 +119,7 @@ pub struct Offline;
 
 impl Transport for Offline {
     fn post(&self, _: &str, _: &[u8]) -> Result<HttpReply, String> {
-        Err("network unavailable".into())
+        Err("сетевой клиент недоступен".into())
     }
 }
 
@@ -394,5 +412,22 @@ impl FakeTransport {
 impl Transport for FakeTransport {
     fn post(&self, url: &str, body: &[u8]) -> Result<HttpReply, String> {
         (self.handler.lock().unwrap())(url, body)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_server_that_is_not_there_is_described_in_plain_words() {
+        // A port just released: nothing listens on it.
+        let port = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
+        let error = HttpTransport::new("test")
+            .unwrap()
+            .post(&format!("http://127.0.0.1:{port}/v1/refresh"), b"{}")
+            .err()
+            .expect("nothing listens there");
+        assert_eq!(error, "сервер не отвечает — проверьте подключение к интернету");
     }
 }
