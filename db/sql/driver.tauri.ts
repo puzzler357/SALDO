@@ -1,79 +1,62 @@
 /**
- * Desktop driver: native SQLite through tauri-plugin-sql.
+ * Desktop driver: the Rust shell's own db_* commands.
  *
  * The database is a real file in the app data directory, so it can be copied,
  * backed up and inspected with any SQLite tool - the reason the desktop build
  * does not simply reuse the wasm driver.
+ *
+ * The connection lives in Rust (src-tauri/src/db/), which opens the file,
+ * applies the schema and decides which statements may write. This side only
+ * forwards statements: whatever it chose not to send, a modified bundle could
+ * send anyway, so the decision cannot live here.
  */
 
-import Database from '@tauri-apps/plugin-sql';
-import {
-  OperationQueue,
-  toNumberedPlaceholders,
-  type SqlDriver,
-  type SqlStatement,
-  type SqlValue
-} from './driver';
+import { invoke } from '@tauri-apps/api/core';
+import { OperationQueue, type SqlDriver, type SqlStatement, type SqlValue } from './driver';
 
 export class TauriSqlDriver implements SqlDriver {
   readonly kind = 'tauri' as const;
 
   private readonly queue = new OperationQueue();
 
-  private constructor(
-    private readonly db: Database,
-    private readonly path: string
-  ) {}
+  private constructor() {}
 
-  static async open(filename: string): Promise<TauriSqlDriver> {
-    // A 'sqlite:' path without a leading slash resolves inside the app data
-    // directory, which is what we want: per-user, survives updates.
-    const path = `sqlite:${filename}`;
-    const db = await Database.load(path);
-    const driver = new TauriSqlDriver(db, path);
-    await driver.db.execute('PRAGMA foreign_keys = ON');
+  /**
+   * Nothing to open: Rust opened the database before the window loaded. The
+   * first query is what surfaces a failure to open, with the reason.
+   */
+  static async open(): Promise<TauriSqlDriver> {
+    const driver = new TauriSqlDriver();
+    await driver.select('SELECT 1');
     return driver;
   }
 
   select<T>(sql: string, params: SqlValue[] = []): Promise<T[]> {
-    return this.queue.run(() => this.db.select<T[]>(toNumberedPlaceholders(sql), params));
+    return this.queue.run(() => invoke<T[]>('db_select', { sql, params }));
   }
 
   run(sql: string, params: SqlValue[] = []): Promise<void> {
-    return this.queue.run(async () => {
-      await this.db.execute(toNumberedPlaceholders(sql), params);
-    });
+    return this.queue.run(() => invoke<void>('db_execute', { sql, params }));
   }
 
   transaction(statements: SqlStatement[]): Promise<void> {
-    // The plugin exposes no interactive transaction, so the boundaries are sent
-    // as statements. The queue guarantees nothing else slips in between them.
-    return this.queue.run(async () => {
-      await this.db.execute('BEGIN');
-      try {
-        for (const statement of statements) {
-          await this.db.execute(
-            toNumberedPlaceholders(statement.sql),
-            statement.params ?? []
-          );
-        }
-        await this.db.execute('COMMIT');
-      } catch (error) {
-        await this.db.execute('ROLLBACK');
-        throw error;
-      }
-    });
-  }
-
-  async serialize(): Promise<Uint8Array> {
-    // Reading the file through the fs plugin would need extra permissions, and
-    // on desktop the file itself is the backup - callers copy it instead.
-    throw new Error(
-      '[SQLite] serialize() is web-only; on desktop copy the database file directly'
+    // One call, one transaction in Rust: nothing else can land between the
+    // statements, and a failure rolls back all of them.
+    return this.queue.run(() =>
+      invoke<void>('db_transaction', {
+        statements: statements.map(({ sql, params }) => ({ sql, params: params ?? [] }))
+      })
     );
   }
 
+  async serialize(): Promise<Uint8Array> {
+    // A consistent copy made with VACUUM INTO: in WAL mode the file on disk
+    // alone may miss the latest commits.
+    const bytes = await this.queue.run(() => invoke<ArrayBuffer>('db_serialize'));
+    return new Uint8Array(bytes);
+  }
+
   async close(): Promise<void> {
-    await this.queue.run(() => this.db.close(this.path));
+    // The connection belongs to the shell and lives as long as the app does.
   }
 }

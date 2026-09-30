@@ -17,7 +17,7 @@
     "tauri:icon:minimal": "npx tauri icon src-tauri/icons/app-icon-minimal.svg",
     "tauri:build:classic": "powershell -ExecutionPolicy Bypass -File scripts/build-tauri-variant.ps1 -Variant classic",
     "tauri:build:minimal": "powershell -ExecutionPolicy Bypass -File scripts/build-tauri-variant.ps1 -Variant minimal",
-    "check:db": "esbuild scripts/check-db.ts --bundle --platform=node --format=esm --external:@sqlite.org/sqlite-wasm --outfile=node_modules/.cache/check-db.mjs --log-level=error && node node_modules/.cache/check-db.mjs"
+    "check:db": "node scripts/run-check-db.mjs"
   },
   "dependencies": {
     "@fontsource-variable/jetbrains-mono": "^5.2.8",
@@ -40,7 +40,6 @@
     "@tauri-apps/plugin-fs": "^2",
     "@tauri-apps/plugin-notification": "^2",
     "@tauri-apps/plugin-shell": "^2",
-    "@tauri-apps/plugin-sql": "^2.4.1",
     "autoprefixer": "^10.4.24",
     "cmdk": "^1.1.1",
     "dexie": "^4.3.0",

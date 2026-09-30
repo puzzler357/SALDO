@@ -1,8 +1,8 @@
 /**
  * Storage driver contract shared by both SQLite backends.
  *
- * Desktop builds talk to SQLite natively through tauri-plugin-sql, web builds
- * talk to sqlite-wasm running in a worker over OPFS. Every query in the app is
+ * Desktop builds talk to SQLite through the Rust shell's db_* commands, web
+ * builds talk to sqlite-wasm running in a worker over OPFS. Every query in the app is
  * written once against this interface using '?' placeholders, so the same SQL
  * runs unchanged on both.
  */
@@ -56,47 +56,6 @@ export class OperationQueue {
     this.tail = result.catch(() => undefined);
     return result;
   }
-}
-
-/**
- * Rewrites '?' placeholders into the numbered form ($1, $2, ...).
- *
- * sqlx, which backs tauri-plugin-sql, documents the numbered form; sqlite-wasm
- * binds positional '?'. Keeping the app on '?' and converting here means one
- * dialect in the source. Quoted literals are skipped so a '?' inside a string
- * is left alone.
- */
-export function toNumberedPlaceholders(sql: string): string {
-  let out = '';
-  let index = 0;
-  let quote: string | null = null;
-
-  for (let i = 0; i < sql.length; i++) {
-    const char = sql[i];
-
-    if (quote) {
-      out += char;
-      // '' and "" are escaped quotes inside a literal, not the end of it.
-      if (char === quote) {
-        if (sql[i + 1] === quote) {
-          out += sql[++i];
-        } else {
-          quote = null;
-        }
-      }
-      continue;
-    }
-
-    if (char === "'" || char === '"') {
-      quote = char;
-      out += char;
-      continue;
-    }
-
-    out += char === '?' ? `$${++index}` : char;
-  }
-
-  return out;
 }
 
 /**
