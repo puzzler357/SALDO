@@ -3,8 +3,5 @@
   "private": true,
   "type": "module",
   "main": "cli.js",
-  "description": "Issues GAS licence files until the licence server exists (LICENSING_SPEC.md 10.3)",
-  "scripts": {
-    "test": "node --test test.js"
-  }
+  "description": "The licence server's operations from the console (LICENSING_SPEC.md 10.3); code lives in license-server/"
 }

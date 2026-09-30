@@ -614,3 +614,71 @@ fn the_status_change_callback_fires_on_changes_only() {
     w.client.activate(&w.vendor, &Terms::annual(at(START)));
     assert!(calls.load(Ordering::SeqCst) >= 1);
 }
+
+/// End to end with the real seller side: this client writes a request, the
+/// console utility (license-server's code) issues a licence, the client
+/// installs it; then a renewal and an offline deactivation go the same way.
+/// Needs Node 22.18+ on PATH:
+///   cargo test --lib e2e_with_the_licence_server -- --ignored
+#[cfg(debug_assertions)]
+#[test]
+#[ignore]
+fn e2e_with_the_licence_server() {
+    use std::process::Command;
+
+    let temp = tempfile::tempdir().unwrap();
+    let dir = temp.path();
+    let db = dir.join("license.db");
+    let repo = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap().to_path_buf();
+    let cli = |args: &[&str]| -> String {
+        let output = Command::new("node")
+            .current_dir(&repo)
+            .arg("tools/gas-license/cli.js")
+            .args(args)
+            .args(["--dev", "--db", db.to_str().unwrap()])
+            .output()
+            .expect("node on PATH");
+        let stdout = String::from_utf8_lossy(&output.stdout).to_string();
+        assert!(output.status.success(), "{args:?}: {stdout}{}", String::from_utf8_lossy(&output.stderr));
+        stdout
+    };
+    let after = |text: &str, marker: &str| -> String {
+        let start = text.find(marker).unwrap_or_else(|| panic!("no {marker} in {text}")) + marker.len();
+        text[start..].split_whitespace().next().unwrap().trim_end_matches([':', ',']).to_string()
+    };
+    let only_file = |dir: &Path, extension: &str| -> PathBuf {
+        std::fs::read_dir(dir).unwrap().map(|e| e.unwrap().path())
+            .find(|p| p.extension().is_some_and(|e| e == extension))
+            .unwrap_or_else(|| panic!("no .{extension} in {}", dir.display()))
+    };
+
+    let machine = Arc::new(FakeMachine::new(Utc::now(), 1));
+    let manager = LicenseManager::new(dir.join("client"), machine.clone(), KeyRing::embedded(), "1.0.0");
+    assert_eq!(manager.refresh().state, Status::Unlicensed);
+
+    let customer = after(&cli(&["customer", "--name", "E2E Ltd."]), "Клиент ");
+    let created = cli(&["license", "--customer", &customer, "--plan", "ANNUAL", "--mode", "OFFLINE"]);
+    let key = after(&created, "показывается один раз): ");
+    let license_id = after(&created, "Лицензия ");
+
+    let request = dir.join("request.gasreq");
+    manager.export_request(RequestType::Activate, Some(key), &request).unwrap();
+    let issued = dir.join("issued");
+    cli(&["issue", "--request", request.to_str().unwrap(), "--out", issued.to_str().unwrap()]);
+    let view = manager.import(&only_file(&issued, "gaslic")).unwrap();
+    assert_eq!(view.state, Status::Active);
+    assert_eq!(view.license.as_ref().unwrap().license_id, license_id);
+    let paid = view.license.unwrap().paid_until.unwrap();
+
+    // 5.3: a renewal needs no new request.
+    let renewed = dir.join("renewed");
+    cli(&["renew", "--license-id", &license_id, "--out", renewed.to_str().unwrap()]);
+    let view = manager.import(&only_file(&renewed, "gaslic")).unwrap();
+    assert_eq!(view.state, Status::Active);
+    assert!(view.license.unwrap().paid_until.unwrap() > paid);
+
+    // 7.2 offline: the proof frees the seat on the seller's side.
+    let proof = dir.join("proof.gasdeact");
+    assert_eq!(manager.deactivate(&proof).unwrap().state, Status::Unlicensed);
+    assert!(cli(&["release", "--proof", proof.to_str().unwrap()]).contains("Место освобождено"));
+}
