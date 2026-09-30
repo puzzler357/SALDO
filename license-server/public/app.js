@@ -77,6 +77,8 @@ const dateTime = value => (value ? new Date(value).toLocaleString('ru-RU') : '�
 const badge = value => h('span', { class: `badge ${value}` }, value);
 const PLAN = { PERPETUAL: 'Бессрочная', ANNUAL: 'Годовая', QUARTERLY: 'Квартальная', MONTHLY: 'Месячная' };
 const MODE = { ONLINE: 'онлайн', OFFLINE: 'офлайн' };
+/** Payment sources entered by hand; a webhook's own source is shown as is. */
+const PAYMENT_SOURCE = { cash: 'Наличные', bank_transfer: 'Банковский перевод', card: 'Карта', other: 'Другое' };
 
 function table(columns, rows, onRow) {
   return h('table', {},
@@ -255,14 +257,17 @@ async function licenseView() {
     const values = await ask(`Продление ${l.id}`, [
       { note: `Сейчас оплачено до ${date(l.paid_until)}. Оплата до конца льготного срока продлевает от старой даты, позже — от даты оплаты (ТЗ 5.4).` },
       { name: 'periods', label: `Периодов (${PLAN[l.plan]})`, type: 'number', value: 1, min: 1 },
-      { name: 'paid_on', label: 'Дата оплаты', type: 'date', value: new Date().toISOString().slice(0, 10) },
-      { name: 'amount', label: 'Сумма (необязательно)', type: 'number' },
+      { name: 'source', label: 'Способ оплаты', value: 'cash', options: Object.entries(PAYMENT_SOURCE) },
+      { name: 'paid_on', label: 'Дата фактической оплаты', type: 'date', value: new Date().toISOString().slice(0, 10) },
+      { name: 'amount', label: 'Сумма (необязательно)', type: 'number', min: 0 },
       { name: 'currency', label: 'Валюта', value: 'TMT' },
-      { name: 'external_id', label: 'Номер платежа (необязательно)' }
+      { name: 'external_id', label: 'Номер квитанции, ордера или платежа (необязательно)' },
+      { note: 'Для наличных укажите день, когда деньги получены: от него зависит, продлится ли срок от старой даты или от дня оплаты.' }
     ], 'Продлить');
     if (!values) return;
     const result = await act(() => api('POST', `/admin/api/licenses/${l.id}/renew`, {
       periods: Number(values.periods),
+      source: values.source,
       paid_on: `${values.paid_on}T12:00:00Z`,
       amount: values.amount ? Number(values.amount) : null,
       currency: values.currency || null,
@@ -366,7 +371,7 @@ async function licenseView() {
         { title: 'Дата оплаты', value: p => date(p.paid_on) },
         { title: 'Период', value: p => `${date(p.period_from)} → ${date(p.period_to)}` },
         { title: 'Сумма', value: p => p.amount === null ? '—' : `${p.amount} ${p.currency ?? ''}` },
-        { title: 'Источник', value: p => [p.source, p.external_id && h('div', { class: 'muted' }, p.external_id)] }
+        { title: 'Способ', value: p => [PAYMENT_SOURCE[p.source] ?? p.source, p.external_id && h('div', { class: 'muted' }, `№ ${p.external_id}`)] }
       ], d.payments))
   ];
 }

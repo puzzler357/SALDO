@@ -122,6 +122,14 @@ export interface ProcessResult {
 
 const LIVE = "status IN ('ACTIVE', 'FORK_SUSPECTED')";
 
+/**
+ * How a payment entered by hand arrived (10.1 `payments.source`). Payments
+ * reported by a payment system's webhook (stage 6) will carry that system's
+ * own source, so every way of paying ends up in the one table.
+ */
+export const MANUAL_PAYMENT_SOURCES = ['cash', 'bank_transfer', 'card', 'other'] as const;
+export type ManualPaymentSource = typeof MANUAL_PAYMENT_SOURCES[number];
+
 /** More automatic rebinds of one seat in 30 days than this is suspicious. */
 const REBINDS_PER_MONTH = 3;
 
@@ -293,6 +301,14 @@ export class LicenseService {
     const plan = this.plan(license.plan);
     const periods = Number(input.periods ?? 1);
     if (!Number.isInteger(periods) || periods < 1 || periods > 20) throw new RuleError('VALIDATION', 'Число периодов: от 1');
+    const source = input.source ?? 'other';
+    if (!(MANUAL_PAYMENT_SOURCES as readonly string[]).includes(source)) {
+      throw new RuleError('VALIDATION', `Способ оплаты: ${MANUAL_PAYMENT_SOURCES.join(', ')}`);
+    }
+    const amount = input.amount ?? null;
+    if (amount !== null && (!Number.isFinite(Number(amount)) || Number(amount) < 0)) {
+      throw new RuleError('VALIDATION', 'Сумма — неотрицательное число');
+    }
     const paidOn = input.paid_on ? new Date(input.paid_on) : this.clock.now();
     if (Number.isNaN(paidOn.getTime())) throw new RuleError('VALIDATION', 'Неверная дата оплаты');
 
@@ -303,9 +319,10 @@ export class LicenseService {
       this.db.prepare('UPDATE licenses SET paid_until = ? WHERE id = ?').run(paidUntil, id);
       this.db.prepare(`INSERT INTO payments (license_id, amount, currency, period_from, period_to, source,
         external_id, paid_on, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-        .run(id, input.amount ?? null, input.currency ?? null, previous, paidUntil, input.source ?? 'manual',
-          input.external_id ?? null, iso(paidOn), iso(this.clock.now()));
-      this.event(actor, 'LICENSE_RENEWED', { from: previous, to: paidUntil, paid_on: iso(paidOn), periods },
+        .run(id, amount === null ? null : Number(amount), input.currency?.trim() || null, previous, paidUntil, source,
+          input.external_id?.trim() || null, iso(paidOn), iso(this.clock.now()));
+      this.event(actor, 'LICENSE_RENEWED',
+        { from: previous, to: paidUntil, paid_on: iso(paidOn), periods, source, amount, currency: input.currency ?? null },
         { license_id: id });
 
       // ONLINE clients pick the new date up on their next refresh.

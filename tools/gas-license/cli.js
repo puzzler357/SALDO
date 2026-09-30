@@ -10,7 +10,8 @@
  *   license  --customer CUST-000001 --plan ANNUAL [--mode OFFLINE] [--seats 1] [--start 2026-10-01] [--max-version 1.99.99]
  *   issue    --request client.gasreq [--approve-transfer] [--transfer-from ACT-..] [--override-limit] [--out dir]
  *   release  --proof old-pc.gasdeact
- *   renew    --license-id GAS-2026-000001 [--paid-on 2027-09-20] [--periods 1] [--out dir]
+ *   renew    --license-id GAS-2026-000001 [--paid-on 2027-09-20] [--periods 1]
+ *            [--source cash|bank_transfer|card|other] [--amount 1200 --currency TMT] [--receipt №] [--out dir]
  *   revoke   --license-id GAS-2026-000001 --reason "..."
  *   reissue  --activation ACT-.. [--out dir]
  *   clock-reset --activation ACT-.. [--high-water-to 2026-10-01] [--out dir]
@@ -174,7 +175,9 @@ const commands = {
       periods: Number(options.periods ?? 1),
       paid_on: options['paid-on'] ? new Date(options['paid-on']).toISOString() : undefined,
       amount: options.amount ? Number(options.amount) : null,
-      currency: options.currency ?? null
+      currency: options.currency ?? null,
+      source: options.source ?? 'other',
+      external_id: options.receipt ?? null
     }, ACTOR);
     console.log(`Оплачено до ${license.paid_until}`);
     for (const file of files) save(file, options);

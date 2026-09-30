@@ -139,6 +139,22 @@ describe('test 16: renewal rule 5.4', () => {
     }
   });
 
+  test('a cash payment is recorded with its source and receipt, an unknown source is refused', () => {
+    const { service } = setup('2026-09-27T16:00:00Z');
+    const { license } = customerWithLicense(service, 'ANNUAL', 'OFFLINE');
+    service.renewLicense(license.id,
+      { paid_on: '2027-09-20T00:00:00Z', source: 'cash', amount: 1200, currency: 'TMT', external_id: 'ПКО-17' }, 't');
+    const [payment] = service.licenseDetails(license.id).payments as any[];
+    assert.equal(payment.source, 'cash');
+    assert.equal(payment.amount, 1200);
+    assert.equal(payment.external_id, 'ПКО-17');
+    assert.equal(payment.period_to, '2028-09-27T23:59:59Z');
+
+    assert.equal(code(() => service.renewLicense(license.id, { source: 'webhook:bank' }, 't')), 'VALIDATION');
+    assert.equal(code(() => service.renewLicense(license.id, { source: 'cash', amount: -5 }, 't')), 'VALIDATION');
+    assert.equal((service.licenseDetails(license.id).payments as any[]).length, 1, 'a refused renewal records nothing');
+  });
+
   test('a perpetual licence is not renewed', () => {
     const { service } = setup();
     const { license } = customerWithLicense(service, 'PERPETUAL', 'OFFLINE');
