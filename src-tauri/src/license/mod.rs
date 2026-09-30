@@ -5,6 +5,7 @@
 //! every licence operation, and hands each result to a callback that sets the
 //! database guard and tells the webview (`license://changed`).
 
+pub mod client;
 pub mod clock;
 pub mod commands;
 pub mod device_key;
@@ -24,6 +25,7 @@ use chrono::{DateTime, Utc};
 use serde::Serialize;
 
 use crate::db::guard::Mode;
+use client::Transport;
 use keys::KeyRing;
 use model::{ActivationMode, LicensePayload, Plan};
 use platform::Platform;
@@ -105,6 +107,7 @@ pub struct LicenseManager {
     store: Store,
     ring: KeyRing,
     app_version: String,
+    transport: Arc<dyn Transport>,
     /// Serialises operations: two imports racing would each read the state
     /// before the other wrote it.
     op: Mutex<()>,
@@ -124,12 +127,19 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 }
 
 impl LicenseManager {
-    pub fn new(dir: PathBuf, platform: Arc<dyn Platform>, ring: KeyRing, app_version: &str) -> Self {
+    pub fn new(
+        dir: PathBuf,
+        platform: Arc<dyn Platform>,
+        ring: KeyRing,
+        app_version: &str,
+        transport: Arc<dyn Transport>,
+    ) -> Self {
         Self {
             store: Store::new(dir, platform.clone()),
             platform,
             ring,
             app_version: app_version.to_string(),
+            transport,
             op: Mutex::new(()),
             current: Mutex::new(None),
             on_change: Mutex::new(None),

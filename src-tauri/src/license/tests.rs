@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 use chrono::{DateTime, Duration, Utc};
 use ed25519_dalek::SigningKey;
-use serde_json::{json, Value};
+use serde_json::json;
 
 use super::device_key::verify_request;
 use super::model::{RequestPayload, RequestType, SignedRequest, SignedStatus, StatusKind};
@@ -38,6 +38,7 @@ struct Terms {
     issued_at: DateTime<Utc>,
     paid_until: Option<DateTime<Utc>>,
     lease_until: Option<DateTime<Utc>>,
+    refresh_after: Option<DateTime<Utc>>,
     max_version: &'static str,
 }
 
@@ -54,6 +55,7 @@ impl Terms {
             issued_at,
             paid_until: Some(paid),
             lease_until: Some(paid + Duration::days(7)),
+            refresh_after: None,
             max_version: "1.99.99",
         }
     }
@@ -101,7 +103,7 @@ impl Vendor {
             "paid_until": terms.paid_until,
             "grace_days": 7,
             "lease_until": terms.lease_until,
-            "refresh_after": Value::Null,
+            "refresh_after": terms.refresh_after,
             "max_version": terms.max_version
         });
         seal(KID, &self.key, &serde_json::to_vec(&payload).unwrap())
@@ -122,7 +124,16 @@ struct Client {
 
 impl Client {
     fn new(vendor: &Vendor, machine: Arc<FakeMachine>, dir: &Path) -> Self {
-        let manager = LicenseManager::new(dir.join("license"), machine.clone(), vendor.ring(), "1.0.0");
+        Self::with_transport(vendor, machine, dir, Arc::new(super::client::Offline))
+    }
+
+    fn with_transport(
+        vendor: &Vendor,
+        machine: Arc<FakeMachine>,
+        dir: &Path,
+        transport: Arc<dyn super::client::Transport>,
+    ) -> Self {
+        let manager = LicenseManager::new(dir.join("license"), machine.clone(), vendor.ring(), "1.0.0", transport);
         let db = Arc::new(Database::open(&dir.join("gas.db")).unwrap());
         let guarded = Arc::clone(&db);
         manager.on_change(move |view| guarded.guard().set_mode(view.state.mode()));
@@ -653,7 +664,13 @@ fn e2e_with_the_licence_server() {
     };
 
     let machine = Arc::new(FakeMachine::new(Utc::now(), 1));
-    let manager = LicenseManager::new(dir.join("client"), machine.clone(), KeyRing::embedded(), "1.0.0");
+    let manager = LicenseManager::new(
+        dir.join("client"),
+        machine.clone(),
+        KeyRing::embedded(),
+        "1.0.0",
+        Arc::new(super::client::Offline),
+    );
     assert_eq!(manager.refresh().state, Status::Unlicensed);
 
     let customer = after(&cli(&["customer", "--name", "E2E Ltd."]), "Клиент ");
@@ -682,3 +699,5 @@ fn e2e_with_the_licence_server() {
     assert_eq!(manager.deactivate(&proof).unwrap().state, Status::Unlicensed);
     assert!(cli(&["release", "--proof", proof.to_str().unwrap()]).contains("Место освобождено"));
 }
+
+mod online;

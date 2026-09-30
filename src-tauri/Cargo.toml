@@ -35,6 +35,12 @@ sha2 = "0.10"
 hmac = "0.12"
 base64 = "0.22"
 chrono = { version = "0.4", default-features = false, features = ["std", "clock", "serde"] }
+# The online exchange (src/license/client.rs). rustls with the ring provider
+# (builds with the C compiler SQLite already needs, unlike aws-lc), certificates
+# checked against the Windows store by the platform verifier, and the system
+# proxy honoured - offices often have one. No certificate pinning (5.2).
+reqwest = { version = "0.13", default-features = false, features = ["blocking", "rustls-no-provider", "system-proxy"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 
 # The machine side of licensing: MachineGuid and the state copy in the
 # registry, SMBIOS UUID and disk serial through WMI, DPAPI for the device key.

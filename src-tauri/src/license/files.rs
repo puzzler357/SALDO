@@ -35,13 +35,13 @@ fn require_extension(path: &Path, extension: &str) -> OpResult<()> {
 }
 
 impl LicenseManager {
-    fn installed_license(&self) -> Option<LicensePayload> {
+    pub(super) fn installed_license(&self) -> Option<LicensePayload> {
         self.store
             .license_bytes()
             .and_then(|bytes| verify::verify_license(&bytes, &self.ring).ok())
     }
 
-    fn build_request(
+    pub(super) fn build_request(
         &self,
         stored: &mut Stored,
         kind: RequestType,
@@ -124,7 +124,7 @@ impl LicenseManager {
             .map_err(|e| format!("Файл не прошёл проверку: {e}"))?;
 
         match signed {
-            Signed::License(license) => self.install_license(bytes, license)?,
+            Signed::License(license) => self.install_license(bytes, license, false)?,
             Signed::Status(status) if status.kind == StatusKind::ClockReset => {
                 self.apply_clock_reset(status)?
             }
@@ -135,7 +135,11 @@ impl LicenseManager {
         Ok(self.refresh_locked())
     }
 
-    fn install_license(&self, bytes: &[u8], license: LicensePayload) -> OpResult<()> {
+    /// The one install path (5.1), for a file from a USB stick or from the
+    /// server alike. `online`: the file is the server's answer to this
+    /// device's own request, so its `issued_at` is the server's clock and
+    /// replaces the high-water mark (6.3, the ONLINE exit from rollback).
+    pub(super) fn install_license(&self, bytes: &[u8], license: LicensePayload, online: bool) -> OpResult<()> {
         let now = self.platform.now();
         let mut stored = self.store.load().ok_or(NO_DEVICE_KEY)?;
         let device = stored.device.as_ref().ok_or(NO_DEVICE_KEY)?;
@@ -190,7 +194,12 @@ impl LicenseManager {
 
         stored.state.track = Some(track);
         stored.state.deactivated = None;
-        stored.state.high_water = stored.state.high_water.max(license.issued_at);
+        if online {
+            stored.state.high_water = license.issued_at;
+            stored.state.last_check = Some(now);
+        } else {
+            stored.state.high_water = stored.state.high_water.max(license.issued_at);
+        }
         clock::tick(&mut stored.state, now);
 
         self.store.save(&stored)?;

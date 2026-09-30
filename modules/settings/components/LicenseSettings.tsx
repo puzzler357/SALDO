@@ -96,7 +96,21 @@ export const LicenseSettings: React.FC = () => {
       </dl>
 
       <div className="flex flex-wrap gap-3">
-        <Button variant="secondary" disabled={busy} onClick={() => run(refresh, 'license.msg.checked')}>
+        <Button
+          variant="secondary"
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true);
+            try {
+              const outcome = await refresh();
+              notify(outcome?.message ?? t('license.msg.checked'), outcome && !outcome.ok ? 'warning' : 'success');
+            } catch (error) {
+              notify(error instanceof Error ? error.message : String(error), 'error');
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
           <Icon name="sync" className="w-4 h-4 mr-2" />
           {t('license.action.check')}
         </Button>

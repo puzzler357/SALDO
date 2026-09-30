@@ -2,6 +2,10 @@ import { Language, Dictionary } from '../types';
 
 export const translations: Record<Language, Dictionary> = {
   [Language.RU]: {
+    'license.msg.activated': 'GAS активирован',
+    'license.activate.offline_title': 'Без интернета — обменом файлами',
+    'license.action.activate_online': 'Активировать через интернет',
+    'license.activate.key': 'Ключ лицензии',
     // Licence (LICENSING_SPEC.md 8.2, 9.2)
     'license.title': 'Лицензия',
     'license.web_only': 'Лицензирование действует только в настольной версии GAS.',
@@ -46,7 +50,7 @@ export const translations: Record<Language, Dictionary> = {
     'license.action.deactivate': 'Деактивировать компьютер',
     'license.activate.title': 'Активация GAS',
     'license.activate.subtitle': 'Активация проходит обменом файлами и не требует интернета.',
-    'license.activate.step1': '1. Введите ключ лицензии и сохраните файл запроса.',
+    'license.activate.step1': '1. Сохраните файл запроса (ключ введён выше).',
     'license.activate.step2': '2. Передайте файл запроса продавцу любым способом и получите файл лицензии.',
     'license.activate.step3': '3. Импортируйте полученный файл лицензии (.gaslic).',
     'license.deactivate.title': 'Деактивировать этот компьютер?',
@@ -1012,6 +1016,10 @@ export const translations: Record<Language, Dictionary> = {
     'guide.performance.content': '⚡ Советы по оптимизации работы.\n\nРЕКОМЕНДАЦИИ:\n• Используйте последние версии Chrome/Edge\n• Закрывайте неиспользуемые вкладки\n• Регулярно очищайте кэш\n• Включите аппаратное ускорение\n• Архивируйте старые данные\n\n📊 МОНИТОРИНГ:\n• Проверяйте индикатор производительности\n• Следите за размером БД\n• Используйте фильтры в больших таблицах\n\n💡 При работе с большими объёмами данных используйте фильтры и группировки.',
   },
   [Language.TK]: {
+    'license.msg.activated': 'GAS işjeňleşdirildi',
+    'license.activate.offline_title': 'Internetsiz — faýl alyşmak arkaly',
+    'license.action.activate_online': 'Internet arkaly işjeňleşdir',
+    'license.activate.key': 'Ygtyýarnama açary',
     // Licence (LICENSING_SPEC.md 8.2, 9.2)
     'license.title': 'Ygtyýarnama',
     'license.web_only': 'Ygtyýarnama diňe GAS-yň iş stoly wersiýasynda ulanylýar.',
@@ -1056,7 +1064,7 @@ export const translations: Record<Language, Dictionary> = {
     'license.action.deactivate': 'Kompýuteri öçür',
     'license.activate.title': 'GAS-y işjeňleşdirmek',
     'license.activate.subtitle': 'Işjeňleşdirme faýl alyşmak arkaly geçýär we internet talap etmeýär.',
-    'license.activate.step1': '1. Ygtyýarnama açaryny giriziň we haýyş faýlyny ýatda saklaň.',
+    'license.activate.step1': '1. Haýyş faýlyny ýatda saklaň (açar ýokarda girizildi).',
     'license.activate.step2': '2. Haýyş faýlyny satyja iberiň we ygtyýarnama faýlyny alyň.',
     'license.activate.step3': '3. Alnan ygtyýarnama faýlyny (.gaslic) import ediň.',
     'license.deactivate.title': 'Bu kompýuteri öçürmelimi?',
@@ -1985,6 +1993,10 @@ export const translations: Record<Language, Dictionary> = {
     'ai.input_placeholder': 'Mysal: Taksi üçin 50 TMT çykdajy...',
   },
   [Language.EN]: {
+    'license.msg.activated': 'GAS activated',
+    'license.activate.offline_title': 'Without internet — by exchanging files',
+    'license.action.activate_online': 'Activate online',
+    'license.activate.key': 'Licence key',
     // Licence (LICENSING_SPEC.md 8.2, 9.2)
     'license.title': 'Licence',
     'license.web_only': 'Licensing applies to the desktop version of GAS only.',
@@ -2029,7 +2041,7 @@ export const translations: Record<Language, Dictionary> = {
     'license.action.deactivate': 'Deactivate this computer',
     'license.activate.title': 'Activate GAS',
     'license.activate.subtitle': 'Activation works by exchanging files and needs no internet connection.',
-    'license.activate.step1': '1. Enter the licence key and save the request file.',
+    'license.activate.step1': '1. Save the request file (the key entered above).',
     'license.activate.step2': '2. Send the request file to the vendor and receive the licence file.',
     'license.activate.step3': '3. Import the licence file you received (.gaslic).',
     'license.deactivate.title': 'Deactivate this computer?',

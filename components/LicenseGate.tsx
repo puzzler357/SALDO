@@ -18,7 +18,7 @@ import { Dialog } from './primitives/Dialog';
 
 type Action = 'activate' | 'import' | 'rebind' | 'refresh' | null;
 
-/** The one action that gets the user out of each state. */
+/** The one action that gets the user out of each state, for an OFFLINE licence. */
 const ACTION: Record<LicenseState, Action> = {
   UNLICENSED: 'activate',
   INVALID: 'activate',
@@ -35,8 +35,18 @@ const ACTION: Record<LicenseState, Action> = {
   WEB: null
 };
 
+/**
+ * An ONLINE licence gets out of most states through the server: paid, back
+ * online, reinstated - "Проверить лицензию" fetches the new file.
+ */
+function actionFor(status: LicenseStatus): Action {
+  const online = status.license?.activation_mode === 'ONLINE';
+  const serverFixes: LicenseState[] = ['EXPIRED', 'LEASE_EXPIRED', 'STATE_MISSING', 'CLOCK_ROLLBACK', 'REVOKED', 'GRACE'];
+  return online && serverFixes.includes(status.state) ? 'refresh' : ACTION[status.state];
+}
+
 function useLicenseActions() {
-  const { importFile, exportRequest, refresh } = useLicense();
+  const { importFile, exportRequest, refresh, activateOnline } = useLicense();
   const { notify } = useNotification();
   const { t } = useLanguage();
   const [busy, setBusy] = useState(false);
@@ -56,9 +66,21 @@ function useLicenseActions() {
   return {
     busy,
     importFile: () => run(importFile, 'license.msg.imported'),
+    activateOnline: (key: string) => run(() => activateOnline(key), 'license.msg.activated'),
     requestActivation: (key: string) => run(() => exportRequest('ACTIVATE', key), 'license.msg.request_saved'),
     requestRebind: () => run(() => exportRequest('REBIND'), 'license.msg.request_saved'),
-    refresh: () => run(refresh, 'license.msg.checked')
+    refresh: async () => {
+      setBusy(true);
+      try {
+        const outcome = await refresh();
+        if (outcome) notify(outcome.message, outcome.ok ? 'success' : 'warning');
+        else notify(t('license.msg.checked'), 'success');
+      } catch (error) {
+        notify(error instanceof Error ? error.message : String(error), 'error');
+      } finally {
+        setBusy(false);
+      }
+    }
   };
 }
 
@@ -73,32 +95,43 @@ export const ActivationPanel: React.FC<{ status: LicenseStatus }> = ({ status })
       {status.state !== 'UNLICENSED' && (
         <p className="text-sm text-[var(--coral)]">{t(`license.state.${status.state}`)}</p>
       )}
+      <div className="space-y-2">
+        <div className="text-sm font-medium text-[var(--text-1)]">{t('license.activate.key')}</div>
+        <div className="flex flex-col sm:flex-row gap-2">
+          <input
+            value={licenseKey}
+            onChange={e => setLicenseKey(e.target.value)}
+            placeholder="GAS-XXXXX-XXXXX-XXXXX-XXXXX"
+            spellCheck={false}
+            className="flex-1 px-3 py-2 rounded-lg border border-[var(--border-hair)] bg-[var(--bg-sunken)] text-[var(--text-1)] font-mono text-sm"
+          />
+          <Button
+            variant="primary"
+            disabled={actions.busy || !licenseKey.trim()}
+            onClick={() => actions.activateOnline(licenseKey)}
+          >
+            {t('license.action.activate_online')}
+          </Button>
+        </div>
+      </div>
+      <div className="text-xs uppercase tracking-wide text-[var(--text-3)]">{t('license.activate.offline_title')}</div>
       <ol className="space-y-4 text-sm text-[var(--text-2)]">
         <li>
           <div className="font-medium text-[var(--text-1)] mb-2">{t('license.activate.step1')}</div>
-          <div className="flex flex-col sm:flex-row gap-2">
-            <input
-              value={licenseKey}
-              onChange={e => setLicenseKey(e.target.value)}
-              placeholder="GAS-XXXXX-XXXXX-XXXXX-XXXXX"
-              spellCheck={false}
-              className="flex-1 px-3 py-2 rounded-lg border border-[var(--border-hair)] bg-[var(--bg-sunken)] text-[var(--text-1)] font-mono text-sm"
-            />
-            <Button
-              variant="secondary"
-              disabled={actions.busy || !licenseKey.trim()}
-              onClick={() => actions.requestActivation(licenseKey)}
-            >
-              {t('license.action.create_request')}
-            </Button>
-          </div>
+          <Button
+            variant="secondary"
+            disabled={actions.busy || !licenseKey.trim()}
+            onClick={() => actions.requestActivation(licenseKey)}
+          >
+            {t('license.action.create_request')}
+          </Button>
         </li>
         <li>
           <div className="font-medium text-[var(--text-1)]">{t('license.activate.step2')}</div>
         </li>
         <li>
           <div className="font-medium text-[var(--text-1)] mb-2">{t('license.activate.step3')}</div>
-          <Button variant="primary" disabled={actions.busy} onClick={actions.importFile}>
+          <Button variant="secondary" disabled={actions.busy} onClick={actions.importFile}>
             {t('license.action.import')}
           </Button>
         </li>
@@ -149,7 +182,9 @@ const Banner: React.FC<{ status: LicenseStatus }> = ({ status }) => {
   // A warning can be put away; a read-only notice cannot.
   if (!text || (!blocking && dismissed === text)) return null;
 
-  const action = blocking || status.state === 'GRACE' ? ACTION[status.state] : 'import';
+  const action = blocking || status.state === 'GRACE'
+    ? actionFor(status)
+    : status.license?.activation_mode === 'ONLINE' ? 'refresh' : 'import';
   const button = {
     activate: { label: 'license.action.activate', onClick: () => setActivating(true) },
     import: { label: 'license.action.import', onClick: actions.importFile },

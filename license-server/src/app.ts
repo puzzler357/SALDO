@@ -1,12 +1,12 @@
 /**
  * HTTP surface of the licence server (5.2, 10.2).
  *
- * /admin          the License Manager panel (static files)
- * /admin/api/*    its JSON API: signed-in seller only
- * /v1/offline/*   processing of offline request files, License Manager only
+ * /v1/activate, /v1/refresh   the GAS client, authenticated by device signature
+ * /v1/offline/*               offline request files, License Manager only
+ * /admin                      the License Manager panel (static files)
+ * /admin/api/*                its JSON API: signed-in seller only
  *
- * The online client endpoints (/v1/activate, /v1/refresh, ...) arrive in
- * stage 4 and will call the same LicenseService.
+ * /v1/rebind and /v1/deactivate arrive in stage 5 on the same LicenseService.
  */
 
 import path from 'node:path';
@@ -54,11 +54,29 @@ export function createApp(service: LicenseService, options: AppOptions = {}) {
   });
   app.use(express.json({ limit: '64kb' }));
 
+  const route = (method: 'get' | 'post' | 'patch', url: string, ...handlers: [...express.RequestHandler[], Handler]) => {
+    const handler = handlers.pop() as Handler;
+    app[method](url, ...(handlers as express.RequestHandler[]), async (req: Request, res: Response) => {
+      const result = await handler(req, res);
+      if (!res.headersSent) res.json(result ?? { ok: true });
+    });
+  };
+
   app.get('/healthz', (_req, res) => {
     res.json({ ok: true });
   });
   app.get('/', (_req, res) => res.redirect('/admin/'));
   app.use('/admin', express.static(PUBLIC_DIR, { index: 'index.html', maxAge: 0 }));
+
+  // ------------------------------------------------- the GAS client (5.2)
+
+  // Signed requests from GAS itself: no session, the device signature is the
+  // credential. Answers other than a signed file or status change nothing on
+  // the client, so errors here are plain JSON.
+  route('post', '/v1/activate', rateLimit({ name: 'activate', windowMs: 60 * 60_000, max: 20 }),
+    req => service.activateOnline(req.body));
+  route('post', '/v1/refresh', rateLimit({ name: 'refresh', windowMs: 60 * 60_000, max: 120 }),
+    req => service.refreshOnline(req.body));
 
   // ------------------------------------------------------------ sign-in
 
@@ -97,12 +115,6 @@ export function createApp(service: LicenseService, options: AppOptions = {}) {
   app.use('/v1/offline', requireAdmin, rateLimit({ name: 'offline', windowMs: 60_000, max: 60 }));
 
   const actor = (res: Response) => String(res.locals.actor);
-  const route = (method: 'get' | 'post' | 'patch', url: string, handler: Handler) => {
-    app[method](url, async (req, res) => {
-      const result = await handler(req, res);
-      if (!res.headersSent) res.json(result ?? { ok: true });
-    });
-  };
 
   route('post', '/admin/api/logout', (req, res) => {
     logout(service.db, cookie(req, SESSION_COOKIE));

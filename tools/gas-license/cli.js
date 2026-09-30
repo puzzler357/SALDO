@@ -11,6 +11,7 @@
  *   issue    --request client.gasreq [--approve-transfer] [--transfer-from ACT-..] [--override-limit] [--out dir]
  *   release  --proof old-pc.gasdeact
  *   renew    --license-id GAS-2026-000001 [--paid-on 2027-09-20] [--periods 1] [--out dir]
+ *   revoke   --license-id GAS-2026-000001 --reason "..."
  *   reissue  --activation ACT-.. [--out dir]
  *   clock-reset --activation ACT-.. [--high-water-to 2026-10-01] [--out dir]
  *   inspect  file.gaslic|.gasclock|.gasreq|.gasdeact
@@ -179,6 +180,13 @@ const commands = {
     for (const file of files) save(file, options);
   },
 
+  async revoke(options) {
+    const s = await service(options, { signing: false });
+    const license = s.revokeLicense(need(options, 'license-id'), String(options.reason ?? ''), ACTOR);
+    console.log(`Лицензия ${license.id} отозвана. Онлайн-клиенты узнают об этом при ближайшем обновлении;`);
+    console.log('офлайн-файлы работают до окончания оплаченного срока (ТЗ 7.3).');
+  },
+
   async reissue(options) {
     const s = await service(options);
     save(s.issueLicenseFile(need(options, 'activation'), ACTOR), options);
@@ -221,7 +229,7 @@ const commands = {
 const { command, options } = parseArgs(process.argv.slice(2));
 const run = commands[command];
 if (!run) {
-  console.log('Команды: keygen, customer, license, issue, release, renew, reissue, clock-reset, inspect, list.');
+  console.log('Команды: keygen, customer, license, issue, release, renew, revoke, reissue, clock-reset, inspect, list.');
   console.log('Подробности — в начале tools/gas-license/cli.js.');
   process.exit(command ? 1 : 0);
 }

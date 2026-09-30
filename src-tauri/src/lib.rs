@@ -9,6 +9,7 @@ use std::sync::Arc;
 use tauri::{Emitter, Manager};
 
 use db::commands::DbState;
+use license::client::{HttpTransport, Offline, Transport};
 use license::keys::KeyRing;
 use license::platform::SystemPlatform;
 use license::LicenseManager;
@@ -41,11 +42,22 @@ fn start_licensing(
     database: Option<Arc<db::Database>>,
 ) -> Result<Arc<LicenseManager>, String> {
     let dir = app.path().app_config_dir().map_err(|e| e.to_string())?.join("license");
+    let version = env!("CARGO_PKG_VERSION");
+    let transport: Arc<dyn Transport> = match HttpTransport::new(version) {
+        Ok(http) => Arc::new(http),
+        Err(error) => {
+            // Without HTTPS the app still works: offline files, and whatever
+            // lease the licence already carries.
+            eprintln!("[License] no network client: {error}");
+            Arc::new(Offline)
+        }
+    };
     let manager = Arc::new(LicenseManager::new(
         dir,
         Arc::new(SystemPlatform::default()),
         KeyRing::embedded(),
-        env!("CARGO_PKG_VERSION"),
+        version,
+        transport,
     ));
 
     let handle = app.handle().clone();
@@ -67,6 +79,18 @@ fn start_licensing(
         ticking.refresh();
     });
 
+    // 5.2: at start-up if refresh_after has passed, then every 12 hours of
+    // work - never more often. A failed attempt changes nothing and simply
+    // waits for the next round.
+    let refreshing = Arc::clone(&manager);
+    std::thread::spawn(move || loop {
+        if refreshing.refresh_due() {
+            let (_, outcome) = refreshing.refresh_online();
+            eprintln!("[License] background refresh: {}", outcome.message());
+        }
+        std::thread::sleep(license::client::REFRESH_INTERVAL);
+    });
+
     Ok(manager)
 }
 
@@ -86,6 +110,7 @@ pub fn run() {
             db::commands::db_serialize,
             license::commands::license_status,
             license::commands::license_refresh,
+            license::commands::license_activate_online,
             license::commands::license_export_request,
             license::commands::license_import,
             license::commands::license_deactivate,

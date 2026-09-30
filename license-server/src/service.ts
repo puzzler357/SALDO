@@ -657,6 +657,74 @@ export class LicenseService {
     });
   }
 
+  // ------------------------------------------------------------ online (5.2)
+
+  /**
+   * POST /v1/activate: activation by key over the network. The same decision
+   * as for an offline file; a transfer is never approved here - that stays a
+   * decision for the seller (7.2).
+   */
+  activateOnline(signed: unknown): { license: object } {
+    const request = this.parse(signed, 'client');
+    if (request.type !== 'ACTIVATE') throw new RuleError('WRONG_TYPE', 'Ожидался запрос ACTIVATE');
+    const { file } = this.processRequest(signed, { actor: 'client' });
+    return { license: JSON.parse(file!.content) };
+  }
+
+  /**
+   * POST /v1/refresh (5.2): a new file with a fresh lease, or a signed status
+   * echoing the request's nonce - REVOKED for a revoked licence, TRANSFERRED
+   * for a seat that was freed. The client acts only on signed answers, so
+   * every refusal here is informational.
+   */
+  refreshOnline(signed: unknown): { license: object } | { status: object } {
+    const request = this.parse(signed, 'client');
+    if (request.type !== 'REFRESH') throw new RuleError('WRONG_TYPE', 'Ожидался запрос REFRESH');
+    const activation = this.db.prepare('SELECT * FROM activations WHERE id = ? AND license_id = ?')
+      .get(request.activation_id ?? '', request.license_id ?? '') as ActivationRow | undefined;
+    if (!activation) throw new RuleError('NOT_FOUND', 'Активация не найдена на сервере', 404);
+    if (activation.device_pubkey !== request.device_pubkey) {
+      this.event('client', 'REFRESH_KEY_MISMATCH', {}, { license_id: activation.license_id, activation_id: activation.id, severity: 'warning' });
+      throw new RuleError('KEY_MISMATCH', 'Ключ устройства не совпадает: нужна повторная привязка', 403);
+    }
+    const license = this.license(activation.license_id);
+
+    return inTransaction(this.db, () => {
+      this.db.prepare('UPDATE activations SET last_seen = ?, last_counter = ? WHERE id = ?')
+        .run(iso(this.clock.now()), request.counter, activation.id);
+      if (license.status === 'REVOKED' || activation.status === 'REVOKED') {
+        return { status: this.signedStatus(activation, 'REVOKED', request.nonce) };
+      }
+      if (activation.status === 'RELEASED') {
+        return { status: this.signedStatus(activation, 'TRANSFERRED', request.nonce) };
+      }
+      return { license: JSON.parse(this.issueLicenseFile(activation.id, 'client', 'REFRESH').content) };
+    });
+  }
+
+  /** A signed REVOKED / TRANSFERRED (3.4), consuming the next revision. */
+  private signedStatus(activation: ActivationRow, kind: 'REVOKED' | 'TRANSFERRED', nonce: string): object {
+    const signer = this.requireSigner();
+    const revision = Number(activation.current_revision) + 1;
+    const status = {
+      v: 1,
+      kind,
+      license_id: activation.license_id,
+      activation_id: activation.id,
+      revision,
+      nonce,
+      issued_at: iso(this.clock.now()),
+      high_water_to: null
+    };
+    const envelope = seal(signer, status);
+    this.record({
+      filename: '', content: JSON.stringify(envelope), kind, license_id: activation.license_id,
+      activation_id: activation.id, revision
+    }, status);
+    this.event('client', `STATUS_${kind}`, { revision }, { license_id: activation.license_id, activation_id: activation.id });
+    return envelope;
+  }
+
   // ----------------------------------------------------------------- events
 
   listEvents(filter: { severity?: string; license_id?: string; limit?: number } = {}) {

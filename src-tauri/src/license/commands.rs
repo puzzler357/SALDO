@@ -10,8 +10,9 @@ use std::sync::Arc;
 use serde::Serialize;
 use tauri::State;
 
+use super::client;
 use super::files::OpResult;
-use super::model::RequestType;
+use super::model::{ActivationMode, RequestType};
 use super::{LicenseManager, StatusView};
 use crate::db::commands::DbState;
 
@@ -22,6 +23,15 @@ pub struct StatusResponse {
     #[serde(flatten)]
     pub view: StatusView,
     pub database_empty: bool,
+    /// What an online check came to, for a notification; absent otherwise.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub outcome: Option<Outcome>,
+}
+
+#[derive(Serialize)]
+pub struct Outcome {
+    pub ok: bool,
+    pub message: String,
 }
 
 async fn blocking<T, F>(manager: &State<'_, Arc<LicenseManager>>, work: F) -> OpResult<T>
@@ -37,7 +47,7 @@ where
 
 fn with_database(view: StatusView, db: &DbState) -> StatusResponse {
     let database_empty = db.0.as_ref().map(|db| db.is_empty()).unwrap_or(true);
-    StatusResponse { view, database_empty }
+    StatusResponse { view, database_empty, outcome: None }
 }
 
 #[tauri::command]
@@ -49,15 +59,39 @@ pub async fn license_status(
     Ok(with_database(view, &db))
 }
 
-/// "Проверить лицензию". Until the network client (stage 4) this re-reads the
-/// files and the clock.
+/// "Проверить лицензию": asks the server for an ONLINE licence (5.2),
+/// re-reads the files and the clock for any other. User-initiated, so it does
+/// not wait for refresh_after.
 #[tauri::command]
 pub async fn license_refresh(
     manager: State<'_, Arc<LicenseManager>>,
     db: State<'_, DbState>,
 ) -> OpResult<StatusResponse> {
-    let view = blocking(&manager, |m| Ok(m.refresh())).await?;
-    Ok(with_database(view, &db))
+    let (view, outcome) = blocking(&manager, |m| {
+        let online = m
+            .installed_license()
+            .is_some_and(|l| l.activation_mode == ActivationMode::Online);
+        Ok(if online {
+            let (view, outcome) = m.refresh_online();
+            let ok = matches!(outcome, client::Outcome::Updated);
+            (view, Some(Outcome { ok, message: outcome.message() }))
+        } else {
+            (m.refresh(), None)
+        })
+    })
+    .await?;
+    let mut response = with_database(view, &db);
+    response.outcome = outcome;
+    Ok(response)
+}
+
+/// 5.2 `/v1/activate`: activation by key over the network.
+#[tauri::command]
+pub async fn license_activate_online(
+    manager: State<'_, Arc<LicenseManager>>,
+    license_key: String,
+) -> OpResult<StatusView> {
+    blocking(&manager, move |m| m.activate_online(&license_key)).await
 }
 
 #[tauri::command]

@@ -54,14 +54,21 @@ export interface LicenseStatus {
   lease_warning_days: number | null;
   anomalies: number;
   database_empty: boolean;
+  /** Present after an online check: what it came to. */
+  outcome?: { ok: boolean; message: string };
 }
 
 interface LicenseContextValue {
   /** null until the first answer from the shell. */
   status: LicenseStatus | null;
   isReadOnly: boolean;
-  /** "Проверить лицензию". */
-  refresh: () => Promise<void>;
+  /**
+   * "Проверить лицензию": asks the server for an ONLINE licence. Resolves
+   * with the server's verdict, if there was an exchange.
+   */
+  refresh: () => Promise<{ ok: boolean; message: string } | undefined>;
+  /** Activation by key over the network (5.2). */
+  activateOnline: (licenseKey: string) => Promise<void>;
   /** Asks for a file and imports it; resolves false if the dialog was cancelled. */
   importFile: () => Promise<boolean>;
   exportRequest: (kind: 'ACTIVATE' | 'REBIND', licenseKey?: string) => Promise<boolean>;
@@ -137,8 +144,20 @@ export const LicenseProvider: React.FC<{ children: React.ReactNode }> = ({ child
   }, [desktop, load]);
 
   const refresh = useCallback(async () => {
-    if (desktop) await load('license_refresh');
-  }, [desktop, load]);
+    if (!desktop) return undefined;
+    const next = await invokeShell<LicenseStatus>('license_refresh');
+    setStatus(next);
+    return next.outcome;
+  }, [desktop]);
+
+  const activateOnline = useCallback(async (licenseKey: string) => {
+    try {
+      await invokeShell('license_activate_online', { licenseKey });
+    } catch (error) {
+      throw toError(error);
+    }
+    await load('license_status');
+  }, [load]);
 
   const importFile = useCallback(async () => {
     const { open } = await import('@tauri-apps/plugin-dialog');
@@ -195,6 +214,7 @@ export const LicenseProvider: React.FC<{ children: React.ReactNode }> = ({ child
         status,
         isReadOnly: status?.mode === 'READ_ONLY',
         refresh,
+        activateOnline,
         importFile,
         exportRequest,
         deactivate
