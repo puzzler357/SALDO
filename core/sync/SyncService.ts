@@ -144,7 +144,28 @@ export class SyncService {
     if (!this.socket) return;
 
     this.socket.on('connect', () => {
-      console.log('[SyncService] Connected to server');
+      // Connected is not admitted: the server first asks for a licence proof
+      // (LICENSING_SPEC.md 12.3), and relays nothing until it has one.
+      console.log('[SyncService] Connected to server, authenticating');
+      this.setStatus('connecting');
+    });
+
+    this.socket.on('auth_challenge', async ({ challenge }: { challenge: string }) => {
+      try {
+        const proof = await this.licenseProof(challenge);
+        // The device name shown to the office comes from the licence itself.
+        this.socket?.emit('register_device', { id: this.deviceId, proof });
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        console.warn('[SyncService] No licence proof:', message);
+        this.setStatus('error');
+        this.emit('auth_failed', message);
+        this.socket?.disconnect();
+      }
+    });
+
+    this.socket.on('registered', () => {
+      console.log('[SyncService] Admitted by the sync server');
       this.setStatus('idle');
       this.emit('connected');
 
@@ -155,6 +176,12 @@ export class SyncService {
       if (this.config.autoSync) {
         this.startAutoSync();
       }
+    });
+
+    this.socket.on('auth_failed', ({ message }: { message: string }) => {
+      console.warn('[SyncService] Refused by the sync server:', message);
+      this.setStatus('error');
+      this.emit('auth_failed', message);
     });
 
     this.socket.on('disconnect', () => {
@@ -173,6 +200,18 @@ export class SyncService {
       console.log(`[SyncService] Received operation: ${operation.type} ${operation.entity}#${operation.entityId}`);
       await this.applyRemoteOperation(operation);
     });
+  }
+
+  /**
+   * The licence file and the challenge signed by the device key. Only the
+   * desktop shell holds that key, so the browser build cannot sync.
+   */
+  private async licenseProof(challenge: string): Promise<unknown> {
+    if (typeof window === 'undefined' || !('__TAURI_INTERNALS__' in window)) {
+      throw new Error('Синхронизация доступна только в настольной версии');
+    }
+    const { invoke } = await import('@tauri-apps/api/core');
+    return invoke('license_sync_proof', { challenge });
   }
 
   /**

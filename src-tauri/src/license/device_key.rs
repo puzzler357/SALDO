@@ -36,6 +36,11 @@ impl DeviceKey {
         URL_SAFE_NO_PAD.encode(self.signing.verifying_key().to_bytes())
     }
 
+    /// A raw signature. Callers put a domain prefix on what they sign.
+    pub fn sign_bytes(&self, bytes: &[u8]) -> [u8; 64] {
+        self.signing.sign(bytes).to_bytes()
+    }
+
     pub fn sign_request(&self, payload: &RequestPayload) -> SignedRequest {
         let bytes = serde_json::to_vec(payload).expect("request serialises");
         SignedRequest {

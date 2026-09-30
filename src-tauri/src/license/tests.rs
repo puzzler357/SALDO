@@ -700,4 +700,34 @@ fn e2e_with_the_licence_server() {
     assert!(cli(&["release", "--proof", proof.to_str().unwrap()]).contains("Место освобождено"));
 }
 
+
+// 12.3: the proof for the office sync server.
+#[test]
+fn sync_proof_is_given_only_while_the_licence_works() {
+    use base64::engine::general_purpose::URL_SAFE_NO_PAD;
+    use base64::Engine;
+    use ed25519_dalek::{Signature, Verifier, VerifyingKey};
+
+    let issued = at(START);
+    let w = world(issued);
+    assert!(w.client.manager.sync_proof("challenge-0123456789").is_err(), "unlicensed");
+
+    let terms = Terms::annual(issued);
+    let request = w.client.activate(&w.vendor, &terms);
+    let proof = w.client.manager.sync_proof("challenge-0123456789").unwrap();
+
+    let key: [u8; 32] = URL_SAFE_NO_PAD.decode(&request.device_pubkey).unwrap().try_into().unwrap();
+    let sig: [u8; 64] = URL_SAFE_NO_PAD.decode(&proof.device_sig).unwrap().try_into().unwrap();
+    let signed = format!("{}challenge-0123456789", super::sync_proof::DOMAIN);
+    VerifyingKey::from_bytes(&key).unwrap().verify(signed.as_bytes(), &Signature::from_bytes(&sig)).unwrap();
+    assert_eq!(proof.license["kid"], serde_json::json!(KID));
+
+    // Only a plain random token is signed.
+    assert!(w.client.manager.sync_proof("short").is_err());
+    assert!(w.client.manager.sync_proof("GAS-sync-v1\nanything-at-all-long").is_err());
+
+    w.client.machine.set_now(terms.paid_until.unwrap() + Duration::days(8));
+    assert!(w.client.manager.sync_proof("challenge-0123456789").is_err(), "expired");
+}
+
 mod online;

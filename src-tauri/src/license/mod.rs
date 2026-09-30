@@ -16,6 +16,7 @@ pub mod model;
 pub mod platform;
 pub mod state;
 pub mod store;
+pub mod sync_proof;
 pub mod verify;
 
 use std::path::PathBuf;

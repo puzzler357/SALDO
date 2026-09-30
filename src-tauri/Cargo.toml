@@ -53,3 +53,15 @@ serde_json = "1"
 
 [dev-dependencies]
 tempfile = "3"
+
+# Stage 7: a release binary that is smaller and costlier to take apart.
+# strip drops the symbol names that would map the licence code at a glance;
+# lto and a single codegen unit inline across crates, blurring the seams
+# between the licence check and the rest. panic = "abort" leaves no unwinding
+# path to catch a failure in the middle of a check and carry on.
+[profile.release]
+strip = true
+lto = true
+codegen-units = 1
+opt-level = 3
+panic = "abort"

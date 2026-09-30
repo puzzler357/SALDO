@@ -128,6 +128,15 @@ pub async fn license_deactivate(
     .await
 }
 
+/// 12.3: the proof the office sync server asks for before it relays anything.
+#[tauri::command]
+pub async fn license_sync_proof(
+    manager: State<'_, Arc<LicenseManager>>,
+    challenge: String,
+) -> OpResult<super::sync_proof::SyncProof> {
+    blocking(&manager, move |m| m.sync_proof(&challenge)).await
+}
+
 #[tauri::command]
 pub async fn license_report_time_anchor(
     manager: State<'_, Arc<LicenseManager>>,

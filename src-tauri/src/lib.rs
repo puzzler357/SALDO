@@ -114,7 +114,8 @@ pub fn run() {
             license::commands::license_export_request,
             license::commands::license_import,
             license::commands::license_deactivate,
-            license::commands::license_report_time_anchor
+            license::commands::license_report_time_anchor,
+            license::commands::license_sync_proof
         ])
         .setup(|app| {
             // Order matters (9.3): the schema is applied as the database
