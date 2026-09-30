@@ -130,6 +130,14 @@ const LIVE = "status IN ('ACTIVE', 'FORK_SUSPECTED')";
 export const MANUAL_PAYMENT_SOURCES = ['cash', 'bank_transfer', 'card', 'other'] as const;
 export type ManualPaymentSource = typeof MANUAL_PAYMENT_SOURCES[number];
 
+export interface RenewalInput {
+  periods?: number;
+  paid_on?: string;
+  amount?: number | null;
+  currency?: string | null;
+  external_id?: string | null;
+}
+
 /** More automatic rebinds of one seat in 30 days than this is suspicious. */
 const REBINDS_PER_MONTH = 3;
 
@@ -292,19 +300,27 @@ export class LicenseService {
    * A paid extension (5.3, 5.4). OFFLINE clients need no request: a new file
    * for every active device comes back from here, ready to send.
    */
-  renewLicense(id: string, input: {
-    periods?: number; paid_on?: string; amount?: number | null; currency?: string | null;
-    source?: string; external_id?: string | null;
-  }, actor: string): { license: LicenseRow; files: IssuedFile[] } {
-    const license = this.license(id);
-    if (license.status === 'REVOKED') throw new RuleError('LICENSE_REVOKED', 'Лицензия отозвана');
-    const plan = this.plan(license.plan);
-    const periods = Number(input.periods ?? 1);
-    if (!Number.isInteger(periods) || periods < 1 || periods > 20) throw new RuleError('VALIDATION', 'Число периодов: от 1');
+  renewLicense(id: string, input: RenewalInput & { source?: string }, actor: string): { license: LicenseRow; files: IssuedFile[] } {
     const source = input.source ?? 'other';
     if (!(MANUAL_PAYMENT_SOURCES as readonly string[]).includes(source)) {
       throw new RuleError('VALIDATION', `Способ оплаты: ${MANUAL_PAYMENT_SOURCES.join(', ')}`);
     }
+    return this.applyPayment(id, input, actor, { source, issueFiles: true });
+  }
+
+  /**
+   * The one place a payment extends a licence (5.4), whoever reports it: the
+   * seller by hand, or a payment system's webhook (stage 6).
+   *
+   * `issueFiles`: hand back new files for OFFLINE devices (5.3). A webhook
+   * has nobody to hand them to, so there the seller issues them from the
+   * License Manager when sending.
+   */
+  applyPayment(id: string, input: RenewalInput, actor: string,
+    options: { source: string; issueFiles: boolean }): { license: LicenseRow; files: IssuedFile[] } {
+    const source = options.source;
+    const periods = Number(input.periods ?? 1);
+    if (!Number.isInteger(periods) || periods < 1 || periods > 20) throw new RuleError('VALIDATION', 'Число периодов: от 1 до 20');
     const amount = input.amount ?? null;
     if (amount !== null && (!Number.isFinite(Number(amount)) || Number(amount) < 0)) {
       throw new RuleError('VALIDATION', 'Сумма — неотрицательное число');
@@ -312,10 +328,14 @@ export class LicenseService {
     const paidOn = input.paid_on ? new Date(input.paid_on) : this.clock.now();
     if (Number.isNaN(paidOn.getTime())) throw new RuleError('VALIDATION', 'Неверная дата оплаты');
 
-    const previous = license.paid_until;
-    const paidUntil = iso(renewedPaidUntil(plan, previous ? new Date(previous) : null, license.grace_days, paidOn, periods));
-
     return inTransaction(this.db, () => {
+      // Read inside the transaction: two payments for one licence must add up.
+      const license = this.license(id);
+      if (license.status === 'REVOKED') throw new RuleError('LICENSE_REVOKED', 'Лицензия отозвана', 409);
+      const plan = this.plan(license.plan);
+      const previous = license.paid_until;
+      const paidUntil = iso(renewedPaidUntil(plan, previous ? new Date(previous) : null, license.grace_days, paidOn, periods));
+
       this.db.prepare('UPDATE licenses SET paid_until = ? WHERE id = ?').run(paidUntil, id);
       this.db.prepare(`INSERT INTO payments (license_id, amount, currency, period_from, period_to, source,
         external_id, paid_on, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
@@ -326,7 +346,7 @@ export class LicenseService {
         { license_id: id });
 
       // ONLINE clients pick the new date up on their next refresh.
-      const files = license.activation_mode === 'OFFLINE'
+      const files = license.activation_mode === 'OFFLINE' && options.issueFiles
         ? this.liveActivations(id).map(activation => this.issueLicenseFile(activation.id, actor, 'RENEW'))
         : [];
       return { license: this.license(id), files };
@@ -814,6 +834,13 @@ export class LicenseService {
     }, status);
     this.event('client', `STATUS_${kind}`, { revision }, { license_id: activation.license_id, activation_id: activation.id });
     return envelope;
+  }
+
+  /** Recent payments of every licence, newest first (the "Платежи" tab). */
+  listPayments(limit = 200) {
+    return this.db.prepare(`SELECT p.*, l.customer_id, c.name AS customer_name, l.activation_mode, l.plan
+      FROM payments p JOIN licenses l ON l.id = p.license_id JOIN customers c ON c.id = l.customer_id
+      ORDER BY p.id DESC LIMIT ?`).all(Math.min(Math.max(limit, 1), 1000));
   }
 
   // ----------------------------------------------------------------- events

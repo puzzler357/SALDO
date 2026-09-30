@@ -78,6 +78,87 @@ LICENSE_SERVER_URL=https://license.<ваш домен>/v1 npm run tauri:build
 Отладочная сборка по умолчанию ходит на `http://127.0.0.1:8787/v1` — то есть на
 этот сервер, запущенный локально.
 
+## Webhook оплаты
+
+Любая система, которая знает об оплате (платёжный шлюз, банк, 1С, касса), сообщает
+о ней серверу одним форматом. Лицензия продлевается по правилу 5.4 — тем же кодом,
+что и кнопка «Продлить».
+
+**Подключение источника.** В License Manager → «Платежи» → «Новый источник» (или
+`npm run admin -- webhook <имя>`). Сервер выдаст адрес `https://<сервер>/v1/payments/<имя>`
+и секрет подписи — секрет показывается один раз.
+
+**Запрос:**
+
+```
+POST /v1/payments/<имя>
+Content-Type: application/json
+X-GAS-Signature: t=<время, unix-секунды>,v1=<hex HMAC-SHA256(секрет, "<t>.<тело запроса>")>
+
+{
+  "payment_id": "уникальный номер платежа у отправителя",   обязательно
+  "license_id": "GAS-2026-000001",                        или license_key
+  "license_key": "GAS-XXXXX-XXXXX-XXXXX-XXXXX",
+  "periods": 1,                                           оплаченных периодов тарифа, по умолчанию 1
+  "amount": 1200, "currency": "TMT",                      для учёта, необязательно
+  "paid_at": "2026-10-01T09:30:00Z"                       фактическая дата оплаты, по умолчанию — сейчас
+}
+```
+
+Подпись считается по **байтам тела ровно в том виде, в каком они отправлены**.
+Уведомление старше 5 минут отклоняется. Повтор с тем же `payment_id` продлевает
+лицензию только один раз и отвечает `"duplicate": true` — повторять при любой
+ошибке сети безопасно.
+
+**Ответы:** `200` — `{ ok, duplicate, license_id, paid_until, files_needed }`;
+`401` — подпись неверна или устарела, источник неизвестен или отключён;
+`400` — ошибка в полях; `404` — лицензия не найдена; `409` — лицензия отозвана
+или бессрочная (такая оплата записывается в журнал как «оплата не применена»).
+
+Онлайн-клиент получит новую дату сам при ближайшем обновлении. Для офлайн-лицензии
+`files_needed: true`: в License Manager во вкладке «Платежи» у такой оплаты ссылка
+«выпустить файлы».
+
+**Пример отправки (Node.js):**
+
+```js
+import crypto from 'node:crypto';
+const body = JSON.stringify({ payment_id: 'INV-1042', license_id: 'GAS-2026-000001', periods: 1, amount: 1200, currency: 'TMT' });
+const t = Math.floor(Date.now() / 1000);
+const v1 = crypto.createHmac('sha256', SECRET).update(`${t}.${body}`).digest('hex');
+await fetch('https://license.example.com/v1/payments/bank', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json', 'X-GAS-Signature': `t=${t},v1=${v1}` },
+  body
+});
+```
+
+**Python:**
+
+```python
+import hashlib, hmac, json, time, urllib.request
+body = json.dumps({"payment_id": "INV-1042", "license_id": "GAS-2026-000001"}).encode()
+t = str(int(time.time()))
+v1 = hmac.new(SECRET.encode(), t.encode() + b"." + body, hashlib.sha256).hexdigest()
+req = urllib.request.Request("https://license.example.com/v1/payments/bank", data=body,
+    headers={"Content-Type": "application/json", "X-GAS-Signature": f"t={t},v1={v1}"})
+urllib.request.urlopen(req)
+```
+
+**Командная строка (bash + openssl):**
+
+```sh
+BODY='{"payment_id":"INV-1042","license_id":"GAS-2026-000001"}'
+T=$(date +%s)
+V1=$(printf '%s.%s' "$T" "$BODY" | openssl dgst -sha256 -hmac "$SECRET" -hex | sed 's/^.* //')
+curl -X POST https://license.example.com/v1/payments/bank \
+  -H 'Content-Type: application/json' -H "X-GAS-Signature: t=$T,v1=$V1" -d "$BODY"
+```
+
+Если платёжная система шлёт уведомления в своём формате и со своей подписью,
+понадобится небольшой переходник: принять её уведомление, проверить её подпись и
+отправить сюда запрос в формате выше.
+
 ## Утилита вместо сервера
 
 `node tools/gas-license` делает то же из консоли на вашем компьютере (выпуск,
@@ -87,7 +168,7 @@ LICENSE_SERVER_URL=https://license.<ваш домен>/v1 npm run tauri:build
 ## Проверки
 
 ```sh
-npm test            # правила, сервис, HTTP: тесты 15, 16, 17, 20
+npm test            # правила, сервис, HTTP, webhook: тесты 5, 15-18, 20
 npm run typecheck
 ```
 

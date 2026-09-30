@@ -3,6 +3,7 @@
  *
  * /v1/activate, /v1/refresh,   the GAS client, authenticated by device signature
  * /v1/rebind, /v1/deactivate
+ * /v1/payments/<source>        payment webhooks, signed with the source's secret
  * /v1/offline/*                offline request files, License Manager only
  * /admin                       the License Manager panel (static files)
  * /admin/api/*                 its JSON API: signed-in seller only
@@ -14,6 +15,7 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import { RuleError } from './core/rules.ts';
 import { login, logout, sessionUser, SESSION_COOKIE, SESSION_MAX_AGE_MS } from './auth.ts';
 import { rateLimit } from './rateLimit.ts';
+import { createWebhookSource, handlePaymentWebhook, listWebhookSources, setWebhookSourceStatus } from './payments.ts';
 import type { LicenseService } from './service.ts';
 
 const PUBLIC_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../public');
@@ -51,7 +53,11 @@ export function createApp(service: LicenseService, options: AppOptions = {}) {
     if (secure) res.setHeader('Strict-Transport-Security', 'max-age=31536000');
     next();
   });
-  app.use(express.json({ limit: '64kb' }));
+  // The raw bytes are kept: a webhook signature covers exactly what was sent.
+  app.use(express.json({
+    limit: '64kb',
+    verify: (req, _res, buffer) => { (req as Request & { rawBody?: Buffer }).rawBody = buffer; }
+  }));
 
   const route = (method: 'get' | 'post' | 'patch', url: string, ...handlers: [...express.RequestHandler[], Handler]) => {
     const handler = handlers.pop() as Handler;
@@ -80,6 +86,13 @@ export function createApp(service: LicenseService, options: AppOptions = {}) {
     req => service.rebindOnline(req.body));
   route('post', '/v1/deactivate', rateLimit({ name: 'deactivate', windowMs: 60 * 60_000, max: 20 }),
     req => service.deactivateOnline(req.body));
+
+  // --------------------------------------------- payment webhooks (stage 6)
+
+  // Signed by the sender's own secret (src/payments.ts has the contract).
+  route('post', '/v1/payments/:source', rateLimit({ name: 'payments', windowMs: 60_000, max: 120 }),
+    req => handlePaymentWebhook(service, String(req.params.source),
+      (req as Request & { rawBody?: Buffer }).rawBody, req.get('X-GAS-Signature')));
 
   // ------------------------------------------------------------ sign-in
 
@@ -152,6 +165,15 @@ export function createApp(service: LicenseService, options: AppOptions = {}) {
     limit: Number(req.query.limit ?? 200)
   }));
   route('get', '/admin/api/suspicious', () => service.suspicious());
+
+  route('get', '/admin/api/payments', () => service.listPayments());
+  route('get', '/admin/api/webhook-sources', () => listWebhookSources(service.db));
+  route('post', '/admin/api/webhook-sources', (req, res) =>
+    createWebhookSource(service, String(req.body?.name ?? ''), actor(res)));
+  route('post', '/admin/api/webhook-sources/:name/status', (req, res) => {
+    setWebhookSourceStatus(service, String(req.params.name), req.body?.status === 'ACTIVE' ? 'ACTIVE' : 'DISABLED', actor(res));
+    return listWebhookSources(service.db);
+  });
 
   // ------------------------------------------------------ offline files (5.1)
 

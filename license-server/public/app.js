@@ -80,6 +80,7 @@ const MODE = { ONLINE: 'онлайн', OFFLINE: 'офлайн' };
 /** Payment sources entered by hand; a webhook's own source is shown as is. */
 const PAYMENT_SOURCE = { cash: 'Наличные', bank_transfer: 'Банковский перевод', card: 'Карта', other: 'Другое' };
 
+
 function table(columns, rows, onRow) {
   return h('table', {},
     h('thead', {}, h('tr', {}, columns.map(c => h('th', {}, c.title)))),
@@ -473,6 +474,85 @@ function offlineView() {
   ];
 }
 
+// ----------------------------------------------------------------- payments
+
+function showSecret(name, secret) {
+  const url = `${location.origin}/v1/payments/${name}`;
+  const dialog = h('dialog', {},
+    h('form', { method: 'dialog' },
+      h('h2', {}, `Источник «${name}» создан`),
+      h('p', {}, 'Секрет подписи показывается один раз. Передайте его вместе с адресом тому, кто настраивает отправку уведомлений (банк, эквайринг, 1С).'),
+      h('label', {}, 'Адрес', h('div', { class: 'keybox mono' }, url)),
+      h('label', {}, 'Секрет', h('div', { class: 'keybox mono' }, secret)),
+      h('p', { class: 'muted' }, 'Формат уведомления и подписи описан в license-server/README.md, раздел «Webhook оплаты».'),
+      h('div', { class: 'row' },
+        h('button', { type: 'button', onclick: () => act(() => navigator.clipboard.writeText(secret), 'Секрет скопирован') }, 'Копировать секрет'),
+        h('span', { class: 'grow' }),
+        h('button', { value: 'ok', class: 'primary' }, 'Я сохранил секрет'))));
+  dialog.addEventListener('close', () => dialog.remove());
+  document.body.append(dialog);
+  dialog.showModal();
+}
+
+async function paymentsView() {
+  const [sources, payments] = await Promise.all([
+    api('GET', '/admin/api/webhook-sources'),
+    api('GET', '/admin/api/payments')
+  ]);
+  const openLicense = id => { state.licenseId = id; go('license'); };
+
+  const create = async () => {
+    const values = await ask('Новый источник webhook', [
+      { note: 'Источник — система, которая сообщает об оплатах: платёжный шлюз, банк, 1С. У каждого свой секрет подписи.' },
+      { name: 'name', label: 'Имя (латиница, например bank или kassa)', required: true }
+    ], 'Создать');
+    if (!values) return;
+    const result = await act(() => api('POST', '/admin/api/webhook-sources', { name: values.name.trim().toLowerCase() }));
+    if (result) {
+      showSecret(result.name, result.secret);
+      render();
+    }
+  };
+  const toggle = async source => {
+    const next = source.status === 'ACTIVE' ? 'DISABLED' : 'ACTIVE';
+    if (next === 'DISABLED') {
+      const values = await ask(`Отключить «${source.name}»?`, [
+        { note: 'Уведомления от этого источника будут отклоняться. Включить обратно можно в любой момент; секрет не меняется.' }
+      ], 'Отключить', true);
+      if (!values) return;
+    }
+    if (await act(() => api('POST', `/admin/api/webhook-sources/${encodeURIComponent(source.name)}/status`, { status: next }),
+      next === 'ACTIVE' ? 'Источник включён' : 'Источник отключён')) render();
+  };
+
+  return [
+    h('section', { class: 'card' },
+      h('div', { class: 'row' }, h('h2', { class: 'grow' }, 'Источники уведомлений об оплате'),
+        h('button', { class: 'primary', onclick: create }, 'Новый источник')),
+      table([
+        { title: 'Имя', value: s => h('span', { class: 'mono' }, s.name) },
+        { title: 'Адрес', value: s => h('span', { class: 'mono muted' }, `/v1/payments/${s.name}`) },
+        { title: 'Статус', value: s => badge(s.status) },
+        { title: 'Последнее уведомление', value: s => dateTime(s.last_used) },
+        { title: '', value: s => h('button', { class: s.status === 'ACTIVE' ? 'danger' : undefined, onclick: () => toggle(s) },
+          s.status === 'ACTIVE' ? 'Отключить' : 'Включить') }
+      ], sources)),
+    h('section', { class: 'card' },
+      h('h2', {}, 'Оплаты'),
+      table([
+        { title: 'Дата оплаты', value: p => date(p.paid_on) },
+        { title: 'Клиент', value: p => p.customer_name },
+        { title: 'Лицензия', value: p => h('button', { class: 'link', onclick: () => openLicense(p.license_id) }, p.license_id) },
+        { title: 'Сумма', value: p => p.amount === null ? '—' : `${p.amount} ${p.currency ?? ''}` },
+        { title: 'Способ', value: p => [PAYMENT_SOURCE[p.source] ?? p.source, p.external_id && h('div', { class: 'muted' }, `№ ${p.external_id}`)] },
+        { title: 'Продлено', value: p => `${date(p.period_from)} → ${date(p.period_to)}` },
+        { title: '', value: p => p.activation_mode === 'OFFLINE' && p.source.startsWith('webhook:')
+          ? h('button', { class: 'link', onclick: () => openLicense(p.license_id) }, 'выпустить файлы')
+          : '' }
+      ], payments))
+  ];
+}
+
 // ------------------------------------------------------------------- events
 
 async function eventsView() {
@@ -522,6 +602,7 @@ const VIEWS = {
   licenses: ['Лицензии', licensesView],
   customers: ['Клиенты', customersView],
   offline: ['Офлайн-файлы', offlineView],
+  payments: ['Платежи', paymentsView],
   events: ['События', eventsView],
   license: [null, licenseView]
 };

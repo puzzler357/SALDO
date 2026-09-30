@@ -103,6 +103,21 @@ CREATE TABLE IF NOT EXISTS payments (
   created_at  TEXT NOT NULL
 );
 
+-- A payment system reports each payment once, but retries on any doubt: the
+-- same payment id from the same webhook source must renew only once.
+CREATE UNIQUE INDEX IF NOT EXISTS idx_payments_webhook_once
+  ON payments (source, external_id) WHERE source LIKE 'webhook:%';
+
+-- Senders of payment webhooks (stage 6). The secret signs their requests;
+-- it is stored because verifying an HMAC needs it.
+CREATE TABLE IF NOT EXISTS webhook_sources (
+  name       TEXT PRIMARY KEY,
+  secret     TEXT NOT NULL,
+  status     TEXT NOT NULL DEFAULT 'ACTIVE',
+  created_at TEXT NOT NULL,
+  last_used  TEXT
+);
+
 CREATE TABLE IF NOT EXISTS events (
   id            INTEGER PRIMARY KEY AUTOINCREMENT,
   at            TEXT NOT NULL,
