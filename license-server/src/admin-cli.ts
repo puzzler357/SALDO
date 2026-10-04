@@ -10,6 +10,7 @@
  */
 
 import readline from 'node:readline/promises';
+import { Writable } from 'node:stream';
 import { addAdmin } from './auth.ts';
 import { openDb } from './db.ts';
 import { createWebhookSource } from './payments.ts';
@@ -18,16 +19,26 @@ import { LicenseService } from './service.ts';
 const [command, username] = process.argv.slice(2);
 const db = openDb(process.env.GAS_LICENSE_DB ?? 'data/license.db');
 
-async function ask(question: string): Promise<string> {
-  const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
-  const answer = await rl.question(question);
-  rl.close();
-  return answer;
+/**
+ * Reads a password without echoing it: the prompt is written to the terminal,
+ * but readline's own output goes nowhere. A password left on screen is a
+ * password in the next screenshot or over the admin's shoulder.
+ */
+async function askSecret(question: string): Promise<string> {
+  process.stdout.write(question);
+  const silent = new Writable({ write: (_chunk, _encoding, done) => done() });
+  const rl = readline.createInterface({ input: process.stdin, output: silent, terminal: true });
+  try {
+    return await rl.question('');
+  } finally {
+    rl.close();
+    process.stdout.write('\n');
+  }
 }
 
 try {
   if (command === 'add' && username) {
-    const password = process.env.ADMIN_PASSWORD ?? await ask('Пароль (не короче 12 символов): ');
+    const password = process.env.ADMIN_PASSWORD ?? await askSecret('Пароль (не короче 12 символов, ввод не отображается): ');
     const { secret, uri } = addAdmin(db, username, password);
     console.log(`Администратор ${username} сохранён.`);
     console.log('Второй фактор: добавьте в приложение-аутентификатор (Google Authenticator, Aegis и т. п.)');
