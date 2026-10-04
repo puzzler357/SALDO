@@ -17,7 +17,8 @@
     "tauri:icon:minimal": "npx tauri icon src-tauri/icons/app-icon-minimal.svg",
     "tauri:build:classic": "powershell -ExecutionPolicy Bypass -File scripts/build-tauri-variant.ps1 -Variant classic",
     "tauri:build:minimal": "powershell -ExecutionPolicy Bypass -File scripts/build-tauri-variant.ps1 -Variant minimal",
-    "check:db": "node scripts/run-check-db.mjs"
+    "check:db": "node scripts/run-check-db.mjs",
+    "check:ledger": "node scripts/run-check-ledger.mjs"
   },
   "dependencies": {
     "@fontsource-variable/jetbrains-mono": "^5.2.8",

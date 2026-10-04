@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef, useMemo } from 'react';
 import { 
   Account, Transaction, AccountType, SystemSettings, RecurringTemplate, AuditLogEntry, AuditAction, 
   Invoice, InvoiceStatus, InventoryItem, Contact, Project, BillOfMaterials, Bill, BillStatus, 
@@ -6,6 +6,11 @@ import {
 } from '../types';
 import { newId } from '../utils/id';
 import { getDeviceId } from '../utils/device';
+import {
+  OPENING_ACCOUNT_CODE, OPENING_ACCOUNT_NAME, OPENING_ACCOUNT_TYPE, OPENING_REFERENCE_PREFIX,
+  findOpeningAccount, isOpeningEntry, readOpeningBalances, round2, validateOpeningBalances,
+  withLedgerBalances, type OpeningBalanceLine
+} from '../utils/ledger';
 import {
   AccountsRepo,
   TransactionsRepo,
@@ -50,8 +55,13 @@ interface AccountingContextType {
   getAccountBalance: (accountId: string) => number;
   addAccount: (account: Omit<Account, 'id' | 'balance'>) => void;
   deleteAccount: (id: string) => boolean;
-  importData: (newAccounts: Account[], newTransactions: Transaction[]) => void;
+  importData: (newAccounts: Account[], newTransactions: Transaction[], mode?: ImportMode) => void;
   updateSettings: (newSettings: SystemSettings) => void;
+
+  /** Документ «Ввод начальных остатков» (см. MIGRATION_SPEC.md 2). */
+  postOpeningBalances: (date: string, lines: OpeningBalanceLine[], options?: { replace?: boolean }) => OpeningBalancesResult;
+  /** Уже проведённые остатки, чтобы форма открылась заполненной. */
+  openingBalances: { date: string; lines: OpeningBalanceLine[] } | null;
   
   addRecurringTemplate: (template: Omit<RecurringTemplate, 'id'>) => void;
   updateRecurringTemplate: (id: string, updates: Partial<RecurringTemplate>) => void;
@@ -115,6 +125,22 @@ interface AccountingContextType {
   }) => Invoice;
 }
 
+/**
+ * Что делает импорт с тем, что уже есть в базе.
+ *
+ * `MERGE` — то, что совпало по коду (счета) или по артикулу (товары),
+ * обновляется, остальное добавляется. `REPLACE` — список заменяется целиком;
+ * так работал импорт раньше, и именно так он молча стирал работу клиента.
+ */
+export type ImportMode = 'MERGE' | 'REPLACE';
+
+export interface OpeningBalancesResult {
+  /** Сколько проводок создано. */
+  posted: number;
+  /** Сколько прежних проводок остатков снято, если документ перепроводился. */
+  removed: number;
+}
+
 const AccountingContext = createContext<AccountingContextType | undefined>(undefined);
 
 const DEFAULT_SETTINGS: SystemSettings = {
@@ -149,7 +175,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   // Every collection starts empty and is filled by the hydration effect below.
   // Reading SQLite is asynchronous, so unlike the localStorage version there is
   // no state to initialise synchronously.
-  const [accounts, setAccounts] = useState<Account[]>([]);
+  const [storedAccounts, setAccounts] = useState<Account[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [settings, setSettings] = useState<SystemSettings>(DEFAULT_SETTINGS);
   const [recurringTemplates, setRecurringTemplates] = useState<RecurringTemplate[]>([]);
@@ -164,6 +190,26 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const [workOrders, setWorkOrders] = useState<WorkOrder[]>([]);
   const [purchaseOrders, setPurchaseOrders] = useState<PurchaseOrder[]>([]);
   const [inventory, setInventoryState] = useState<InventoryItem[]>([]);
+
+  /**
+   * Счета с сальдо, посчитанным по журналу (MIGRATION_SPEC.md 5).
+   *
+   * В состоянии лежат строки справочника, а `balance` в них — кэш. Наружу и
+   * внутрь провайдера отдаётся уже пересчитанный список, поэтому разойтись с
+   * проводками он не может: пересчёт — это и есть определение сальдо.
+   * Сохраняется тоже пересчитанный, чтобы выгрузки и резервные копии несли
+   * настоящие числа.
+   */
+  const accounts = useMemo(
+    () => withLedgerBalances(storedAccounts, transactions),
+    [storedAccounts, transactions]
+  );
+
+  /** Проведённые начальные остатки, развёрнутые обратно в строки документа. */
+  const openingBalances = useMemo(
+    () => readOpeningBalances(accounts, transactions),
+    [accounts, transactions]
+  );
 
   /**
    * Stock, kept both in state and in a ref.
@@ -335,24 +381,8 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     };
 
     setTransactions(prev => [...prev, newTx]);
-    
-    // Update Account Balances
-    const amount = newTx.amount;
-    const updateBalance = (acc: Account, type: 'DEBIT' | 'CREDIT') => {
-      let change = 0;
-      if (['ASSET', 'EXPENSE'].includes(acc.type)) {
-        change = type === 'DEBIT' ? amount : -amount;
-      } else {
-        change = type === 'CREDIT' ? amount : -amount;
-      }
-      return { ...acc, balance: acc.balance + change };
-    };
 
-    setAccounts(prev => prev.map(a => {
-      if (a.id === debitAcc.id) return updateBalance(a, 'DEBIT');
-      if (a.id === creditAcc.id) return updateBalance(a, 'CREDIT');
-      return a;
-    }));
+    // Сальдо здесь не двигается: оно считается из журнала (utils/ledger.ts).
 
     logAction('CREATE_TRANSACTION', `Created transaction ${newTx.reference || ''}: ${newTx.description}`, newTx.id);
     return newTx;
@@ -378,28 +408,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
     setTransactions(prev => prev.map(t => t.id === id ? { ...t, status: 'VOIDED' as const } : t).concat(reversalTx));
 
-    // Update balances (reversal logic handled by adding swapped transaction)
-    const debitAcc = accounts.find(a => a.id === reversalTx.debitAccountId);
-    const creditAcc = accounts.find(a => a.id === reversalTx.creditAccountId);
-
-    if (debitAcc && creditAcc) {
-       const amount = reversalTx.amount;
-       const updateBalance = (acc: Account, type: 'DEBIT' | 'CREDIT') => {
-          let change = 0;
-          if (['ASSET', 'EXPENSE'].includes(acc.type)) {
-            change = type === 'DEBIT' ? amount : -amount;
-          } else {
-            change = type === 'CREDIT' ? amount : -amount;
-          }
-          return { ...acc, balance: acc.balance + change };
-        };
-
-        setAccounts(prev => prev.map(a => {
-          if (a.id === debitAcc.id) return updateBalance(a, 'DEBIT');
-          if (a.id === creditAcc.id) return updateBalance(a, 'CREDIT');
-          return a;
-        }));
-    }
+    // Сторно — это обычная обратная проводка, и пересчёт журнала учтёт её сам.
 
     logAction('VOID_TRANSACTION', `Voided transaction ${tx.description}`, id);
   };
@@ -430,10 +439,135 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     return true;
   };
 
-  const importData = (newAccounts: Account[], newTransactions: Transaction[]) => {
-    setAccounts(newAccounts);
-    setTransactions(newTransactions);
-    logAction('IMPORT_DATA', `Imported ${newAccounts.length} accounts and ${newTransactions.length} transactions`);
+  /**
+   * Загрузка справочника счетов и/или проводок из файла.
+   *
+   * По умолчанию — `MERGE`: счёт с уже известным кодом обновляется и
+   * сохраняет свой `id`, поэтому ссылки из проводок не рвутся, а новые счета
+   * добавляются. `REPLACE` оставлен для первого запуска на пустой базе и
+   * спрашивается у человека отдельно.
+   *
+   * Пустой массив означает «этот раздел файл не содержит» и ничего не трогает:
+   * раньше импорт одних проводок затирал весь план счетов.
+   */
+  const importData = (newAccounts: Account[], newTransactions: Transaction[], mode: ImportMode = 'MERGE') => {
+    const key = (code: string) => code.trim().toUpperCase();
+
+    if (newAccounts.length > 0) {
+      if (mode === 'REPLACE') {
+        setAccounts(newAccounts);
+      } else {
+        setAccounts(prev => {
+          const byCode = new Map(prev.map(account => [key(account.code), account]));
+          newAccounts.forEach(incoming => {
+            const existing = byCode.get(key(incoming.code));
+            byCode.set(key(incoming.code), existing
+              ? { ...existing, name: incoming.name, type: incoming.type,
+                  currency: incoming.currency ?? existing.currency,
+                  description: incoming.description ?? existing.description }
+              : incoming);
+          });
+          return [...byCode.values()];
+        });
+      }
+    }
+
+    if (newTransactions.length > 0) {
+      if (mode === 'REPLACE') {
+        setTransactions(newTransactions);
+      } else {
+        setTransactions(prev => {
+          const known = new Set(prev.map(tx => tx.id));
+          return [...prev, ...newTransactions.filter(tx => !known.has(tx.id))];
+        });
+      }
+    }
+
+    logAction('IMPORT_DATA', `${mode === 'REPLACE' ? 'Заменено' : 'Загружено'}: счетов ${newAccounts.length}, проводок ${newTransactions.length}`);
+  };
+
+  /**
+   * Документ «Ввод начальных остатков» (MIGRATION_SPEC.md 2).
+   *
+   * Каждая строка становится обычной проводкой против технического счёта
+   * `000`: дебетовый остаток — Дт счёта / Кт 000, кредитовый — наоборот.
+   * Поэтому остатки видны в журнале, попадают в пересчёт сальдо и сторнируются
+   * как всё остальное, а сам счёт `000` после правильного ввода закрывается в
+   * ноль — это и есть проверка «актив равен пассиву».
+   */
+  const postOpeningBalances = (
+    date: string,
+    lines: OpeningBalanceLine[],
+    options: { replace?: boolean } = {}
+  ): OpeningBalancesResult => {
+    const SEP = String.fromCharCode(10);
+    const problems = validateOpeningBalances(lines, accounts);
+    if (problems.length > 0) throw new Error(problems.join(SEP));
+    if (!date) throw new Error('Укажите дату ввода остатков');
+
+    const previous = transactions.filter(tx => isOpeningEntry(tx) && tx.status !== 'VOIDED');
+    if (previous.length > 0 && !options.replace) {
+      throw new Error('Начальные остатки уже введены. Откройте документ и перепроведите его.');
+    }
+
+    // Технический счёт заводится при первом проведении и дальше просто есть.
+    let opening = findOpeningAccount(storedAccounts);
+    let createdAccount: Account | null = null;
+    if (!opening) {
+      createdAccount = {
+        id: newId(),
+        code: OPENING_ACCOUNT_CODE,
+        name: OPENING_ACCOUNT_NAME,
+        type: OPENING_ACCOUNT_TYPE,
+        balance: 0,
+        description: 'Служебный счёт: против него вводятся начальные остатки',
+      };
+      opening = createdAccount;
+    }
+
+    const openingId = opening.id;
+    const byId = new Map(accounts.map(account => [account.id, account]));
+    const reference = `${OPENING_REFERENCE_PREFIX}${date}`;
+
+    const posted: Transaction[] = [];
+    lines.forEach(line => {
+      const account = byId.get(line.accountId);
+      if (!account) return;
+      const debit = round2(Number(line.debit) || 0);
+      const credit = round2(Number(line.credit) || 0);
+      if (debit === 0 && credit === 0) return;
+
+      const debitSide = debit > 0;
+      const amount = debitSide ? debit : credit;
+      posted.push({
+        id: newId(),
+        date,
+        description: `${OPENING_ACCOUNT_NAME}: ${account.code} ${account.name}`,
+        amount,
+        debitAccountId: debitSide ? account.id : openingId,
+        creditAccountId: debitSide ? openingId : account.id,
+        debitAccountName: debitSide ? account.name : OPENING_ACCOUNT_NAME,
+        creditAccountName: debitSide ? OPENING_ACCOUNT_NAME : account.name,
+        reference,
+        status: 'POSTED',
+      });
+    });
+
+    if (createdAccount) {
+      const account = createdAccount;
+      setAccounts(prev => (findOpeningAccount(prev) ? prev : [...prev, account]));
+    }
+    // Прежний документ снимается целиком: это ввод остатков, а не операция,
+    // и сторно-пара здесь только засорила бы журнал. Факт остаётся в аудите.
+    setTransactions(prev => [...prev.filter(tx => !isOpeningEntry(tx)), ...posted]);
+
+    logAction(
+      'OPENING_BALANCES',
+      `Начальные остатки на ${date}: строк ${posted.length}` +
+        (previous.length > 0 ? `, снято прежних проводок ${previous.length}` : '')
+    );
+
+    return { posted: posted.length, removed: previous.length };
   };
 
   const updateSettings = (newSettings: SystemSettings) => {
@@ -1057,6 +1191,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       accounts, transactions, settings, recurringTemplates, auditLog, invoices, bills, contacts, projects, boms, warehouses, workOrders, purchaseOrders,
       inventory, storageReady, storageError,
       addTransaction, voidTransaction, getAccountBalance, addAccount, deleteAccount, importData, updateSettings,
+      postOpeningBalances, openingBalances,
       addRecurringTemplate, updateRecurringTemplate, deleteRecurringTemplate, processRecurring, logAction, clearAuditLog,
       addInvoice, postInvoice, payInvoice, voidInvoice, deleteInvoice, addBill, postBill, payBill, deleteBill, addContact, updateContact, deleteContact, addProject, updateProject, deleteProject,
       addBOM, deleteBOM, produceItem, addWarehouse, deleteWarehouse, transferStock, adjustStock, deleteInventoryItem,

@@ -125,7 +125,8 @@ export type AuditAction =
   | 'ADJUST_INVENTORY'
   | 'CREATE_WORK_ORDER'
   | 'UPDATE_WORK_ORDER'
-  | 'RECONCILE_TX';
+  | 'RECONCILE_TX'
+  | 'OPENING_BALANCES';
 
 export interface AuditLogEntry {
   id: string;

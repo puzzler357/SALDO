@@ -1,0 +1,224 @@
+/**
+ * Сальдо счетов считается из проводок, а не хранится отдельным числом.
+ *
+ * Раньше `Account.balance` жил сам по себе: его двигали на каждой операции, а
+ * импорт мог записать туда что угодно. Любое расхождение между этим числом и
+ * журналом оставалось незамеченным. Теперь единственный источник правды —
+ * журнал проводок, а поле `balance` стало кэшем, который пересчитывается здесь
+ * и сохраняется уже готовым (чтобы выгрузки и резервные копии остались
+ * осмысленными).
+ *
+ * Начальные остатки — это тоже обычные проводки, против технического счёта
+ * `000`. Поэтому пересчёт их не теряет.
+ */
+
+import { Account, AccountType, Transaction } from '../types';
+
+/** Технический счёт, против которого вводятся начальные остатки. */
+export const OPENING_ACCOUNT_CODE = '000';
+export const OPENING_ACCOUNT_NAME = 'Ввод начальных остатков';
+export const OPENING_ACCOUNT_TYPE: AccountType = 'EQUITY';
+
+/** Префикс в поле «Документ» у проводок начальных остатков. */
+export const OPENING_REFERENCE_PREFIX = 'ОСТ-';
+
+/** Счета, которые растут по дебету. Остальные растут по кредиту. */
+export const isDebitNatured = (type: AccountType): boolean =>
+  type === 'ASSET' || type === 'EXPENSE';
+
+export const round2 = (value: number): number => Math.round(value * 100) / 100;
+
+/** Насколько одна сторона проводки двигает сальдо счёта. */
+export const postingEffect = (
+  type: AccountType,
+  side: 'DEBIT' | 'CREDIT',
+  amount: number
+): number => {
+  const increases = isDebitNatured(type) ? 'DEBIT' : 'CREDIT';
+  return side === increases ? amount : -amount;
+};
+
+/** Проводка, сторнированная пользователем, в сальдо не участвует. */
+const counts = (tx: Transaction): boolean => tx.status !== 'VOIDED';
+
+export const isOpeningEntry = (tx: Transaction): boolean =>
+  Boolean(tx.reference?.startsWith(OPENING_REFERENCE_PREFIX));
+
+/**
+ * Проигрывает журнал и возвращает сальдо по каждому счёту.
+ * Проводки на несуществующие счета просто пропускаются — их ловит
+ * `checkAndFixIntegrity`, который сообщает о них человеку.
+ */
+export function computeBalances(
+  accounts: Account[],
+  transactions: Transaction[]
+): Map<string, number> {
+  const types = new Map<string, AccountType>();
+  const balances = new Map<string, number>();
+  accounts.forEach(account => {
+    types.set(account.id, account.type);
+    balances.set(account.id, 0);
+  });
+
+  transactions.forEach(tx => {
+    if (!counts(tx)) return;
+    const amount = Number(tx.amount);
+    if (!Number.isFinite(amount)) return;
+
+    const apply = (accountId: string, side: 'DEBIT' | 'CREDIT') => {
+      const type = types.get(accountId);
+      if (!type) return;
+      balances.set(accountId, (balances.get(accountId) ?? 0) + postingEffect(type, side, amount));
+    };
+
+    apply(tx.debitAccountId, 'DEBIT');
+    apply(tx.creditAccountId, 'CREDIT');
+  });
+
+  balances.forEach((value, id) => balances.set(id, round2(value)));
+  return balances;
+}
+
+/** Те же счета, но с сальдо, посчитанным по журналу. */
+export function withLedgerBalances(
+  accounts: Account[],
+  transactions: Transaction[]
+): Account[] {
+  const balances = computeBalances(accounts, transactions);
+  return accounts.map(account => {
+    const balance = balances.get(account.id) ?? 0;
+    return account.balance === balance ? account : { ...account, balance };
+  });
+}
+
+/** Находит технический счёт начальных остатков, если он уже заведён. */
+export const findOpeningAccount = (accounts: Account[]): Account | undefined =>
+  accounts.find(account => account.code === OPENING_ACCOUNT_CODE);
+
+/**
+ * Разворачивает проведённые начальные остатки обратно в строки документа,
+ * чтобы форму можно было открыть и поправить.
+ */
+export interface OpeningBalanceLine {
+  accountId: string;
+  debit: number;
+  credit: number;
+}
+
+export function readOpeningBalances(
+  accounts: Account[],
+  transactions: Transaction[]
+): { date: string; lines: OpeningBalanceLine[] } | null {
+  const opening = findOpeningAccount(accounts);
+  if (!opening) return null;
+
+  const entries = transactions.filter(tx => isOpeningEntry(tx) && tx.status !== 'VOIDED');
+  if (entries.length === 0) return null;
+
+  const lines = new Map<string, OpeningBalanceLine>();
+  const line = (accountId: string) => {
+    const existing = lines.get(accountId);
+    if (existing) return existing;
+    const created = { accountId, debit: 0, credit: 0 };
+    lines.set(accountId, created);
+    return created;
+  };
+
+  entries.forEach(tx => {
+    const amount = Number(tx.amount) || 0;
+    if (tx.creditAccountId === opening.id) line(tx.debitAccountId).debit += amount;
+    else if (tx.debitAccountId === opening.id) line(tx.creditAccountId).credit += amount;
+  });
+
+  return {
+    date: entries.map(tx => tx.date).sort()[0],
+    lines: [...lines.values()].map(item => ({
+      accountId: item.accountId,
+      debit: round2(item.debit),
+      credit: round2(item.credit),
+    })),
+  };
+}
+
+export interface OpeningBalanceTotals {
+  debit: number;
+  credit: number;
+  difference: number;
+  balanced: boolean;
+  filled: number;
+}
+
+/** Итоги документа. Пока дебет не сошёлся с кредитом, проводить нельзя. */
+export function openingTotals(lines: OpeningBalanceLine[]): OpeningBalanceTotals {
+  let debit = 0;
+  let credit = 0;
+  let filled = 0;
+
+  lines.forEach(line => {
+    const d = Number(line.debit) || 0;
+    const c = Number(line.credit) || 0;
+    debit += d;
+    credit += c;
+    if (line.accountId && (d !== 0 || c !== 0)) filled += 1;
+  });
+
+  debit = round2(debit);
+  credit = round2(credit);
+  const difference = round2(debit - credit);
+
+  return { debit, credit, difference, balanced: Math.abs(difference) < 0.005, filled };
+}
+
+/**
+ * Проверяет документ целиком. Возвращает человеческие сообщения: форма
+ * показывает их списком, а контекст отказывается проводить, пока они есть.
+ */
+export function validateOpeningBalances(
+  lines: OpeningBalanceLine[],
+  accounts: Account[]
+): string[] {
+  const errors: string[] = [];
+  const known = new Map(accounts.map(account => [account.id, account]));
+  const seen = new Set<string>();
+  const opening = findOpeningAccount(accounts);
+
+  lines.forEach((line, index) => {
+    const row = index + 1;
+    const debit = Number(line.debit) || 0;
+    const credit = Number(line.credit) || 0;
+    if (!line.accountId) {
+      if (debit !== 0 || credit !== 0) errors.push(`Строка ${row}: не выбран счёт`);
+      return;
+    }
+    const account = known.get(line.accountId);
+    if (!account) {
+      errors.push(`Строка ${row}: счёт не найден`);
+      return;
+    }
+    if (opening && line.accountId === opening.id) {
+      errors.push(`Строка ${row}: счёт ${OPENING_ACCOUNT_CODE} служебный, остатки на него не вводятся`);
+      return;
+    }
+    if (debit < 0 || credit < 0) {
+      errors.push(`Строка ${row}: сумма не может быть отрицательной`);
+    }
+    if (debit !== 0 && credit !== 0) {
+      errors.push(`Строка ${row} (${account.code}): заполните либо дебет, либо кредит`);
+    }
+    if (seen.has(line.accountId)) {
+      errors.push(`Счёт ${account.code} указан дважды`);
+    }
+    seen.add(line.accountId);
+  });
+
+  const totals = openingTotals(lines);
+  if (totals.filled === 0) {
+    errors.push('Не заполнено ни одной строки');
+  } else if (!totals.balanced) {
+    errors.push(
+      `Дебет и кредит не сходятся: ${totals.debit.toFixed(2)} против ${totals.credit.toFixed(2)}, разница ${totals.difference.toFixed(2)}`
+    );
+  }
+
+  return errors;
+}

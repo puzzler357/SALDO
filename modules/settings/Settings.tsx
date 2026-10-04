@@ -3,9 +3,9 @@ import { useLanguage } from '../../context/LanguageContext';
 import { Language, Account, Transaction, AccountType, AccountMapping } from '../../types';
 import { useTheme } from '../../hooks/useTheme';
 import { Icon } from '../../components/Icons';
-import { readExcelFile } from '../../utils/excel';
+import { detectKind, parseAccounts, parseTransactions, readTableFile, type RowError } from '../../utils/importTable';
 import { createBackup, downloadBackup, restoreBackup } from '../../utils/backup';
-import { useAccounting } from '../../context/AccountingContext';
+import { useAccounting, type ImportMode } from '../../context/AccountingContext';
 import { useNotification } from '../../context/NotificationContext';
 import { useAuth } from '../../context/AuthContext';
 import { checkAndFixIntegrity } from '../../utils/integrity';
@@ -31,7 +31,15 @@ export const Settings: React.FC = () => {
   const [newWarehouseName, setNewWarehouseName] = useState('');
   const restoreInputRef = useRef<HTMLInputElement>(null);
   const pendingRestoreFile = useRef<File | null>(null);
-  const pendingImportData = useRef<{ accounts: Account[]; transactions: Transaction[] } | null>(null);
+  /** Разобранный файл ждёт, пока человек выберет режим загрузки. */
+  const [importPreview, setImportPreview] = useState<{
+    kind: 'ACCOUNTS' | 'TRANSACTIONS';
+    accounts: Account[];
+    transactions: Transaction[];
+    errors: RowError[];
+    total: number;
+    skippedBalances: number;
+  } | null>(null);
 
   const [confirmDialog, setConfirmDialog] = useState<{
     open: boolean;
@@ -193,70 +201,72 @@ export const Settings: React.FC = () => {
     }
   };
 
+  /**
+   * Загрузка плана счетов или проводок из файла (MIGRATION_SPEC.md 3).
+   *
+   * Файл только разбирается и проверяется; что с ним делать — «добавить» или
+   * «заменить» — человек решает в отчёте, видя, сколько строк прошло и что
+   * именно не так с остальными.
+   */
   const handleExcelImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    e.target.value = '';
 
     setImportStatus(t('common.loading'));
 
     try {
-      const rawData = await readExcelFile(file);
-      
-      if (rawData.length === 0) {
-        throw new Error('Empty file');
-      }
+      const rows = await readTableFile(file);
+      if (rows.length === 0) throw new Error('Файл пуст');
 
-      const firstRow = rawData[0];
-      let importedAccounts: Account[] = [];
-      let importedTransactions: Transaction[] = [];
+      const kind = detectKind(rows);
 
-      if ('code' in firstRow && 'type' in firstRow) {
-        importedAccounts = rawData.map((row: any) => ({
-          id: row.id || newId(),
-          code: String(row.code),
-          name: String(row.name),
-          type: String(row.type).toUpperCase() as AccountType,
-          balance: Number(row.balance) || 0,
-          description: row.description
-        }));
-        setImportStatus(`Accounts: ${importedAccounts.length}`);
-      } else if ('amount' in firstRow) {
-        importedTransactions = rawData.map((row: any) => ({
-          id: row.id || newId(),
-          date: row.date || new Date().toISOString().split('T')[0],
-          description: row.description,
-          amount: Number(row.amount),
-          debitAccountId: String(row.debitAccountId),
-          creditAccountId: String(row.creditAccountId),
-          debitAccountName: row.debitAccountName,
-          creditAccountName: row.creditAccountName,
-          reference: row.reference
-        }));
-        setImportStatus(`Transactions: ${importedTransactions.length}`);
+      if (kind === 'ACCOUNTS') {
+        const result = parseAccounts(rows, accounts);
+        setImportPreview({
+          kind: 'ACCOUNTS',
+          accounts: result.rows,
+          transactions: [],
+          errors: result.errors,
+          total: result.total,
+          skippedBalances: result.skippedBalances,
+        });
+      } else if (kind === 'TRANSACTIONS') {
+        const result = parseTransactions(rows, accounts);
+        setImportPreview({
+          kind: 'TRANSACTIONS',
+          accounts: [],
+          transactions: result.rows,
+          errors: result.errors,
+          total: result.total,
+          skippedBalances: 0,
+        });
+      } else if (kind === 'OPENING') {
+        throw new Error(
+          'Похоже, это остатки. Их загружают в разделе Бухгалтерия → Начальные остатки'
+        );
       } else {
-        throw new Error('Unknown format');
+        throw new Error(
+          'Не удалось понять файл. Для плана счетов нужны колонки «Код» и «Название», ' +
+          'для проводок — «Дата», «Сумма», «Дебет», «Кредит»'
+        );
       }
 
-      pendingImportData.current = { accounts: importedAccounts, transactions: importedTransactions };
-      openConfirm(
-        t('common.import_excel'),
-        t('common.confirm_action'),
-        t('common.confirm'),
-        'primary',
-        () => {
-          const d = pendingImportData.current;
-          if (!d) return;
-          importData(d.accounts.length > 0 ? d.accounts : [], d.transactions.length > 0 ? d.transactions : []);
-          notify(t('common.import_success'), 'success');
-          setImportStatus('');
-        },
-      );
-
+      setImportStatus('');
     } catch (err: any) {
       console.error(err);
-      setImportStatus(`Error: ${err.message}`);
+      setImportStatus('');
       notify(err.message, 'error');
     }
+  };
+
+  const applyImport = (mode: ImportMode) => {
+    const preview = importPreview;
+    if (!preview) return;
+    importData(preview.accounts, preview.transactions, mode);
+    const loaded = preview.kind === 'ACCOUNTS' ? preview.accounts.length : preview.transactions.length;
+    notify(`${t('common.import_success')}: ${loaded}`, 'success');
+    setImportPreview(null);
   };
 
   const renderAccountSelect = (label: string, field: keyof AccountMapping, filterType?: AccountType) => {
@@ -823,12 +833,18 @@ export const Settings: React.FC = () => {
           <Icon name="document-text" className="w-5 h-5 mr-2 text-[var(--iris)]" />
           {t('common.import_excel')}
         </h2>
+        <p className="text-sm text-[var(--text-2)] mb-4">
+          План счетов — колонки «Код», «Название», «Тип». Проводки — «Дата», «Сумма», «Дебет»,
+          «Кредит» (по кодам счетов), по желанию «Описание» и «Документ». Понимает xlsx, xls и csv,
+          русские и английские заголовки. Начальные остатки вводятся отдельно, в разделе
+          Бухгалтерия → Начальные остатки.
+        </p>
         <div className="flex flex-col sm:flex-row items-center gap-4">
           <label className="flex flex-col items-center justify-center w-full h-24 border-2 border-dashed border-[var(--border-hair)] rounded-lg cursor-pointer hover:bg-[var(--bg-sunken)] transition-colors">
             <div className="flex flex-col items-center justify-center pt-5 pb-6">
-              <p className="text-sm text-[var(--text-2)]">Click to upload .xlsx</p>
+              <p className="text-sm text-[var(--text-2)]">Выберите файл .xlsx, .xls или .csv</p>
             </div>
-            <input type="file" accept=".xlsx, .xls" className="hidden" onChange={handleExcelImport} />
+            <input type="file" accept=".xlsx, .xls, .csv" className="hidden" onChange={handleExcelImport} />
           </label>
         </div>
         {importStatus && (
@@ -869,6 +885,71 @@ export const Settings: React.FC = () => {
             {confirmDialog.confirmLabel}
           </Button>
         </div>
+      </Dialog>
+
+      {/* Отчёт о разборе файла: что прошло, что нет и как загружать */}
+      <Dialog
+        open={Boolean(importPreview)}
+        onOpenChange={(open) => !open && setImportPreview(null)}
+        title={importPreview?.kind === 'ACCOUNTS' ? 'Импорт плана счетов' : 'Импорт проводок'}
+        description={
+          importPreview
+            ? `Строк в файле: ${importPreview.total}. Готово к загрузке: ${
+                importPreview.kind === 'ACCOUNTS'
+                  ? importPreview.accounts.length
+                  : importPreview.transactions.length
+              }. С ошибками: ${importPreview.errors.length}`
+            : ''
+        }
+      >
+        {importPreview && (
+          <div className="space-y-4">
+            {importPreview.skippedBalances > 0 && (
+              <div className="text-sm rounded-lg border border-[color:var(--amber)]/35 bg-[color:var(--amber)]/10 p-3 text-[var(--text-1)]">
+                В файле есть остатки по {importPreview.skippedBalances} счетам. Они не загружаются
+                сюда: остатки вводятся документом «Начальные остатки», где проверяется, что дебет
+                сходится с кредитом.
+              </div>
+            )}
+
+            {importPreview.errors.length > 0 && (
+              <div className="max-h-56 overflow-y-auto rounded-lg border border-[color:var(--coral)]/35 bg-[color:var(--coral)]/10 p-3 text-sm text-[var(--coral)] space-y-1">
+                {importPreview.errors.slice(0, 50).map((error, index) => (
+                  <div key={index}>Строка {error.row}: {error.message}</div>
+                ))}
+                {importPreview.errors.length > 50 && (
+                  <div className="opacity-70">…и ещё {importPreview.errors.length - 50}</div>
+                )}
+              </div>
+            )}
+
+            <div className="flex flex-wrap justify-end gap-3">
+              <Button variant="ghost" onClick={() => setImportPreview(null)}>
+                {t('common.cancel')}
+              </Button>
+              <Button
+                variant="danger"
+                onClick={() => openConfirm(
+                  'Заменить данные',
+                  'Всё, что есть сейчас в этом разделе, будет удалено и заменено содержимым файла. Отменить это нельзя.',
+                  'Заменить',
+                  'destructive',
+                  () => applyImport('REPLACE'),
+                )}
+              >
+                Заменить всё
+              </Button>
+              <Button
+                onClick={() => applyImport('MERGE')}
+                disabled={
+                  (importPreview.kind === 'ACCOUNTS' ? importPreview.accounts.length : importPreview.transactions.length) === 0
+                }
+              >
+                Добавить к существующим
+              </Button>
+            </div>
+          </div>
+        )}
       </Dialog>
     </div>
   );

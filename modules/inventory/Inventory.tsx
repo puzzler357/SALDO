@@ -13,7 +13,8 @@ import { StockCard } from './components/StockCard';
 import { useNotification } from '../../context/NotificationContext';
 import { usePagination } from '../../hooks/usePagination';
 import { Pagination } from '../../components/Pagination';
-import { exportToExcel, generateTemplate, readExcelFile, importExcelWithValidation } from '../../utils/excel';
+import { exportToExcel, generateTemplate, importExcelWithValidation } from '../../utils/excel';
+import { parseInventory, readTableFile } from '../../utils/importTable';
 import { TableSkeleton } from '../../components/Skeletons';
 import { DataTable, VirtualTableColumn } from '../../components/VirtualTable';
 import { useDebounce } from '../../utils/performance';
@@ -272,46 +273,83 @@ export const Inventory: React.FC = () => {
     }
   }, [deleteConfirm, selectedRowIds, deleteInventoryItem, clearSelection, notify, t]);
 
+  /**
+   * Загрузка остатков склада из файла (MIGRATION_SPEC.md 4).
+   *
+   * Товар ищется по артикулу: если такой уже есть, строка обновляет его, а не
+   * создаёт второй такой же. Количество кладётся на выбранный склад, а не на
+   * первый попавшийся.
+   */
   const handleImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
     try {
-      const rawData = await readExcelFile(file);
-      
-      const validItems: InventoryItem[] = [];
-      let skipped = 0;
+      const rows = await readTableFile(file);
+      const result = parseInventory(rows);
 
-      for (const row of rawData as any[]) {
-        if (row.sku && row.name) {
-          validItems.push({
-            id: newId('inv'),
-            sku: String(row.sku),
-            name: String(row.name),
-            unit: String(row.unit || 'шт'),
-            quantity: Number(row.quantity) || 0,
-            averageCost: Number(row.averageCost) || 0,
-            salesPrice: Number(row.salesPrice) || 0,
-            category: row.category || 'Import',
-            stockByLocation: { [warehouses[0].id]: Number(row.quantity) || 0 }
-          });
-        } else {
-          skipped++;
-        }
+      if (result.rows.length === 0) {
+        notify(
+          result.errors.length > 0
+            ? `Строка ${result.errors[0].row}: ${result.errors[0].message}`
+            : 'Подходящих строк не найдено. Нужны колонки «Артикул» и «Название»',
+          'error'
+        );
+        return;
       }
 
-      if (validItems.length > 0) {
-        if (confirm(`${t('common.import_success')} ${validItems.length} items. Skipped: ${skipped}.\nImport?`)) {
-          validItems.forEach(item => addInventoryItem(item));
-          
-          notify(`${t('common.import_success')}`, 'success');
+      const targetWarehouse =
+        selectedWarehouseId !== 'all' ? selectedWarehouseId : warehouses[0]?.id;
+      if (!targetWarehouse) {
+        notify('Сначала создайте склад', 'error');
+        return;
+      }
+
+      const bySku = new Map(stock.map(item => [item.sku.trim().toUpperCase(), item]));
+      let added = 0;
+      let updated = 0;
+
+      result.rows.forEach(row => {
+        const existing = bySku.get(row.sku.toUpperCase());
+        if (existing) {
+          updateInventoryItem(existing.id, {
+            name: row.name,
+            unit: row.unit,
+            averageCost: row.averageCost,
+            salesPrice: row.salesPrice,
+            category: row.category ?? existing.category,
+            quantity: row.quantity,
+            stockByLocation: { ...existing.stockByLocation, [targetWarehouse]: row.quantity },
+          });
+          updated += 1;
+        } else {
+          addInventoryItem({
+            id: newId('inv'),
+            sku: row.sku,
+            name: row.name,
+            unit: row.unit,
+            quantity: row.quantity,
+            averageCost: row.averageCost,
+            salesPrice: row.salesPrice,
+            category: row.category ?? 'Без категории',
+            stockByLocation: { [targetWarehouse]: row.quantity },
+          });
+          added += 1;
         }
-      } else {
-        notify('No valid items found', 'error');
+      });
+
+      const skipped = result.errors.length;
+      notify(
+        `Загружено: новых ${added}, обновлено ${updated}` +
+          (skipped > 0 ? `, пропущено строк ${skipped}` : ''),
+        skipped > 0 ? 'warning' : 'success'
+      );
+      if (skipped > 0) {
+        console.warn('[Inventory] строки с ошибками', result.errors);
       }
     } catch (error) {
       console.error(error);
-      notify('Error reading file', 'error');
+      notify('Не удалось прочитать файл', 'error');
     } finally {
       if (fileInputRef.current) fileInputRef.current.value = '';
     }
@@ -415,6 +453,30 @@ export const Inventory: React.FC = () => {
             module="inventory"
             defaultColumns={inventoryExportColumns}
             filename="inventory-list"
+          />
+
+          {/* Перенос остатков из прежней программы: шаблон и загрузка файла */}
+          <Button
+            variant="secondary"
+            onClick={handleDownloadTemplate}
+            className="whitespace-nowrap"
+          >
+            Шаблон
+          </Button>
+
+          <Button
+            variant="secondary"
+            onClick={() => fileInputRef.current?.click()}
+            className="whitespace-nowrap"
+          >
+            Загрузить
+          </Button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".xlsx, .xls, .csv"
+            className="hidden"
+            onChange={handleImport}
           />
 
           <Button

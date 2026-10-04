@@ -6,6 +6,7 @@ import { TransactionForm } from './components/TransactionForm';
 import { AccountForm } from './components/AccountForm';
 import { RecurringForm } from './components/RecurringForm';
 import { RecurringList } from './components/RecurringList';
+import { OpeningBalancesForm } from './components/OpeningBalancesForm';
 import { TransactionDetailModal } from '../../components/TransactionDetailModal';
 import { useAccounting } from '../../context/AccountingContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -16,7 +17,7 @@ import { Select } from '../../components/primitives';
 import { Icon } from '../../components/Icons';
 import { Dialog } from '../../components/primitives/Dialog';
 
-type View = 'accounts' | 'journal' | 'recurring' | 'analytics';
+type View = 'accounts' | 'journal' | 'opening' | 'recurring' | 'analytics';
 type ModalType = 'transaction' | 'account' | 'recurring' | 'detail' | null;
 
 export const Accounting: React.FC = () => {
@@ -25,6 +26,7 @@ export const Accounting: React.FC = () => {
     accounts, transactions, settings, recurringTemplates, projects,
     addTransaction, voidTransaction, addAccount, deleteAccount,
     addRecurringTemplate, updateRecurringTemplate, deleteRecurringTemplate, processRecurring,
+    postOpeningBalances, openingBalances,
   } = useAccounting();
   const { notify } = useNotification();
 
@@ -144,6 +146,7 @@ export const Accounting: React.FC = () => {
   const viewTabs: { key: View; label: string; accent: string }[] = [
     { key: 'accounts',  label: t('accounting.accounts'),  accent: 'var(--iris)'  },
     { key: 'journal',   label: t('accounting.journal'),   accent: 'var(--iris)'  },
+    { key: 'opening',   label: t('accounting.opening'),   accent: 'var(--amber)' },
     { key: 'recurring', label: t('accounting.recurring'), accent: 'var(--amber)' },
     { key: 'analytics', label: t('analytics'),            accent: 'var(--mint)'  },
   ];
@@ -161,7 +164,22 @@ export const Accounting: React.FC = () => {
     else if (view === 'journal')   setModalType('transaction');
   };
 
-  const showCreate = view !== 'analytics';
+  const showCreate = view !== 'analytics' && view !== 'opening';
+
+  const handlePostOpening = (date: string, lines: Parameters<typeof postOpeningBalances>[1], replace: boolean) => {
+    try {
+      const result = postOpeningBalances(date, lines, { replace });
+      notify(
+        result.removed > 0
+          ? `Остатки перепроведены: ${result.posted} строк, снято прежних ${result.removed}`
+          : `Начальные остатки проведены: ${result.posted} строк`,
+        'success'
+      );
+      setView('journal');
+    } catch (e: any) {
+      notify(e.message, 'error');
+    }
+  };
 
   return (
     <>
@@ -173,6 +191,7 @@ export const Accounting: React.FC = () => {
             <p className="mt-1 text-sm text-[var(--text-2)]">
               {view === 'accounts'  ? t('accounting.accounts_subtitle')  || 'План счетов и остатки' :
                view === 'journal'   ? t('accounting.journal_subtitle')   || 'Все проводки и операции' :
+               view === 'opening'   ? t('accounting.opening_subtitle')   || 'Остатки из прежней программы на дату начала учёта' :
                view === 'recurring' ? t('accounting.recurring_subtitle') || 'Повторяющиеся операции' :
                t('accounting.analytics_subtitle') || 'Финансовая аналитика'}
             </p>
@@ -209,7 +228,7 @@ export const Accounting: React.FC = () => {
           </div>
 
           {/* Поиск (не для аналитики) */}
-          {view !== 'analytics' && (
+          {view !== 'analytics' && view !== 'opening' && (
             <div className="relative sm:ml-auto">
               <Icon name="search" className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-3)]" />
               <input
@@ -281,6 +300,14 @@ export const Accounting: React.FC = () => {
               onVoid={handleVoidTransaction}
               onBulkVoid={handleBulkVoidTransactions}
               onView={handleViewTransaction}
+            />
+          )}
+          {view === 'opening' && (
+            <OpeningBalancesForm
+              key={openingBalances?.date ?? 'new'}
+              accounts={accounts}
+              existing={openingBalances}
+              onPost={handlePostOpening}
             />
           )}
           {view === 'recurring' && (
