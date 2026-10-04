@@ -11,6 +11,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import { Account } from '../../../types';
 import { Icon } from '../../../components/Icons';
 import { Button } from '../../../components/Button';
+import { useLanguage } from '../../../context/LanguageContext';
 import { formatCurrency } from '../../../utils/formatters';
 import {
   OPENING_ACCOUNT_CODE,
@@ -38,6 +39,7 @@ export const OpeningBalancesForm: React.FC<OpeningBalancesFormProps> = ({
   onPost,
   currency = 'TMT',
 }) => {
+  const { t } = useLanguage();
   const [date, setDate] = useState(existing?.date ?? today());
   const [lines, setLines] = useState<OpeningBalanceLine[]>(
     existing && existing.lines.length > 0
@@ -82,13 +84,20 @@ export const OpeningBalancesForm: React.FC<OpeningBalancesFormProps> = ({
     try {
       const rows = await readTableFile(file);
       const result = parseOpeningRows(rows, accounts);
-      setFileErrors(result.errors.map(error => `Строка ${error.row}: ${error.message}`));
+      setFileErrors(
+        result.errors.map(error =>
+          t('opening.file_row', {
+            row: error.row,
+            message: error.code ? t(error.code, error.params) : error.message,
+          })
+        )
+      );
       if (result.rows.length > 0) {
         setLines(result.rows);
         setShowErrors(false);
       }
     } catch (error: any) {
-      setFileErrors([error?.message ?? 'Не удалось прочитать файл']);
+      setFileErrors([error?.message ?? t('opening.file_unreadable')]);
     }
   };
 
@@ -112,10 +121,11 @@ export const OpeningBalancesForm: React.FC<OpeningBalancesFormProps> = ({
         <div className="flex items-start gap-3 rounded-xl border border-[color:var(--amber)]/35 bg-[color:var(--amber)]/10 p-4 text-sm text-[var(--text-1)]">
           <Icon name="clock" className="w-5 h-5 shrink-0 text-[var(--amber)]" />
           <div>
-            <div className="font-semibold">Остатки уже введены на {existing.date}</div>
+            <div className="font-semibold">
+              {t('opening.existing.title', { date: existing.date })}
+            </div>
             <div className="text-[var(--text-2)]">
-              Проводок в документе: {existing.lines.length}. Проведение заново снимет прежние
-              проводки остатков и запишет новые. Остальной учёт не затрагивается.
+              {t('opening.existing.desc', { count: existing.lines.length })}
             </div>
           </div>
         </div>
@@ -124,7 +134,7 @@ export const OpeningBalancesForm: React.FC<OpeningBalancesFormProps> = ({
       <div className="flex flex-wrap items-end gap-3">
         <div>
           <label className="block text-sm font-medium text-[var(--text-2)] mb-1">
-            Дата ввода остатков
+            {t('opening.date')}
           </label>
           <input
             type="date"
@@ -134,14 +144,13 @@ export const OpeningBalancesForm: React.FC<OpeningBalancesFormProps> = ({
           />
         </div>
         <Button variant="secondary" size="sm" onClick={fillFromChart}>
-          Заполнить планом счетов
+          {t('opening.fill_chart')}
         </Button>
-        <Button variant="secondary" size="sm" onClick={addLine}>
-          <Icon name="plus" className="w-4 h-4 mr-1" />
-          Строка
+        <Button variant="secondary" size="sm" icon="plus" onClick={addLine}>
+          {t('opening.add_line')}
         </Button>
         <Button variant="secondary" size="sm" onClick={() => fileInput.current?.click()}>
-          Загрузить из файла
+          {t('opening.load_file')}
         </Button>
         <input
           ref={fileInput}
@@ -154,7 +163,7 @@ export const OpeningBalancesForm: React.FC<OpeningBalancesFormProps> = ({
 
       {fileErrors.length > 0 && (
         <ul className="rounded-xl border border-[color:var(--amber)]/35 bg-[color:var(--amber)]/10 p-4 space-y-1 text-sm text-[var(--text-1)] max-h-48 overflow-y-auto">
-          <li className="font-semibold">Строки файла, которые не загрузились:</li>
+          <li className="font-semibold">{t('opening.file_errors')}</li>
           {fileErrors.slice(0, 50).map((error, index) => (
             <li key={index}>• {error}</li>
           ))}
@@ -165,9 +174,9 @@ export const OpeningBalancesForm: React.FC<OpeningBalancesFormProps> = ({
         <table className="w-full text-sm">
           <thead className="bg-[var(--bg-sunken)] text-[var(--text-2)]">
             <tr>
-              <th className="text-left font-semibold px-3 py-2 w-[46%]">Счёт</th>
-              <th className="text-right font-semibold px-3 py-2">Дебет</th>
-              <th className="text-right font-semibold px-3 py-2">Кредит</th>
+              <th className="text-left font-semibold px-3 py-2 w-[46%]">{t('opening.account')}</th>
+              <th className="text-right font-semibold px-3 py-2">{t('accounting.debit')}</th>
+              <th className="text-right font-semibold px-3 py-2">{t('accounting.credit')}</th>
               <th className="w-12" />
             </tr>
           </thead>
@@ -180,7 +189,7 @@ export const OpeningBalancesForm: React.FC<OpeningBalancesFormProps> = ({
                     onChange={e => update(index, { accountId: e.target.value })}
                     className={cell}
                   >
-                    <option value="">— выберите счёт —</option>
+                    <option value="">{t('opening.select_account')}</option>
                     {selectable.map(account => (
                       <option key={account.id} value={account.id}>
                         {account.code} — {account.name}
@@ -212,7 +221,7 @@ export const OpeningBalancesForm: React.FC<OpeningBalancesFormProps> = ({
                   <button
                     type="button"
                     onClick={() => removeLine(index)}
-                    aria-label="Удалить строку"
+                    aria-label={t('opening.remove_line')}
                     className="text-[var(--text-3)] hover:text-[var(--coral)] transition-colors"
                   >
                     <Icon name="close" className="w-4 h-4" />
@@ -223,20 +232,20 @@ export const OpeningBalancesForm: React.FC<OpeningBalancesFormProps> = ({
           </tbody>
           <tfoot className="bg-[var(--bg-sunken)]">
             <tr className="border-t-2 border-[var(--border-hair)] font-semibold">
-              <td className="px-3 py-2 text-[var(--text-2)]">Итого</td>
+              <td className="px-3 py-2 text-[var(--text-2)]">{t('common.total')}</td>
               <td className="px-3 py-2 text-right font-mono">{money(totals.debit)}</td>
               <td className="px-3 py-2 text-right font-mono">{money(totals.credit)}</td>
               <td />
             </tr>
             <tr>
-              <td className="px-3 pb-3 text-[var(--text-2)]">Разница</td>
+              <td className="px-3 pb-3 text-[var(--text-2)]">{t('opening.difference')}</td>
               <td
                 colSpan={2}
                 className={`px-3 pb-3 text-right font-mono ${
                   totals.balanced ? 'text-[var(--mint,#2fa98c)]' : 'text-[var(--coral)]'
                 }`}
               >
-                {totals.balanced ? 'сходится' : money(totals.difference)}
+                {totals.balanced ? t('opening.balanced') : money(totals.difference)}
               </td>
               <td />
             </tr>
@@ -247,19 +256,17 @@ export const OpeningBalancesForm: React.FC<OpeningBalancesFormProps> = ({
       {showErrors && errors.length > 0 && (
         <ul className="rounded-xl border border-[color:var(--coral)]/35 bg-[color:var(--coral)]/10 p-4 space-y-1 text-sm text-[var(--coral)]">
           {errors.map((error, index) => (
-            <li key={index}>• {error}</li>
+            <li key={index}>• {t(error.code, error.params)}</li>
           ))}
         </ul>
       )}
 
       <div className="flex items-center justify-between gap-3">
         <p className="text-xs text-[var(--text-3)] max-w-xl">
-          Каждая строка станет проводкой против служебного счёта {OPENING_ACCOUNT_CODE}
-          &nbsp;«Ввод начальных остатков». Когда дебет равен кредиту, этот счёт закрывается в ноль —
-          значит, баланс сошёлся.
+          {t('opening.hint', { code: OPENING_ACCOUNT_CODE })}
         </p>
         <Button onClick={handlePost} disabled={!totals.balanced || totals.filled === 0}>
-          {existing ? 'Перепровести' : 'Провести'}
+          {existing ? t('opening.repost') : t('opening.post')}
         </Button>
       </div>
     </div>

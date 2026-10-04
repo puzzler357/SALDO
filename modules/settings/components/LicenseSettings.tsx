@@ -99,6 +99,7 @@ export const LicenseSettings: React.FC = () => {
       <div className="flex flex-wrap gap-3">
         <Button
           variant="secondary"
+          icon="sync"
           disabled={busy}
           onClick={async () => {
             setBusy(true);
@@ -112,11 +113,9 @@ export const LicenseSettings: React.FC = () => {
             }
           }}
         >
-          <Icon name="sync" className="w-4 h-4 mr-2" />
           {t('license.action.check')}
         </Button>
-        <Button variant="primary" disabled={busy} onClick={() => run(importFile, 'license.msg.imported')}>
-          <Icon name="document-text" className="w-4 h-4 mr-2" />
+        <Button variant="primary" icon="document-text" disabled={busy} onClick={() => run(importFile, 'license.msg.imported')}>
           {t('license.action.import')}
         </Button>
         {license ? (

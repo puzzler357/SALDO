@@ -170,14 +170,24 @@ export function openingTotals(lines: OpeningBalanceLine[]): OpeningBalanceTotals
 }
 
 /**
- * Проверяет документ целиком. Возвращает человеческие сообщения: форма
- * показывает их списком, а контекст отказывается проводить, пока они есть.
+ * Найденная проблема документа. Текста здесь нет: учёт не знает, на каком
+ * языке сидит пользователь, поэтому отдаёт ключ словаря и подстановки, а
+ * формулировку подбирает интерфейс.
+ */
+export interface OpeningIssue {
+  code: string;
+  params?: Record<string, string | number>;
+}
+
+/**
+ * Проверяет документ целиком. Форма показывает находки списком, а контекст
+ * отказывается проводить, пока они есть.
  */
 export function validateOpeningBalances(
   lines: OpeningBalanceLine[],
   accounts: Account[]
-): string[] {
-  const errors: string[] = [];
+): OpeningIssue[] {
+  const errors: OpeningIssue[] = [];
   const known = new Map(accounts.map(account => [account.id, account]));
   const seen = new Set<string>();
   const opening = findOpeningAccount(accounts);
@@ -187,37 +197,47 @@ export function validateOpeningBalances(
     const debit = Number(line.debit) || 0;
     const credit = Number(line.credit) || 0;
     if (!line.accountId) {
-      if (debit !== 0 || credit !== 0) errors.push(`Строка ${row}: не выбран счёт`);
+      if (debit !== 0 || credit !== 0) {
+        errors.push({ code: 'opening.issue.no_account', params: { row } });
+      }
       return;
     }
     const account = known.get(line.accountId);
     if (!account) {
-      errors.push(`Строка ${row}: счёт не найден`);
+      errors.push({ code: 'opening.issue.unknown_account', params: { row } });
       return;
     }
     if (opening && line.accountId === opening.id) {
-      errors.push(`Строка ${row}: счёт ${OPENING_ACCOUNT_CODE} служебный, остатки на него не вводятся`);
+      errors.push({
+        code: 'opening.issue.service_account',
+        params: { row, code: OPENING_ACCOUNT_CODE },
+      });
       return;
     }
     if (debit < 0 || credit < 0) {
-      errors.push(`Строка ${row}: сумма не может быть отрицательной`);
+      errors.push({ code: 'opening.issue.negative', params: { row } });
     }
     if (debit !== 0 && credit !== 0) {
-      errors.push(`Строка ${row} (${account.code}): заполните либо дебет, либо кредит`);
+      errors.push({ code: 'opening.issue.both_sides', params: { row, code: account.code } });
     }
     if (seen.has(line.accountId)) {
-      errors.push(`Счёт ${account.code} указан дважды`);
+      errors.push({ code: 'opening.issue.duplicate', params: { code: account.code } });
     }
     seen.add(line.accountId);
   });
 
   const totals = openingTotals(lines);
   if (totals.filled === 0) {
-    errors.push('Не заполнено ни одной строки');
+    errors.push({ code: 'opening.issue.empty' });
   } else if (!totals.balanced) {
-    errors.push(
-      `Дебет и кредит не сходятся: ${totals.debit.toFixed(2)} против ${totals.credit.toFixed(2)}, разница ${totals.difference.toFixed(2)}`
-    );
+    errors.push({
+      code: 'opening.issue.unbalanced',
+      params: {
+        debit: totals.debit.toFixed(2),
+        credit: totals.credit.toFixed(2),
+        difference: totals.difference.toFixed(2),
+      },
+    });
   }
 
   return errors;

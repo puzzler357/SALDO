@@ -99,21 +99,22 @@ section('Документ начальных остатков');
     { accountId: 'cash', debit: 5000, credit: 0 },
     { accountId: 'debt', debit: 0, credit: 4000 },
   ];
-  check('перекос ловится', validateOpeningBalances(skewed, accounts).some(e => e.includes('не сходятся')));
+  check('перекос ловится',
+    validateOpeningBalances(skewed, accounts).some(e => e.code === 'opening.issue.unbalanced'));
 
   check('служебный счёт в строках запрещён',
     validateOpeningBalances([{ accountId: 'open', debit: 10, credit: 0 }], accounts)
-      .some(e => e.includes('служебный')));
+      .some(e => e.code === 'opening.issue.service_account'));
 
   check('счёт дважды — ошибка',
     validateOpeningBalances([
       { accountId: 'cash', debit: 10, credit: 0 },
       { accountId: 'cash', debit: 0, credit: 10 },
-    ], accounts).some(e => e.includes('дважды')));
+    ], accounts).some(e => e.code === 'opening.issue.duplicate'));
 
   check('обе стороны в одной строке — ошибка',
     validateOpeningBalances([{ accountId: 'cash', debit: 10, credit: 10 }], accounts)
-      .some(e => e.includes('либо дебет')));
+      .some(e => e.code === 'opening.issue.both_sides'));
 
   // Проводки документа: Дт счёта / Кт 000 и наоборот.
   const posted = [

@@ -64,7 +64,7 @@ export const Accounting: React.FC = () => {
   const handleSaveTransaction = (data: any) => {
     try {
       addTransaction(data);
-      notify('Транзакция создана', 'success');
+      notify(t('accounting.msg.tx_created'), 'success');
       setModalType(null);
       setView('journal');
     } catch (e: any) { notify(e.message, 'error'); }
@@ -73,33 +73,33 @@ export const Accounting: React.FC = () => {
   const handleSaveAccount = (data: any) => {
     try {
       addAccount(data);
-      notify('Счёт добавлен', 'success');
+      notify(t('accounting.msg.account_added'), 'success');
       setModalType(null);
     } catch (e: any) { notify(e.message, 'error'); }
   };
 
   const handleSaveRecurring = (data: any) => {
     addRecurringTemplate(data);
-    notify('Шаблон создан', 'success');
+    notify(t('accounting.msg.template_created'), 'success');
     setModalType(null);
   };
 
   const handleProcessRecurring = (template: RecurringTemplate) => {
     openConfirm(
       t('accounting.recurring'),
-      `Провести шаблон «${template.description}»?`,
+      t('accounting.confirm.recurring', { name: template.description }),
       t('common.confirm'),
       () => {
         processRecurring(template);
-        notify('Проведена регулярная операция', 'success');
+        notify(t('accounting.msg.recurring_posted'), 'success');
       }
     );
   };
 
   const handleDeleteAccount = (id: string) => {
     const success = deleteAccount(id);
-    if (!success) notify('Нельзя удалить счёт с историей или балансом', 'error');
-    else notify('Счёт удалён', 'success');
+    if (!success) notify(t('accounting.error.account_in_use'), 'error');
+    else notify(t('accounting.msg.account_deleted'), 'success');
   };
 
   const handleVoidTransaction = (id: string) => {
@@ -110,7 +110,7 @@ export const Accounting: React.FC = () => {
       () => {
         try {
           voidTransaction(id);
-          notify('Проводка аннулирована', 'warning');
+          notify(t('accounting.msg.voided'), 'warning');
         } catch (e: any) { notify(e.message, 'error'); }
       }
     );
@@ -125,8 +125,8 @@ export const Accounting: React.FC = () => {
       () => {
         let successCount = 0;
         ids.forEach((id) => { try { voidTransaction(id); successCount++; } catch {} });
-        if (successCount > 0) notify(`Аннулировано: ${successCount}`, 'warning');
-        else notify('Ни одна проводка не аннулирована', 'error');
+        if (successCount > 0) notify(t('accounting.msg.bulk_voided', { count: successCount }), 'warning');
+        else notify(t('accounting.msg.none_voided'), 'error');
       }
     );
   };
@@ -171,8 +171,8 @@ export const Accounting: React.FC = () => {
       const result = postOpeningBalances(date, lines, { replace });
       notify(
         result.removed > 0
-          ? `Остатки перепроведены: ${result.posted} строк, снято прежних ${result.removed}`
-          : `Начальные остатки проведены: ${result.posted} строк`,
+          ? t('opening.msg.reposted', { count: result.posted, removed: result.removed })
+          : t('opening.msg.posted', { count: result.posted }),
         'success'
       );
       setView('journal');

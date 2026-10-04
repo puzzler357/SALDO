@@ -23,6 +23,9 @@ import { readExcelFile } from './excel';
 export interface RowError {
   row: number;
   message: string;
+  /** Ключ словаря и подстановки, если разбор умеет говорить на языке интерфейса. */
+  code?: string;
+  params?: Record<string, string | number>;
 }
 
 export interface ParseResult<T> {
@@ -348,7 +351,12 @@ export function parseOpeningRows(
 
     const account = byCode.get(code.toUpperCase());
     if (!account) {
-      errors.push({ row: line, message: `счёт «${code}» не найден в плане счетов` });
+      errors.push({
+        row: line,
+        message: `счёт «${code}» не найден в плане счетов`,
+        code: 'opening.import.unknown_account',
+        params: { code },
+      });
       return;
     }
 
@@ -360,7 +368,12 @@ export function parseOpeningRows(
       const d = number(row.debit);
       const c = number(row.credit);
       if (d === null || c === null) {
-        errors.push({ row: line, message: `счёт ${code}: сумма не число` });
+        errors.push({
+          row: line,
+          message: `счёт ${code}: сумма не число`,
+          code: 'opening.import.not_number',
+          params: { code },
+        });
         return;
       }
       debit = d;
@@ -368,7 +381,12 @@ export function parseOpeningRows(
     } else {
       const balance = number(row.balance);
       if (balance === null) {
-        errors.push({ row: line, message: `счёт ${code}: остаток не число` });
+        errors.push({
+          row: line,
+          message: `счёт ${code}: остаток не число`,
+          code: 'opening.import.balance_not_number',
+          params: { code },
+        });
         return;
       }
       if (balance >= 0) debit = balance;
@@ -376,7 +394,12 @@ export function parseOpeningRows(
     }
 
     if (debit !== 0 && credit !== 0) {
-      errors.push({ row: line, message: `счёт ${code}: заполнены и дебет, и кредит` });
+      errors.push({
+        row: line,
+        message: `счёт ${code}: заполнены и дебет, и кредит`,
+        code: 'opening.import.both_sides',
+        params: { code },
+      });
       return;
     }
     if (debit === 0 && credit === 0) return;

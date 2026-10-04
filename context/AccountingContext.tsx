@@ -29,6 +29,7 @@ import {
 } from '../db/sql/repositories';
 import { importLegacyData } from '../db/sql/import';
 import { useLicense } from './LicenseContext';
+import { useLanguage } from './LanguageContext';
 
 interface AccountingContextType {
   accounts: Account[];
@@ -172,6 +173,9 @@ const DEFAULT_SETTINGS: SystemSettings = {
 };
 
 export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  // Проверки учёта возвращают ключи словаря, а не готовый текст: сообщение
+  // собирается здесь, на языке, который выбрал пользователь.
+  const { t } = useLanguage();
   // Every collection starts empty and is filled by the hydration effect below.
   // Reading SQLite is asynchronous, so unlike the localStorage version there is
   // no state to initialise synchronously.
@@ -502,12 +506,14 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   ): OpeningBalancesResult => {
     const SEP = String.fromCharCode(10);
     const problems = validateOpeningBalances(lines, accounts);
-    if (problems.length > 0) throw new Error(problems.join(SEP));
-    if (!date) throw new Error('Укажите дату ввода остатков');
+    if (problems.length > 0) {
+      throw new Error(problems.map(problem => t(problem.code, problem.params)).join(SEP));
+    }
+    if (!date) throw new Error(t('opening.error.no_date'));
 
     const previous = transactions.filter(tx => isOpeningEntry(tx) && tx.status !== 'VOIDED');
     if (previous.length > 0 && !options.replace) {
-      throw new Error('Начальные остатки уже введены. Откройте документ и перепроведите его.');
+      throw new Error(t('opening.error.already_posted'));
     }
 
     // Технический счёт заводится при первом проведении и дальше просто есть.
