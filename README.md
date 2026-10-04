@@ -95,10 +95,14 @@ npm start
 ## Проверки и документация
 
 ```bash
-npm run check:db     # схема и репозитории на временной базе в памяти
+npm run check:db      # схема и репозитории на временной базе в памяти
+npm run check:ledger  # сальдо по журналу, начальные остатки, разбор файлов импорта
 ```
 
-- `UserManual.md` — руководство пользователя
+- `UserManual.md` — руководство пользователя; раздел 5 — перенос с другой программы
+- `MIGRATION_SPEC.md` — ТЗ: начальные остатки и перенос данных
+- `GAS_MIGRATION_IMPLEMENTATION_PROMPT.md` — задание на реализацию по этому ТЗ
+- `LICENSING_SPEC.md`, `GAS_LICENSING_IMPLEMENTATION_PROMPT.md` — лицензирование
 - `TESTING_CHECKLIST.md`, `TESTING_LOG.md` — ручное тестирование
 - `GAS_test_scenario.md` — сквозной сценарий проверки
 
