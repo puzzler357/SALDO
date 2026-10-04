@@ -139,9 +139,15 @@ function showKey(license, key) {
 // -------------------------------------------------------------------- login
 
 function loginView() {
-  const username = h('input', { autocomplete: 'username', required: true });
+  const username = h('input', { autocomplete: 'username', required: true, placeholder: 'owner', spellcheck: 'false' });
   const password = h('input', { type: 'password', autocomplete: 'current-password', required: true });
-  const code = h('input', { inputmode: 'numeric', autocomplete: 'one-time-code', pattern: '[0-9]{6}', maxlength: 6, required: true });
+  // The field wants the six digits the authenticator shows, not the secret
+  // that was put into it once - a distinction worth spelling out, because
+  // the browser only says "use the required format".
+  const code = h('input', {
+    inputmode: 'numeric', autocomplete: 'one-time-code', pattern: '[0-9]{6}', maxlength: 6,
+    required: true, placeholder: '000000', title: 'Шесть цифр из приложения-аутентификатора'
+  });
   const form = h('form', {
     class: 'card login',
     onsubmit: async event => {
@@ -155,9 +161,10 @@ function loginView() {
     }
   },
   h('h1', {}, 'GAS License Manager'),
-  h('label', {}, 'Имя', username),
+  h('label', {}, 'Имя администратора', username),
   h('label', {}, 'Пароль', password),
-  h('label', {}, 'Код из приложения-аутентификатора', code),
+  h('label', {}, 'Одноразовый код', code,
+    h('span', { class: 'muted' }, 'Шесть цифр из приложения-аутентификатора; меняются каждые 30 секунд')),
   h('button', { class: 'primary' }, 'Войти'));
   return form;
 }
