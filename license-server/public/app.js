@@ -25,6 +25,64 @@ function h(tag, attrs = {}, ...children) {
   return el;
 }
 
+/**
+ * `h()` drops the null and false that `cond && node` leaves behind, but
+ * `replaceChildren` is the browser's own method and keeps them - on the page
+ * they read as the words "null" and "false". Children going straight into the
+ * DOM pass through here first.
+ */
+const shown = (...children) =>
+  children.flat(Infinity).filter(child => child !== null && child !== undefined && child !== false);
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+/** Иконка штрихами: тот же приём, что у Lucide, только без зависимости. */
+function icon(...paths) {
+  const el = document.createElementNS(SVG_NS, 'svg');
+  for (const [key, value] of Object.entries({
+    viewBox: '0 0 24 24', width: 18, height: 18, fill: 'none', stroke: 'currentColor',
+    'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true'
+  })) el.setAttribute(key, String(value));
+  for (const d of paths) {
+    const path = document.createElementNS(SVG_NS, 'path');
+    path.setAttribute('d', d);
+    el.append(path);
+  }
+  return el;
+}
+
+const EYE = ['M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z', 'M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z'];
+
+/**
+ * Поле пароля с кнопкой «показать».
+ *
+ * Пароль админа длинный и набирается вслепую, а второй фактор не прощает
+ * опечатку: ошибся в пароле — потратил ещё и код, который к тому моменту уже
+ * сменился. Возвращает и обёртку (её кладут в форму), и сам input — значение
+ * читают с него.
+ */
+function passwordField(attrs = {}) {
+  const input = h('input', { type: 'password', ...attrs });
+  const button = h('button', {
+    type: 'button', class: 'reveal', 'aria-pressed': 'false',
+    onclick: () => {
+      const shownNow = input.type === 'text';
+      input.type = shownNow ? 'password' : 'text';
+      button.setAttribute('aria-pressed', String(!shownNow));
+      button.setAttribute('aria-label', shownNow ? 'Показать пароль' : 'Скрыть пароль');
+      button.title = button.getAttribute('aria-label');
+      button.replaceChildren(shownNow ? icon(...EYE) : icon(...EYE, 'm3 3 18 18'));
+      // Клик по кнопке уводит фокус из поля — возвращаем его вместе с кареткой
+      // в конец, чтобы набор продолжался с того же места.
+      input.focus();
+      input.setSelectionRange(input.value.length, input.value.length);
+    }
+  }, icon(...EYE));
+  button.setAttribute('aria-label', 'Показать пароль');
+  button.title = 'Показать пароль';
+  return { field: h('div', { class: 'pw' }, input, button), input };
+}
+
 function toast(message, kind = 'ok') {
   const el = document.getElementById('toast');
   el.textContent = message;
@@ -140,7 +198,7 @@ function showKey(license, key) {
 
 function loginView() {
   const username = h('input', { autocomplete: 'username', required: true, placeholder: 'owner', spellcheck: 'false' });
-  const password = h('input', { type: 'password', autocomplete: 'current-password', required: true });
+  const password = passwordField({ autocomplete: 'current-password', required: true });
   // The field wants the six digits the authenticator shows, not the secret
   // that was put into it once - a distinction worth spelling out, because
   // the browser only says "use the required format".
@@ -153,7 +211,7 @@ function loginView() {
     onsubmit: async event => {
       event.preventDefault();
       const result = await act(() => api('POST', '/admin/api/login',
-        { username: username.value, password: password.value, code: code.value }));
+        { username: username.value, password: password.input.value, code: code.value }));
       if (result) {
         state.user = result.username;
         await start();
@@ -162,7 +220,7 @@ function loginView() {
   },
   h('h1', {}, 'GAS License Manager'),
   h('label', {}, 'Имя администратора', username),
-  h('label', {}, 'Пароль', password),
+  h('label', {}, 'Пароль', password.field),
   h('label', {}, 'Одноразовый код', code,
     h('span', { class: 'muted' }, 'Шесть цифр из приложения-аутентификатора; меняются каждые 30 секунд')),
   h('button', { class: 'primary' }, 'Войти'));
@@ -408,21 +466,21 @@ function offlineView() {
     const result = await act(() => api('POST', '/v1/offline/process', { request, ...options }), 'Выполнено');
     if (!result) return;
     if (result.file) download(result.file);
-    output.replaceChildren(
+    output.replaceChildren(...shown(
       h('div', { class: 'notice ok' }, result.file
         ? `Файл ${result.file.filename} скачан. Передайте его клиенту.`
         : 'Место освобождено.'),
       result.decision.license && h('p', {}, h('button', { class: 'link', onclick: () => {
         state.licenseId = result.decision.license.id;
         go('license');
-      } }, `Открыть лицензию ${result.decision.license.id}`)));
+      } }, `Открыть лицензию ${result.decision.license.id}`))));
     request = null;
   };
 
   function showDecision(d) {
     const r = d.request;
     output.hidden = false;
-    output.replaceChildren(
+    output.replaceChildren(...shown(
       h('h2', {}, 'Что просит файл'),
       h('dl', { class: 'facts' },
         h('dt', {}, 'Тип'), h('dd', {}, r.type),
@@ -454,7 +512,7 @@ function offlineView() {
       h('div', { class: 'row' },
         h('span', { class: 'grow' }),
         h('button', { class: 'primary', disabled: Boolean(d.blocked) || d.needs_approval || !d.action, onclick: run },
-          d.action === 'DEACTIVATE' ? 'Освободить место' : 'Выпустить файл лицензии')));
+          d.action === 'DEACTIVATE' ? 'Освободить место' : 'Выпустить файл лицензии'))));
   }
 
   const input = h('input', { type: 'file', accept: '.gasreq,.gasdeact,application/json',
