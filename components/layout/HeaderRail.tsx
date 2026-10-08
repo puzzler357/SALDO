@@ -29,7 +29,7 @@ function pageTitle(path: string, t: (key: string) => string) {
     '/pos': t('nav.pos'),
   };
 
-  return map[path] || 'GAS';
+  return map[path] || 'SALDO';
 }
 
 export function HeaderRail({ currentPath, onOpenNav }: HeaderRailProps) {

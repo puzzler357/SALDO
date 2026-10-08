@@ -1,14 +1,14 @@
 /**
- * GAS LAN sync server: relays operations between the GAS installations of one
+ * SALDO LAN sync server: relays operations between the SALDO installations of one
  * office.
  *
  * Every device proves itself before it may send or receive anything
  * (LICENSING_SPEC.md 12.3). On connection the server sends a random
- * challenge; GAS answers with its licence file and the challenge signed by
+ * challenge; SALDO answers with its licence file and the challenge signed by
  * its device key (src-tauri/src/license/sync_proof.rs). The server accepts it
  * only when:
  *
- *   - the licence is signed by a key GAS itself trusts (license-keys.json),
+ *   - the licence is signed by a key SALDO itself trusts (license-keys.json),
  *   - the challenge is signed by the device key named in that licence,
  *   - the licence is within its paid and trusted dates,
  *   - it belongs to this office's customer - fixed by GAS_SYNC_CUSTOMER_ID,
@@ -54,7 +54,7 @@ function verifyProof(proof, challenge, keys, now = new Date()) {
   if (!signedByVendor) throw new Error('Подпись лицензии неверна');
 
   const license = JSON.parse(bytes.toString('utf8'));
-  if (license.v !== 1 || license.product !== 'GAS' || !license.activation) throw new Error('Это не лицензия GAS');
+  if (license.v !== 1 || license.product !== 'GAS' || !license.activation) throw new Error('Это не лицензия SALDO');
 
   const devicePubkey = license.activation.device_pubkey;
   const signedByDevice = crypto.verify(null, Buffer.from(DOMAIN + challenge), publicKey(devicePubkey),

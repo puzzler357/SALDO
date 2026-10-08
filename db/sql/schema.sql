@@ -1,4 +1,4 @@
--- GAS SQLite schema. Applied on every start: by the Rust shell on desktop
+-- SALDO SQLite schema. Applied on every start: by the Rust shell on desktop
 -- (src-tauri/src/db/schema.rs), by db/sql/connection.ts in the browser.
 -- Raise the version whenever the shape of a table changes.
 -- schema_version: 2

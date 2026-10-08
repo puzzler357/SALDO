@@ -1,4 +1,4 @@
-# 🚀 Quick Start Guide - GAS Sync Server
+# 🚀 Quick Start Guide - SALDO Sync Server
 
 ## Запуск сервера синхронизации
 

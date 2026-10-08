@@ -45,7 +45,7 @@ Installing Express dependencies (40+ packages):
 
 ## ✅ What's Working
 
-While we wait, the main GAS application is **fully functional**:
+While we wait, the main SALDO application is **fully functional**:
 - ✅ Running on http://localhost:3000
 - ✅ All 11 modules with Dexie.js
 - ✅ Skeleton loading states
@@ -131,7 +131,7 @@ Successful downloads: 0 (only cached, not installed to node_modules)
 
 **Main Application Status:** FULLY FUNCTIONAL ✅
 
-The GAS application does **NOT require** the sync server for:
+The SALDO application does **NOT require** the sync server for:
 - ✅ Local development
 - ✅ Testing all 11 modules
 - ✅ Data persistence (Dexie.js/IndexedDB)

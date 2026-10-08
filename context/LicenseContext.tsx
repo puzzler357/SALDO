@@ -168,7 +168,7 @@ export const LicenseProvider: React.FC<{ children: React.ReactNode }> = ({ child
     const path = await open({
       multiple: false,
       directory: false,
-      filters: [{ name: 'GAS', extensions: ['gaslic', 'gasclock'] }]
+      filters: [{ name: 'SALDO', extensions: ['gaslic', 'gasclock'] }]
     });
     if (typeof path !== 'string') return false;
     try {
@@ -184,7 +184,7 @@ export const LicenseProvider: React.FC<{ children: React.ReactNode }> = ({ child
     const { save } = await import('@tauri-apps/plugin-dialog');
     const path = await save({
       defaultPath: kind === 'ACTIVATE' ? 'activation_request.gasreq' : 'rebind_request.gasreq',
-      filters: [{ name: 'GAS', extensions: ['gasreq'] }]
+      filters: [{ name: 'SALDO', extensions: ['gasreq'] }]
     });
     if (!path) return false;
     try {
@@ -202,7 +202,7 @@ export const LicenseProvider: React.FC<{ children: React.ReactNode }> = ({ child
       const { save } = await import('@tauri-apps/plugin-dialog');
       path = await save({
         defaultPath: 'deactivation_proof.gasdeact',
-        filters: [{ name: 'GAS', extensions: ['gasdeact'] }]
+        filters: [{ name: 'SALDO', extensions: ['gasdeact'] }]
       });
       if (!path) return false;
     }

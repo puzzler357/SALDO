@@ -124,7 +124,7 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({ invoice, settings })
 
       {/* ── Footer (print only) ── */}
       <div className="absolute bottom-0 left-0 hidden w-full pb-6 text-center text-[10px] text-black/35 print:block">
-        Сгенерировано в системе GAS • {new Date().toLocaleString('ru-RU')}
+        Сгенерировано в системе SALDO • {new Date().toLocaleString('ru-RU')}
       </div>
     </div>
   );

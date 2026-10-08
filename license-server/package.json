@@ -1,8 +1,8 @@
 {
-  "name": "gas-license-server",
+  "name": "saldo-license-server",
   "private": true,
   "type": "module",
-  "description": "GAS licence server and License Manager (LICENSING_SPEC.md 10)",
+  "description": "SALDO licence server and License Manager (LICENSING_SPEC.md 10)",
   "engines": {
     "node": ">=22.18"
   },

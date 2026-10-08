@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import saldoLogo from '../../assets/saldo-logo.png';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { Icon } from '../../components/Icons';
@@ -248,33 +249,20 @@ export const Login: React.FC = () => {
           )}
 
           {/* Logo */}
-          <div
+          <img
+            src={saldoLogo}
+            alt="SALDO"
+            draggable={false}
             style={{
-              width: 56,
-              height: 56,
-              borderRadius: 'var(--radius-lg)',
-              background: 'var(--iris-soft)',
-              border: '1px solid var(--border-hair)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
+              width: 72,
+              height: 72,
+              objectFit: 'contain',
+              display: 'block',
               margin: '0 auto 16px',
               position: 'relative',
               zIndex: 1,
             }}
-          >
-            <span
-              style={{
-                fontFamily: 'var(--font-mono)',
-                fontSize: 24,
-                fontWeight: 700,
-                color: 'var(--iris)',
-                letterSpacing: '-0.02em',
-              }}
-            >
-              G
-            </span>
-          </div>
+          />
 
           <h1
             style={{
@@ -287,7 +275,7 @@ export const Login: React.FC = () => {
               zIndex: 1,
             }}
           >
-            Global Accounting System
+            SALDO
           </h1>
           <p
             style={{
@@ -589,7 +577,7 @@ export const Login: React.FC = () => {
               textTransform: 'uppercase',
             }}
           >
-            GAS v2.0 · ENTERPRISE
+            SALDO v2.0 · ENTERPRISE
           </span>
         </div>
       </div>

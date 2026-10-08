@@ -1,6 +1,6 @@
-# GAS Sync Server
+# SALDO Sync Server
 
-Node.js WebSocket server для real-time синхронизации данных GAS между устройствами в локальной сети.
+Node.js WebSocket server для real-time синхронизации данных SALDO между устройствами в локальной сети.
 
 ## Установка
 
@@ -119,13 +119,13 @@ Health check
 
 ```ini
 [Unit]
-Description=GAS LAN Sync Server
+Description=SALDO LAN Sync Server
 After=network.target
 
 [Service]
 Type=simple
 User=www-data
-WorkingDirectory=/path/to/GAS_last/server
+WorkingDirectory=/path/to/SALDO/server
 ExecStart=/usr/bin/node index.js
 Restart=always
 RestartSec=10
@@ -190,7 +190,7 @@ MIT
 ## Допуск устройств (с этапа 7 лицензирования)
 
 Сервер больше не принимает подключения от кого угодно. При подключении он выдаёт
-случайный вызов; GAS отвечает файлом лицензии и вызовом, подписанным ключом
+случайный вызов; SALDO отвечает файлом лицензии и вызовом, подписанным ключом
 устройства. Устройство допускается, только если:
 
 - лицензия подписана ключом продавца (`src-tauri/license-keys.json`);
@@ -212,9 +212,9 @@ MIT
 | --- | --- |
 | `GAS_SYNC_CUSTOMER_ID` | клиент офиса, `CUST-…` |
 | `GAS_LICENSE_KEYS` | файл с публичными ключами продавца (по умолчанию `../src-tauri/license-keys.json`) |
-| `GAS_SYNC_ACCEPT_DEV=1` | принимать лицензии на dev-ключе — только для проверки с отладочной сборкой GAS |
+| `GAS_SYNC_ACCEPT_DEV=1` | принимать лицензии на dev-ключе — только для проверки с отладочной сборкой SALDO |
 
-Браузерная версия GAS подключиться не сможет: ключ устройства есть только в
+Браузерная версия SALDO подключиться не сможет: ключ устройства есть только в
 настольной версии.
 
 Проверки: `npm test`.

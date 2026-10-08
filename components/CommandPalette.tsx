@@ -424,7 +424,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ onOpenHelp }) =>
           <span>
             {t('cmd.footer.nav')} <b>↑↓</b>, {t('cmd.footer.select')} <b>Enter</b>, sheet <b>{systemKeyLabel}+Enter</b>, tab <b>Shift+Enter</b>
           </span>
-          <span className="font-medium text-[var(--text-1)]">GAS v2.0</span>
+          <span className="font-medium text-[var(--text-1)]">SALDO v2.0</span>
         </div>
       </div>
     </div>

@@ -62,7 +62,7 @@ export function totpAt(secret: string, step: number): string {
 export const currentStep = (now: Date) => Math.floor(now.getTime() / 1000 / TOTP_STEP);
 
 export function otpauthUri(username: string, secret: string): string {
-  return `otpauth://totp/GAS%20License%20Manager:${encodeURIComponent(username)}?secret=${secret}&issuer=GAS%20License%20Manager`;
+  return `otpauth://totp/SALDO%20License%20Manager:${encodeURIComponent(username)}?secret=${secret}&issuer=SALDO%20License%20Manager`;
 }
 
 /**

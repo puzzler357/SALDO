@@ -138,7 +138,7 @@ export const BillPaper: React.FC<BillPaperProps> = ({ bill, settings }) => {
 
       {/* ── Footer (print only) ── */}
       <div className="absolute bottom-0 left-0 hidden w-full pb-6 text-center text-[10px] text-black/35 print:block">
-        Документ системы GAS • {new Date().toLocaleString('ru-RU')}
+        Документ системы SALDO • {new Date().toLocaleString('ru-RU')}
       </div>
     </div>
   );

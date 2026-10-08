@@ -1,5 +1,5 @@
 {
-  "name": "copy-of-global-accounting-system-(gas)",
+  "name": "saldo",
   "private": true,
   "version": "1.0.0",
   "type": "module",
@@ -13,8 +13,7 @@
     "tauri:dev": "tauri dev",
     "tauri:build": "tauri build",
     "tauri:build:debug": "tauri build --debug",
-    "tauri:icon:classic": "npx tauri icon src-tauri/icons/app-icon-classic.svg",
-    "tauri:icon:minimal": "npx tauri icon src-tauri/icons/app-icon-minimal.svg",
+    "tauri:icon": "npx tauri icon src-tauri/icons/app-icon.png",
     "tauri:build:classic": "powershell -ExecutionPolicy Bypass -File scripts/build-tauri-variant.ps1 -Variant classic",
     "tauri:build:minimal": "powershell -ExecutionPolicy Bypass -File scripts/build-tauri-variant.ps1 -Variant minimal",
     "check:db": "node scripts/run-check-db.mjs",

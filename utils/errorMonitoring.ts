@@ -358,7 +358,7 @@ export function downloadErrorLogs(): void {
   
   const a = document.createElement('a');
   a.href = url;
-  a.download = `gas-errors-${new Date().toISOString().split('T')[0]}.json`;
+  a.download = `saldo-errors-${new Date().toISOString().split('T')[0]}.json`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);

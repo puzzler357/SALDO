@@ -1,4 +1,5 @@
 import React from 'react';
+import saldoLogo from '../assets/saldo-logo.png';
 import { MENU_ITEMS } from '../constants';
 import { Icon } from './Icons';
 import { useTheme } from '../hooks/useTheme';
@@ -143,13 +144,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen, currentPage
         <div className="relative flex h-20 items-center overflow-hidden border-b border-[var(--border-hair)] bg-gradient-to-r from-transparent via-[color:rgba(91,107,255,0.05)] to-transparent px-6">
           <div className="absolute inset-0 bg-grid-pattern opacity-10 pointer-events-none"></div>
           <div className="flex items-center space-x-3 z-10">
-            <div className="relative flex h-10 w-10 items-center justify-center overflow-hidden rounded-lg border border-[var(--border-hair)] bg-[color:rgba(91,107,255,0.1)] group">
-              <div className="absolute inset-0 bg-[color:rgba(91,107,255,0.18)] blur-md transition-all duration-500 group-hover:bg-[color:rgba(91,107,255,0.28)]"></div>
-              <span className="relative z-10 font-mono text-xl font-bold text-[var(--iris)]">G</span>
-            </div>
+            <img src={saldoLogo} alt="SALDO" className="h-10 w-10 shrink-0 rounded-lg object-contain" draggable={false} />
             <div>
-              <span className="block text-lg font-bold tracking-tight text-[var(--text-1)]">GAS</span>
-              <span className="font-mono text-[10px] uppercase tracking-widest text-[var(--text-3)]">Enterprise</span>
+              <span className="block text-lg font-bold tracking-tight text-[var(--text-1)]">SALDO</span>
+              <span className="font-mono text-[10px] uppercase tracking-widest text-[var(--text-3)]">{t('brand.tagline')}</span>
             </div>
           </div>
         </div>
@@ -252,7 +250,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen, currentPage
           </button>
 
           <div className="text-center font-mono text-[10px] tracking-widest text-[var(--text-3)]/80">
-            GAS v2.0 // SENTINEL
+            SALDO v2.0 // SENTINEL
           </div>
         </div>
       </aside>

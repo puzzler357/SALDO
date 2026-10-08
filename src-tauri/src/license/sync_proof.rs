@@ -1,7 +1,7 @@
 //! Proof for the office sync server (LICENSING_SPEC.md 12.3): "this device
 //! holds a valid licence of this company".
 //!
-//! The sync server sends a random challenge; GAS answers with its licence
+//! The sync server sends a random challenge; SALDO answers with its licence
 //! file and the challenge signed by the device key. The server checks the
 //! vendor's signature on the licence, the device's signature on the
 //! challenge, the dates, and that every device belongs to one customer. Only

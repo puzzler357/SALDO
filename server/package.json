@@ -1,7 +1,7 @@
 {
-  "name": "gas-sync-server",
+  "name": "saldo-sync-server",
   "version": "1.0.0",
-  "description": "GAS LAN Sync Server - WebSocket synchronization server for Global Accounting System",
+  "description": "SALDO LAN Sync Server - WebSocket synchronization server for SALDO",
   "main": "index.js",
   "scripts": {
     "start": "node index.js",
