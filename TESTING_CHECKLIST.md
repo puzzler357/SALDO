@@ -147,7 +147,7 @@
 1. Открыть DevTools (F12)
 2. Перейти на вкладку "Application" (Chrome) или "Storage" (Firefox)
 3. Найти раздел "IndexedDB"
-4. Развернуть базу данных "GAS_DB" или "accounting_db"
+4. Развернуть базу данных "SALDO_DB" или "accounting_db"
 5. **Expected Tables:**
    - `inventory` - все созданные товары
    - `assets` - все созданные активы

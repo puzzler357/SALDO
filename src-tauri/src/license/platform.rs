@@ -16,7 +16,7 @@ pub trait Platform: Send + Sync {
     fn protect(&self, data: &[u8]) -> Result<Vec<u8>, String>;
     fn unprotect(&self, data: &[u8]) -> Result<Vec<u8>, String>;
 
-    /// The protected vault in HKCU\Software\GAS\License.
+    /// The protected vault in HKCU\Software\SALDO\License.
     fn vault_read(&self) -> Option<Vec<u8>>;
     fn vault_write(&self, data: &[u8]) -> Result<(), String>;
 }
@@ -38,7 +38,7 @@ mod windows_platform {
     use winreg::enums::HKEY_CURRENT_USER;
     use winreg::{RegKey, RegValue};
 
-    const VAULT_KEY: &str = r"Software\GAS\License";
+    const VAULT_KEY: &str = r"Software\SALDO\License";
     const VAULT_VALUE: &str = "Vault";
 
     #[derive(Default)]

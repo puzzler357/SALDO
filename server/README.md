@@ -115,7 +115,7 @@ Health check
 
 ### Systemd Service
 
-Создайте файл `/etc/systemd/system/gas-sync.service`:
+Создайте файл `/etc/systemd/system/saldo-sync.service`:
 
 ```ini
 [Unit]
@@ -137,15 +137,15 @@ WantedBy=multi-user.target
 
 Запуск:
 ```bash
-sudo systemctl enable gas-sync
-sudo systemctl start gas-sync
-sudo systemctl status gas-sync
+sudo systemctl enable saldo-sync
+sudo systemctl start saldo-sync
+sudo systemctl status saldo-sync
 ```
 
 ### Nginx Reverse Proxy
 
 ```nginx
-upstream gas_sync {
+upstream saldo_sync {
     server 127.0.0.1:3000;
 }
 
@@ -154,7 +154,7 @@ server {
     server_name sync.yourcompany.com;
 
     location / {
-        proxy_pass http://gas_sync;
+        proxy_pass http://saldo_sync;
         proxy_http_version 1.1;
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection "upgrade";
@@ -198,7 +198,7 @@ MIT
 - лицензия действует по датам (оплата с льготными днями, срок файла);
 - лицензия принадлежит клиенту этого офиса.
 
-Клиент офиса задаётся переменной `GAS_SYNC_CUSTOMER_ID` (номер вида `CUST-000001`
+Клиент офиса задаётся переменной `SALDO_SYNC_CUSTOMER_ID` (номер вида `CUST-000001`
 из License Manager). Если она не задана, первое устройство, прошедшее проверку,
 закрепляет своего клиента в файле `sync-customer.json` рядом с сервером; чтобы
 сменить клиента, удалите этот файл.
@@ -210,9 +210,9 @@ MIT
 
 | Переменная | Значение |
 | --- | --- |
-| `GAS_SYNC_CUSTOMER_ID` | клиент офиса, `CUST-…` |
-| `GAS_LICENSE_KEYS` | файл с публичными ключами продавца (по умолчанию `../src-tauri/license-keys.json`) |
-| `GAS_SYNC_ACCEPT_DEV=1` | принимать лицензии на dev-ключе — только для проверки с отладочной сборкой SALDO |
+| `SALDO_SYNC_CUSTOMER_ID` | клиент офиса, `CUST-…` |
+| `SALDO_LICENSE_KEYS` | файл с публичными ключами продавца (по умолчанию `../src-tauri/license-keys.json`) |
+| `SALDO_SYNC_ACCEPT_DEV=1` | принимать лицензии на dev-ключе — только для проверки с отладочной сборкой SALDO |
 
 Браузерная версия SALDO подключиться не сможет: ключ устройства есть только в
 настольной версии.

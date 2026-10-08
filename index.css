@@ -129,9 +129,9 @@
     --dur-shimmer: 1200ms;
 
     /* Backward compatibility */
-    --gas-primary: var(--iris);
-    --gas-secondary: var(--mint);
-    --gas-accent: var(--amber);
+    --saldo-primary: var(--iris);
+    --saldo-secondary: var(--mint);
+    --saldo-accent: var(--amber);
   }
 
   .dark {

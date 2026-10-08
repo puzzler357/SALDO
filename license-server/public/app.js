@@ -95,7 +95,7 @@ function toast(message, kind = 'ok') {
 async function api(method, url, body) {
   const res = await fetch(url, {
     method,
-    headers: { 'content-type': 'application/json', 'X-GAS-LM': '1' },
+    headers: { 'content-type': 'application/json', 'X-SALDO-LM': '1' },
     body: body === undefined ? undefined : JSON.stringify(body),
     credentials: 'same-origin'
   });
@@ -364,7 +364,7 @@ async function licenseView() {
     const values = await ask('Разблокировка часов', [
       { note: 'Для офлайн-клиента в состоянии «часы переведены назад» (ТЗ 6.3). Отметка времени клиента будет заменена указанной датой.' },
       { name: 'high_water_to', label: 'Новая отметка времени', type: 'date', value: new Date().toISOString().slice(0, 10) }
-    ], 'Выпустить .gasclock');
+    ], 'Выпустить .saldoclock');
     if (!values) return;
     const file = await act(() => api('POST', `/admin/api/activations/${activation.id}/clock-reset`,
       { high_water_to: `${values.high_water_to}T00:00:00Z` }), 'Файл разблокировки выпущен');
@@ -410,7 +410,7 @@ async function licenseView() {
           ? h('div', { class: 'row' },
               a.status === 'FORK_SUSPECTED' && h('button', { onclick: () => clearFork(a) }, 'Снять подозрение'),
               h('button', { onclick: () => issue(a) }, 'Выпустить файл'),
-              h('button', { onclick: () => clockReset(a) }, '.gasclock'),
+              h('button', { onclick: () => clockReset(a) }, '.saldoclock'),
               h('button', { class: 'danger', onclick: () => release(a) }, 'Освободить'))
           : '' }
       ], d.activations)),
@@ -515,7 +515,7 @@ function offlineView() {
           d.action === 'DEACTIVATE' ? 'Освободить место' : 'Выпустить файл лицензии'))));
   }
 
-  const input = h('input', { type: 'file', accept: '.gasreq,.gasdeact,application/json',
+  const input = h('input', { type: 'file', accept: '.saldoreq,.saldodeact,application/json',
     onchange: async event => {
       const file = event.target.files[0];
       if (!file) return;
@@ -533,7 +533,7 @@ function offlineView() {
   return [
     h('section', { class: 'card' },
       h('h2', {}, 'Офлайн-файлы'),
-      h('p', { class: 'muted' }, 'Загрузите файл запроса (.gasreq) или подтверждение деактивации (.gasdeact), полученный от клиента. Сначала будет показано, что он просит; ничего не меняется до подтверждения.'),
+      h('p', { class: 'muted' }, 'Загрузите файл запроса (.saldoreq) или подтверждение деактивации (.saldodeact), полученный от клиента. Сначала будет показано, что он просит; ничего не меняется до подтверждения.'),
       input),
     output
   ];

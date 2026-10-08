@@ -27,7 +27,7 @@ export interface ErrorStats {
   recentErrors: ErrorLog[];
 }
 
-const ERROR_STORAGE_KEY = 'gas_errors';
+const ERROR_STORAGE_KEY = 'saldo_errors';
 const MAX_STORED_ERRORS = 50;
 /** Cap on one stringified console argument, so a big object cannot fill the store. */
 const MAX_LOGGED_VALUE = 500;

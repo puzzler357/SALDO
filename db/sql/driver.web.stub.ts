@@ -7,7 +7,7 @@
  * and extracting `dist/` from the installer and serving it statically runs the
  * whole application with no Rust behind it, and therefore no licence check.
  *
- * `vite.config.ts` aliases './driver.web' to this file whenever GAS_TARGET is
+ * `vite.config.ts` aliases './driver.web' to this file whenever SALDO_TARGET is
  * 'desktop', which drops that subtree from the output. Nothing should reach
  * the code below: the desktop shell always resolves to the Tauri driver.
  */

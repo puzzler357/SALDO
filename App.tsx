@@ -130,7 +130,7 @@ const AppLayout: React.FC = () => {
 
   // Check for first visit
   useEffect(() => {
-    const hasSeenWelcome = localStorage.getItem('gas_seen_welcome');
+    const hasSeenWelcome = localStorage.getItem('saldo_seen_welcome');
     if (!hasSeenWelcome) {
       setTimeout(() => setShowWelcome(true), 500);
     }
@@ -138,7 +138,7 @@ const AppLayout: React.FC = () => {
 
   const handleCloseWelcome = () => {
     setShowWelcome(false);
-    localStorage.setItem('gas_seen_welcome', 'true');
+    localStorage.setItem('saldo_seen_welcome', 'true');
   };
 
   // Register Global Hotkeys

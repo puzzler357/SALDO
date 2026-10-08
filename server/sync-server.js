@@ -11,7 +11,7 @@
  *   - the licence is signed by a key SALDO itself trusts (license-keys.json),
  *   - the challenge is signed by the device key named in that licence,
  *   - the licence is within its paid and trusted dates,
- *   - it belongs to this office's customer - fixed by GAS_SYNC_CUSTOMER_ID,
+ *   - it belongs to this office's customer - fixed by SALDO_SYNC_CUSTOMER_ID,
  *     or by the first device that proves itself, remembered on disk.
  *
  * Until then a connection can do nothing but authenticate, and it is dropped
@@ -28,7 +28,7 @@ const express = require('express');
 const cors = require('cors');
 const { Server } = require('socket.io');
 
-const DOMAIN = 'GAS-sync-v1\n';
+const DOMAIN = 'SALDO-sync-v1\n';
 const AUTH_TIMEOUT_MS = 30_000;
 const MAX_HISTORY = 1000;
 const ROOM = 'office';
@@ -54,7 +54,7 @@ function verifyProof(proof, challenge, keys, now = new Date()) {
   if (!signedByVendor) throw new Error('Подпись лицензии неверна');
 
   const license = JSON.parse(bytes.toString('utf8'));
-  if (license.v !== 1 || license.product !== 'GAS' || !license.activation) throw new Error('Это не лицензия SALDO');
+  if (license.v !== 1 || license.product !== 'SALDO' || !license.activation) throw new Error('Это не лицензия SALDO');
 
   const devicePubkey = license.activation.device_pubkey;
   const signedByDevice = crypto.verify(null, Buffer.from(DOMAIN + challenge), publicKey(devicePubkey),

@@ -1,5 +1,5 @@
 {
-  "name": "gas-license",
+  "name": "saldo-license",
   "private": true,
   "type": "module",
   "main": "cli.js",

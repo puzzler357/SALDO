@@ -3,19 +3,19 @@
  * prove before it may sync.
  *
  *   PORT, HOST              where to listen (default 3000 on 0.0.0.0)
- *   GAS_SYNC_CUSTOMER_ID    the office's customer id (CUST-...); without it the
+ *   SALDO_SYNC_CUSTOMER_ID    the office's customer id (CUST-...); without it the
  *                           first device that proves itself fixes it
- *   GAS_LICENSE_KEYS        licence public keys (default ../src-tauri/license-keys.json)
- *   GAS_SYNC_ACCEPT_DEV=1   also accept licences signed with the dev key (testing only)
+ *   SALDO_LICENSE_KEYS        licence public keys (default ../src-tauri/license-keys.json)
+ *   SALDO_SYNC_ACCEPT_DEV=1   also accept licences signed with the dev key (testing only)
  */
 
 require('dotenv').config();
 const { createSyncServer } = require('./sync-server');
 
 const { httpServer } = createSyncServer({
-  customerId: process.env.GAS_SYNC_CUSTOMER_ID || undefined,
-  keyFiles: process.env.GAS_LICENSE_KEYS ? [process.env.GAS_LICENSE_KEYS] : undefined,
-  acceptDevKey: process.env.GAS_SYNC_ACCEPT_DEV === '1'
+  customerId: process.env.SALDO_SYNC_CUSTOMER_ID || undefined,
+  keyFiles: process.env.SALDO_LICENSE_KEYS ? [process.env.SALDO_LICENSE_KEYS] : undefined,
+  acceptDevKey: process.env.SALDO_SYNC_ACCEPT_DEV === '1'
 });
 
 const PORT = process.env.PORT || 3000;

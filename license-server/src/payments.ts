@@ -8,11 +8,11 @@
  *
  *   POST /v1/payments/<source>
  *   Content-Type: application/json
- *   X-GAS-Signature: t=<unix seconds>,v1=<hex HMAC-SHA256(secret, "<t>.<raw body>")>
+ *   X-SALDO-Signature: t=<unix seconds>,v1=<hex HMAC-SHA256(secret, "<t>.<raw body>")>
  *
  *   { "payment_id": "unique in the sender",           required
- *     "license_id": "GAS-2026-000001",                one of these two
- *     "license_key": "GAS-XXXXX-XXXXX-XXXXX-XXXXX",
+ *     "license_id": "SALDO-2026-000001",                one of these two
+ *     "license_key": "SALDO-XXXXX-XXXXX-XXXXX-XXXXX",
  *     "periods": 1,                                   terms paid for, default 1
  *     "amount": 1200, "currency": "TMT",              for the books, optional
  *     "paid_at": "2026-10-01T09:30:00Z" }             default: now

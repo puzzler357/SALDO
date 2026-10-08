@@ -86,7 +86,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ onOpenHelp }) =>
   const persistRecent = (id: string) => {
     setRecentIds(prev => {
       const next = [id, ...prev.filter(item => item !== id)].slice(0, 8);
-      localStorage.setItem('gas.command.recent', JSON.stringify(next));
+      localStorage.setItem('saldo.command.recent', JSON.stringify(next));
       return next;
     });
   };
@@ -112,11 +112,11 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ onOpenHelp }) =>
     };
 
     window.addEventListener('keydown', handleKeyDown);
-    window.addEventListener('gas:open-command-palette', handleOpenEvent);
+    window.addEventListener('saldo:open-command-palette', handleOpenEvent);
 
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
-      window.removeEventListener('gas:open-command-palette', handleOpenEvent);
+      window.removeEventListener('saldo:open-command-palette', handleOpenEvent);
     };
   }, [isOpen]);
 
@@ -133,7 +133,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ onOpenHelp }) =>
     }
 
     try {
-      const raw = localStorage.getItem('gas.command.recent');
+      const raw = localStorage.getItem('saldo.command.recent');
       const parsed = raw ? (JSON.parse(raw) as string[]) : [];
       setRecentIds(Array.isArray(parsed) ? parsed : []);
     } catch {

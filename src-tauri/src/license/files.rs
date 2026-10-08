@@ -1,5 +1,5 @@
-//! The file exchange (5.1, 5.3, 7.2): `.gasreq` out, `.gaslic` and `.gasclock`
-//! in, `.gasdeact` out. The same checks apply whether a licence came from the
+//! The file exchange (5.1, 5.3, 7.2): `.saldoreq` out, `.saldolic` and `.saldoclock`
+//! in, `.saldodeact` out. The same checks apply whether a licence came from the
 //! network or from a USB stick - there is one install path.
 
 use std::fs;
@@ -73,7 +73,7 @@ impl LicenseManager {
     /// reinstalled Windows. The key made here is what the vendor's file will
     /// be bound to.
     pub fn export_request(&self, kind: RequestType, license_key: Option<String>, path: &Path) -> OpResult<StatusView> {
-        require_extension(path, "gasreq")?;
+        require_extension(path, "saldoreq")?;
         let _op = lock(&self.op);
         let now = self.platform.now();
 
@@ -112,7 +112,7 @@ impl LicenseManager {
         Ok(self.refresh_locked())
     }
 
-    /// Checks and installs a `.gaslic` or `.gasclock`.
+    /// Checks and installs a `.saldolic` or `.saldoclock`.
     pub fn import(&self, path: &Path) -> OpResult<StatusView> {
         let bytes = fs::read(path).map_err(|e| format!("Не удалось прочитать файл: {e}"))?;
         self.import_bytes(&bytes)
@@ -280,7 +280,7 @@ impl LicenseManager {
     /// licence and the key are removed. The proof is a DEACTIVATE request, so
     /// the server reads it with the same code as every other request.
     pub fn deactivate(&self, path: &Path) -> OpResult<StatusView> {
-        require_extension(path, "gasdeact")?;
+        require_extension(path, "saldodeact")?;
         let _op = lock(&self.op);
         let now = self.platform.now();
         let license = self.installed_license().ok_or("Нет установленной лицензии")?;

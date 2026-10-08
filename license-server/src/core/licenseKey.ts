@@ -1,5 +1,5 @@
 /**
- * Licence keys, `GAS-XXXXX-XXXXX-XXXXX-XXXXX` (10.1).
+ * Licence keys, `SALDO-XXXXX-XXXXX-XXXXX-XXXXX` (10.1).
  *
  * Crockford base32, so the characters people confuse (O/0, I/L/1) read the
  * same. The last character is a Luhn mod 32 check symbol: a mistyped key is
@@ -16,6 +16,7 @@ import crypto from 'node:crypto';
 
 const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 const RANDOM_CHARS = 19;
+const PREFIX = 'SALDO';
 
 function checkSymbol(body: string): string {
   // Luhn mod N over the code points of the alphabet.
@@ -31,7 +32,7 @@ function checkSymbol(body: string): string {
 }
 
 function group(chars: string): string {
-  return `GAS-${chars.match(/.{5}/g)!.join('-')}`;
+  return `${PREFIX}-${chars.match(/.{5}/g)!.join('-')}`;
 }
 
 export function generateLicenseKey(): string {
@@ -46,9 +47,9 @@ export function generateLicenseKey(): string {
  */
 export function normalizeLicenseKey(input: string): string | null {
   let chars = input.toUpperCase().replace(/[\s-]/g, '');
-  // The prefix is optional, and the body itself may start with "GAS", so it
-  // is recognised by length rather than by its letters.
-  if (chars.length === RANDOM_CHARS + 1 + 3 && chars.startsWith('GAS')) chars = chars.slice(3);
+  // The prefix is optional. It is recognised by length as well as by its
+  // letters, before the look-alike letters (O, L) are folded into digits.
+  if (chars.length === RANDOM_CHARS + 1 + PREFIX.length && chars.startsWith(PREFIX)) chars = chars.slice(PREFIX.length);
   chars = chars.replace(/O/g, '0').replace(/[IL]/g, '1');
   if (chars.length !== RANDOM_CHARS + 1) return null;
   if ([...chars].some(c => !ALPHABET.includes(c))) return null;
@@ -57,5 +58,5 @@ export function normalizeLicenseKey(input: string): string | null {
 }
 
 export function hashLicenseKey(normalized: string): string {
-  return crypto.createHash('sha256').update(`GAS-key-v1:${normalized}`).digest('hex');
+  return crypto.createHash('sha256').update(`SALDO-key-v1:${normalized}`).digest('hex');
 }

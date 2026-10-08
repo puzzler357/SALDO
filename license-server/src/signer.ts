@@ -13,19 +13,19 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Signer } from './core/envelope.ts';
 
-const DEV_KEY = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../tools/gas-license/dev/dev.key');
+const DEV_KEY = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../tools/saldo-license/dev/dev.key');
 
 export function loadSigner(env: NodeJS.ProcessEnv = process.env): Signer | null {
-  if (env.GAS_DEV_SIGNING === '1') {
+  if (env.SALDO_DEV_SIGNING === '1') {
     // Accepted only by debug builds of SALDO (src-tauri/src/license/keys.rs).
     return { kid: 'dev', key: crypto.createPrivateKey(fs.readFileSync(DEV_KEY)) };
   }
-  const file = env.GAS_SIGNING_KEY;
-  const kid = env.GAS_SIGNING_KID;
+  const file = env.SALDO_SIGNING_KEY;
+  const kid = env.SALDO_SIGNING_KID;
   if (!file || !kid) return null;
   const key = crypto.createPrivateKey({
     key: fs.readFileSync(file),
-    passphrase: env.GAS_SIGNING_PASSPHRASE ?? ''
+    passphrase: env.SALDO_SIGNING_PASSPHRASE ?? ''
   });
   if (key.asymmetricKeyType !== 'ed25519') throw new Error(`${file} is not an Ed25519 key`);
   return { kid, key };

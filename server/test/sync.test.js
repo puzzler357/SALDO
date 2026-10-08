@@ -17,7 +17,7 @@ const day = 86_400_000;
 function device(customerId, { paidUntil = new Date(Date.now() + 30 * day), signer = vendor.privateKey } = {}) {
   const key = crypto.generateKeyPairSync('ed25519');
   const payload = Buffer.from(JSON.stringify({
-    v: 1, product: 'GAS', license_id: 'GAS-2026-000001', revision: 1, customer_id: customerId, customer_name: customerId,
+    v: 1, product: 'SALDO', license_id: 'SALDO-2026-000001', revision: 1, customer_id: customerId, customer_name: customerId,
     plan: 'ANNUAL', activation_mode: 'OFFLINE', seats: 3,
     activation: {
       activation_id: `ACT-${crypto.randomBytes(4).toString('hex')}`, device_name: `PC-${customerId}`,
@@ -52,12 +52,12 @@ describe('sync server admission', () => {
   });
 
   /** Connects and answers the challenge; resolves with the socket and the verdict. */
-  function join(gas, tamper = proof => proof) {
+  function join(saldo, tamper = proof => proof) {
     return new Promise(resolve => {
       const socket = io(url, { transports: ['websocket'], reconnection: false });
       sockets.push(socket);
       socket.on('auth_challenge', ({ challenge }) => {
-        socket.emit('register_device', { id: 'claimed-id', proof: tamper(gas.proof(challenge)) });
+        socket.emit('register_device', { id: 'claimed-id', proof: tamper(saldo.proof(challenge)) });
       });
       socket.on('registered', info => resolve({ socket, ok: true, info }));
       socket.on('auth_failed', ({ message }) => resolve({ socket, ok: false, message }));
@@ -96,8 +96,8 @@ describe('sync server admission', () => {
   });
 
   test('a proof for another challenge is refused', async () => {
-    const gas = device('CUST-A');
-    const result = await join(gas, () => gas.proof('some-other-challenge-value'));
+    const saldo = device('CUST-A');
+    const result = await join(saldo, () => saldo.proof('some-other-challenge-value'));
     assert.equal(result.ok, false);
     assert.match(result.message, /устройства/);
   });

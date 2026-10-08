@@ -19,9 +19,9 @@ SQLite через встроенный `node:sqlite`. Нативных зави�
   Ключ лицензии показывается один раз, на сервере хранится только его хэш.
   MONTHLY + OFFLINE создать нельзя (2.1).
 - **Компьютеры**: список, последняя связь, выпуск нового файла, файл разблокировки
-  часов `.gasclock`, освобождение места.
-- **Офлайн-файлы**: загрузить `.gasreq` или `.gasdeact`, увидеть, что просит
-  клиент, одобрить, скачать `.gaslic`. Перенос на другой компьютер — только с
+  часов `.saldoclock`, освобождение места.
+- **Офлайн-файлы**: загрузить `.saldoreq` или `.saldodeact`, увидеть, что просит
+  клиент, одобрить, скачать `.saldolic`. Перенос на другой компьютер — только с
   явным одобрением и с учётом лимита переносов в год.
 - **Продление офлайн-клиента одной кнопкой**: новые файлы для всех его компьютеров
   скачиваются сразу, запрос от клиента не нужен (5.3).
@@ -41,27 +41,27 @@ SQLite через встроенный `node:sqlite`. Нативных зави�
 cd license-server
 npm install
 npm run admin -- add owner          # пароль и секрет для приложения-аутентификатора
-GAS_DEV_SIGNING=1 INSECURE_COOKIE=1 npm start
+SALDO_DEV_SIGNING=1 INSECURE_COOKIE=1 npm start
 # → http://127.0.0.1:8787/admin/
 ```
 
-`GAS_DEV_SIGNING=1` подписывает dev-ключом: такие файлы принимает только
+`SALDO_DEV_SIGNING=1` подписывает dev-ключом: такие файлы принимает только
 отладочная сборка SALDO. Для настоящих лицензий нужен ключ из
-`node tools/gas-license keygen`.
+`node tools/saldo-license keygen`.
 
 ## Развёртывание на VPS
 
 1. Node.js 22.18 или новее, `npm ci --omit=dev` в каталоге `license-server/`.
-2. Закрытый ключ подписи (`~/.gas-license/keys/<kid>.key`, зашифрованный) —
+2. Закрытый ключ подписи (`~/.saldo-license/keys/<kid>.key`, зашифрованный) —
    на сервер, права `600`, владелец — пользователь сервиса.
 3. Переменные окружения (например, в unit-файле systemd):
 
    | Переменная | Значение |
    | --- | --- |
-   | `GAS_LICENSE_DB` | путь к базе, например `/var/lib/gas-license/license.db` |
-   | `GAS_SIGNING_KEY` | путь к закрытому ключу |
-   | `GAS_SIGNING_KID` | его `kid`, например `gas-2026-1` |
-   | `GAS_SIGNING_PASSPHRASE` | пароль ключа |
+   | `SALDO_LICENSE_DB` | путь к базе, например `/var/lib/saldo-license/license.db` |
+   | `SALDO_SIGNING_KEY` | путь к закрытому ключу |
+   | `SALDO_SIGNING_KID` | его `kid`, например `saldo-2026-1` |
+   | `SALDO_SIGNING_PASSPHRASE` | пароль ключа |
    | `PORT`, `HOST` | по умолчанию `8787` на `127.0.0.1` |
    | `TRUST_PROXY` | число прокси перед сервером, по умолчанию `1` |
 
@@ -98,12 +98,12 @@ LICENSE_SERVER_URL=https://license.<ваш домен>/v1 npm run tauri:build
 ```
 POST /v1/payments/<имя>
 Content-Type: application/json
-X-GAS-Signature: t=<время, unix-секунды>,v1=<hex HMAC-SHA256(секрет, "<t>.<тело запроса>")>
+X-SALDO-Signature: t=<время, unix-секунды>,v1=<hex HMAC-SHA256(секрет, "<t>.<тело запроса>")>
 
 {
   "payment_id": "уникальный номер платежа у отправителя",   обязательно
-  "license_id": "GAS-2026-000001",                        или license_key
-  "license_key": "GAS-XXXXX-XXXXX-XXXXX-XXXXX",
+  "license_id": "SALDO-2026-000001",                        или license_key
+  "license_key": "SALDO-XXXXX-XXXXX-XXXXX-XXXXX",
   "periods": 1,                                           оплаченных периодов тарифа, по умолчанию 1
   "amount": 1200, "currency": "TMT",                      для учёта, необязательно
   "paid_at": "2026-10-01T09:30:00Z"                       фактическая дата оплаты, по умолчанию — сейчас
@@ -128,12 +128,12 @@ X-GAS-Signature: t=<время, unix-секунды>,v1=<hex HMAC-SHA256(сек�
 
 ```js
 import crypto from 'node:crypto';
-const body = JSON.stringify({ payment_id: 'INV-1042', license_id: 'GAS-2026-000001', periods: 1, amount: 1200, currency: 'TMT' });
+const body = JSON.stringify({ payment_id: 'INV-1042', license_id: 'SALDO-2026-000001', periods: 1, amount: 1200, currency: 'TMT' });
 const t = Math.floor(Date.now() / 1000);
 const v1 = crypto.createHmac('sha256', SECRET).update(`${t}.${body}`).digest('hex');
 await fetch('https://license.example.com/v1/payments/bank', {
   method: 'POST',
-  headers: { 'Content-Type': 'application/json', 'X-GAS-Signature': `t=${t},v1=${v1}` },
+  headers: { 'Content-Type': 'application/json', 'X-SALDO-Signature': `t=${t},v1=${v1}` },
   body
 });
 ```
@@ -142,22 +142,22 @@ await fetch('https://license.example.com/v1/payments/bank', {
 
 ```python
 import hashlib, hmac, json, time, urllib.request
-body = json.dumps({"payment_id": "INV-1042", "license_id": "GAS-2026-000001"}).encode()
+body = json.dumps({"payment_id": "INV-1042", "license_id": "SALDO-2026-000001"}).encode()
 t = str(int(time.time()))
 v1 = hmac.new(SECRET.encode(), t.encode() + b"." + body, hashlib.sha256).hexdigest()
 req = urllib.request.Request("https://license.example.com/v1/payments/bank", data=body,
-    headers={"Content-Type": "application/json", "X-GAS-Signature": f"t={t},v1={v1}"})
+    headers={"Content-Type": "application/json", "X-SALDO-Signature": f"t={t},v1={v1}"})
 urllib.request.urlopen(req)
 ```
 
 **Командная строка (bash + openssl):**
 
 ```sh
-BODY='{"payment_id":"INV-1042","license_id":"GAS-2026-000001"}'
+BODY='{"payment_id":"INV-1042","license_id":"SALDO-2026-000001"}'
 T=$(date +%s)
 V1=$(printf '%s.%s' "$T" "$BODY" | openssl dgst -sha256 -hmac "$SECRET" -hex | sed 's/^.* //')
 curl -X POST https://license.example.com/v1/payments/bank \
-  -H 'Content-Type: application/json' -H "X-GAS-Signature: t=$T,v1=$V1" -d "$BODY"
+  -H 'Content-Type: application/json' -H "X-SALDO-Signature: t=$T,v1=$V1" -d "$BODY"
 ```
 
 Если платёжная система шлёт уведомления в своём формате и со своей подписью,
@@ -166,9 +166,9 @@ curl -X POST https://license.example.com/v1/payments/bank \
 
 ## Утилита вместо сервера
 
-`node tools/gas-license` делает то же из консоли на вашем компьютере (выпуск,
+`node tools/saldo-license` делает то же из консоли на вашем компьютере (выпуск,
 продление, разблокировка, деактивация) тем же кодом и в базе того же формата.
-Переезд на сервер — скопировать `~/.gas-license/license.db` в `GAS_LICENSE_DB`.
+Переезд на сервер — скопировать `~/.saldo-license/license.db` в `SALDO_LICENSE_DB`.
 
 ## Проверки
 

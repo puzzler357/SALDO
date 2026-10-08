@@ -32,7 +32,7 @@ const DEBUG_SERVER: &str = "http://127.0.0.1:8787/v1";
 pub fn server_url(license: Option<&LicensePayload>) -> Option<String> {
     // Debug builds only: point at a test server without rebuilding.
     #[cfg(debug_assertions)]
-    if let Ok(url) = std::env::var("GAS_LICENSE_SERVER_URL") {
+    if let Ok(url) = std::env::var("SALDO_LICENSE_SERVER_URL") {
         return Some(url.trim_end_matches('/').to_string());
     }
     let url = license

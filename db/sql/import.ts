@@ -57,25 +57,25 @@ export async function importLegacyData(): Promise<ImportReport> {
   const counts: Record<string, number> = {};
   const dexie = await readDexie(warnings);
 
-  const accounts = merge(readArray<Account>('gas_accounts', warnings), dexie.accounts);
-  const transactions = merge(readArray<Transaction>('gas_transactions', warnings), dexie.transactions);
-  const contacts = merge(readArray<Contact>('gas_contacts', warnings), dexie.contacts);
-  const invoices = merge(readArray<Invoice>('gas_invoices', warnings), dexie.invoices);
-  const bills = merge(readArray<Bill>('gas_bills', warnings), dexie.bills);
+  const accounts = merge(readArray<Account>('saldo_accounts', warnings), dexie.accounts);
+  const transactions = merge(readArray<Transaction>('saldo_transactions', warnings), dexie.transactions);
+  const contacts = merge(readArray<Contact>('saldo_contacts', warnings), dexie.contacts);
+  const invoices = merge(readArray<Invoice>('saldo_invoices', warnings), dexie.invoices);
+  const bills = merge(readArray<Bill>('saldo_bills', warnings), dexie.bills);
   const purchaseOrders = merge(
-    readArray<PurchaseOrder>('gas_purchaseorders', warnings),
+    readArray<PurchaseOrder>('saldo_purchaseorders', warnings),
     dexie.purchaseOrders
   );
-  const inventory = merge(readArray<InventoryItem>('gas_inventory', warnings), dexie.inventoryItems);
-  const warehouses = merge(readArray<Warehouse>('gas_warehouses', warnings), dexie.warehouses);
-  const boms = merge(readArray<BillOfMaterials>('gas_boms', warnings), dexie.boms);
-  const workOrders = merge(readArray<WorkOrder>('gas_workorders', warnings), dexie.workOrders);
-  const projects = merge(readArray<Project>('gas_projects', warnings), dexie.projects);
+  const inventory = merge(readArray<InventoryItem>('saldo_inventory', warnings), dexie.inventoryItems);
+  const warehouses = merge(readArray<Warehouse>('saldo_warehouses', warnings), dexie.warehouses);
+  const boms = merge(readArray<BillOfMaterials>('saldo_boms', warnings), dexie.boms);
+  const workOrders = merge(readArray<WorkOrder>('saldo_workorders', warnings), dexie.workOrders);
+  const projects = merge(readArray<Project>('saldo_projects', warnings), dexie.projects);
   const recurring = merge(
-    readArray<RecurringTemplate>('gas_recurring', warnings),
+    readArray<RecurringTemplate>('saldo_recurring', warnings),
     dexie.recurringTemplates
   );
-  const audit = merge(readArray<AuditLogEntry>('gas_audit', warnings), dexie.auditLog);
+  const audit = merge(readArray<AuditLogEntry>('saldo_audit', warnings), dexie.auditLog);
 
   // Never had a localStorage key - the module screens only ever wrote them to Dexie.
   const employees = merge<Employee>([], dexie.employees);
@@ -116,27 +116,27 @@ export async function importLegacyData(): Promise<ImportReport> {
   counts.payrollRecords = payroll.length;
   counts.assets = assets.length;
 
-  const settings = readObject<SystemSettings>('gas_settings', warnings) ?? dexie.settings;
+  const settings = readObject<SystemSettings>('saldo_settings', warnings) ?? dexie.settings;
   if (settings) {
     await SettingsRepo.save(settings);
     counts.settings = 1;
   }
 
   // Screen-owned collections that never had a Dexie table of their own.
-  const budgets = readObject<Record<string, number>>('gas_budgets', warnings);
+  const budgets = readObject<Record<string, number>>('saldo_budgets', warnings);
   if (budgets && Object.keys(budgets).length) {
     await BudgetsRepo.save(budgets);
     counts.budgets = Object.keys(budgets).length;
   }
 
-  const payrollRuns = readArray<StoredPayrollRun>('gas_payroll_runs', warnings);
+  const payrollRuns = readArray<StoredPayrollRun>('saldo_payroll_runs', warnings);
   if (payrollRuns.length) {
     await PayrollRunsRepo.replaceAll(payrollRuns);
     counts.payrollRuns = payrollRuns.length;
   }
 
   // Without this list a second inventory posting would double the quantities.
-  const syncedBills = readArray<string>('gas_inventory_synced_bills', warnings, false);
+  const syncedBills = readArray<string>('saldo_inventory_synced_bills', warnings, false);
   if (syncedBills.length) {
     await FlagsRepo.add(INVENTORY_SYNCED_BILLS, syncedBills);
     counts.syncedBillFlags = syncedBills.length;

@@ -326,13 +326,13 @@ CREATE TABLE IF NOT EXISTS settings (
   lock_date               TEXT
 );
 
--- Planning budgets: an account-id to amount map that lived in gas_budgets.
+-- Planning budgets: an account-id to amount map that lived in saldo_budgets.
 CREATE TABLE IF NOT EXISTS budgets (
   account_id TEXT PRIMARY KEY,
   amount     REAL NOT NULL DEFAULT 0
 );
 
--- Payroll runs, previously gas_payroll_runs. Their rows stay JSON: PayrollRow is
+-- Payroll runs, previously saldo_payroll_runs. Their rows stay JSON: PayrollRow is
 -- a view model defined inside the payroll screen rather than a domain entity, so
 -- giving it columns here would freeze a UI shape into the database.
 CREATE TABLE IF NOT EXISTS payroll_runs (
@@ -344,7 +344,7 @@ CREATE TABLE IF NOT EXISTS payroll_runs (
 );
 CREATE INDEX IF NOT EXISTS idx_payroll_runs_period ON payroll_runs (period, date);
 
--- Idempotency guards. gas_inventory_synced_bills used to hold the ids of bills
+-- Idempotency guards. saldo_inventory_synced_bills used to hold the ids of bills
 -- whose stock had already been applied; losing that list would let a second
 -- posting double the quantities, so it is real bookkeeping state, not a cache.
 CREATE TABLE IF NOT EXISTS processed_flags (

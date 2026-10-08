@@ -8,15 +8,15 @@ type CommandPaletteCallback = () => void;
  */
 export function useCommandPalette() {
   const open = useCallback(() => {
-    window.dispatchEvent(new CustomEvent('gas:open-command-palette'));
+    window.dispatchEvent(new CustomEvent('saldo:open-command-palette'));
   }, []);
 
   const close = useCallback(() => {
-    window.dispatchEvent(new CustomEvent('gas:close-command-palette'));
+    window.dispatchEvent(new CustomEvent('saldo:close-command-palette'));
   }, []);
 
   const toggle = useCallback(() => {
-    window.dispatchEvent(new CustomEvent('gas:toggle-command-palette'));
+    window.dispatchEvent(new CustomEvent('saldo:toggle-command-palette'));
   }, []);
 
   return { open, close, toggle };
@@ -31,12 +31,12 @@ export function useCommandPaletteOpen(callback: (open: boolean) => void) {
     const handleOpen = () => callback(true);
     const handleClose = () => callback(false);
 
-    window.addEventListener('gas:open-command-palette', handleOpen);
-    window.addEventListener('gas:close-command-palette', handleClose);
+    window.addEventListener('saldo:open-command-palette', handleOpen);
+    window.addEventListener('saldo:close-command-palette', handleClose);
 
     return () => {
-      window.removeEventListener('gas:open-command-palette', handleOpen);
-      window.removeEventListener('gas:close-command-palette', handleClose);
+      window.removeEventListener('saldo:open-command-palette', handleOpen);
+      window.removeEventListener('saldo:close-command-palette', handleClose);
     };
   }, [callback]);
 }

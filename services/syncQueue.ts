@@ -38,7 +38,7 @@ class SyncQueueDB extends Dexie {
   queue!: Table<QueuedOperation, number>;
 
   constructor() {
-    super('GAS_SyncQueue');
+    super('SALDO_SyncQueue');
     
     this.version(1).stores({
       queue: '++id, status, entity, timestamp, [status+entity]'

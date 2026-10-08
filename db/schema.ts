@@ -6,9 +6,9 @@ import {
   AuditLogEntry, SystemSettings 
 } from '../types';
 
-const DB_NAME = 'GAS_DB';
+const DB_NAME = 'SALDO_DB';
 
-export class GASDatabase extends Dexie {
+export class SaldoDatabase extends Dexie {
   // Declare tables
   accounts!: Table<Account, string>;
   transactions!: Table<Transaction, string>;
@@ -222,7 +222,7 @@ export class GASDatabase extends Dexie {
 }
 
 // Singleton instance
-export const db = new GASDatabase();
+export const db = new SaldoDatabase();
 
 // Auto-recover from schema conflicts (ConstraintError during upgradeneeded).
 // Dexie opens lazily, so we eagerly open here to catch errors at startup

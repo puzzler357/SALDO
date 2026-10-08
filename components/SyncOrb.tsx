@@ -60,13 +60,13 @@ export function SyncOrb() {
 
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
-    window.addEventListener('gas:sync-start', handleSyncing);
-    window.addEventListener('gas:sync-complete', () => {
+    window.addEventListener('saldo:sync-start', handleSyncing);
+    window.addEventListener('saldo:sync-complete', () => {
       setState('online');
       setLastSync(new Date());
       refreshQueue();
     });
-    window.addEventListener('gas:sync-error', handleError);
+    window.addEventListener('saldo:sync-error', handleError);
 
     refreshQueue();
 
@@ -75,9 +75,9 @@ export function SyncOrb() {
     return () => {
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
-      window.removeEventListener('gas:sync-start', handleSyncing);
-      window.removeEventListener('gas:sync-complete', handleOnline);
-      window.removeEventListener('gas:sync-error', handleError);
+      window.removeEventListener('saldo:sync-start', handleSyncing);
+      window.removeEventListener('saldo:sync-complete', handleOnline);
+      window.removeEventListener('saldo:sync-error', handleError);
       clearInterval(interval);
     };
   }, []);

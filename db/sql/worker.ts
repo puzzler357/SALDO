@@ -37,7 +37,7 @@ async function open(filename: string) {
   sqlite3 = await sqlite3InitModule();
 
   const pool = await (sqlite3 as any).installOpfsSAHPoolVfs({
-    name: 'gas-sqlite-pool',
+    name: 'saldo-sqlite-pool',
     // Each slot is one database-sized file. The app needs the main database, its
     // journal and some headroom for VACUUM INTO when exporting a backup.
     initialCapacity: 8
