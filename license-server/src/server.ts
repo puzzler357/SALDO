@@ -7,7 +7,7 @@
  *   GAS_SIGNING_KEY         encrypted PEM from `gas-license keygen`
  *   GAS_SIGNING_KID         its kid, e.g. gas-2026-1
  *   GAS_SIGNING_PASSPHRASE  its passphrase
- *   GAS_DEV_SIGNING=1       sign with the dev key instead (debug GAS builds only)
+ *   GAS_DEV_SIGNING=1       sign with the dev key instead (debug SALDO builds only)
  *   TRUST_PROXY             value for Express "trust proxy" (default 1: one proxy)
  *   INSECURE_COOKIE=1       allow the session cookie over plain HTTP (local dev)
  */

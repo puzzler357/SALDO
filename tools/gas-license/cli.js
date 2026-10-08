@@ -20,7 +20,7 @@
  *
  * Signing: --kid K [--key path] with the passphrase in GAS_LICENSE_PASSPHRASE
  * or asked for; or --dev for the development key, which only debug builds of
- * GAS accept. Database: --db path, default ~/.gas-license/license.db (with
+ * SALDO accept. Database: --db path, default ~/.gas-license/license.db (with
  * --dev: tools/gas-license/dev/license.db).
  */
 

@@ -1,4 +1,4 @@
-//! Public keys GAS trusts, by `kid` (3.3).
+//! Public keys SALDO trusts, by `kid` (3.3).
 //!
 //! The list is compiled in from `license-keys.json` next to Cargo.toml.
 //! Rotating a key means adding the new `kid` there in version N and signing

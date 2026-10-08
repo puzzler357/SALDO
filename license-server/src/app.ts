@@ -1,7 +1,7 @@
 /**
  * HTTP surface of the licence server (5.2, 10.2).
  *
- * /v1/activate, /v1/refresh,   the GAS client, authenticated by device signature
+ * /v1/activate, /v1/refresh,   the SALDO client, authenticated by device signature
  * /v1/rebind, /v1/deactivate
  * /v1/payments/<source>        payment webhooks, signed with the source's secret
  * /v1/offline/*                offline request files, License Manager only
@@ -73,9 +73,9 @@ export function createApp(service: LicenseService, options: AppOptions = {}) {
   app.get('/', (_req, res) => res.redirect('/admin/'));
   app.use('/admin', express.static(PUBLIC_DIR, { index: 'index.html', maxAge: 0 }));
 
-  // ------------------------------------------------- the GAS client (5.2)
+  // ------------------------------------------------- the SALDO client (5.2)
 
-  // Signed requests from GAS itself: no session, the device signature is the
+  // Signed requests from SALDO itself: no session, the device signature is the
   // credential. Answers other than a signed file or status change nothing on
   // the client, so errors here are plain JSON.
   route('post', '/v1/activate', rateLimit({ name: 'activate', windowMs: 60 * 60_000, max: 20 }),

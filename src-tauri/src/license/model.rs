@@ -2,7 +2,7 @@
 //! disk between runs.
 //!
 //! Unknown fields are ignored on purpose: a newer License Manager may add
-//! fields that an older GAS does not know, and the signature already
+//! fields that an older SALDO does not know, and the signature already
 //! guarantees nobody else added them.
 
 use chrono::{DateTime, Utc};

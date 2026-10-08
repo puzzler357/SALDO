@@ -1,5 +1,5 @@
 /**
- * Starts the GAS LAN sync server. See sync-server.js for what a device must
+ * Starts the SALDO LAN sync server. See sync-server.js for what a device must
  * prove before it may sync.
  *
  *   PORT, HOST              where to listen (default 3000 on 0.0.0.0)
@@ -22,7 +22,7 @@ const PORT = process.env.PORT || 3000;
 const HOST = process.env.HOST || '0.0.0.0';
 
 httpServer.listen(PORT, HOST, () => {
-  console.log(`[Sync] GAS LAN sync server on http://${HOST}:${PORT} - devices must prove a valid licence`);
+  console.log(`[Sync] SALDO LAN sync server on http://${HOST}:${PORT} - devices must prove a valid licence`);
 });
 
 function shutdown(signal) {

@@ -3,7 +3,7 @@
  *
  * The bundle picks its driver at runtime, so both drivers normally end up in
  * the same `dist/`. That means a desktop installer carries a complete, working
- * browser copy of GAS - the wasm driver, its worker and the sqlite payload -
+ * browser copy of SALDO - the wasm driver, its worker and the sqlite payload -
  * and extracting `dist/` from the installer and serving it statically runs the
  * whole application with no Rust behind it, and therefore no licence check.
  *

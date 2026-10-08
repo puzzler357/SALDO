@@ -100,7 +100,7 @@ const DetailCanvas = () => {
   const lines = [
     { sku: 'SRV‑042', desc: 'Разработка модуля Treasury · 80ч', qty: '80.00', price: '1 200.00', tax: '20%', total: '96 000.00' },
     { sku: 'SRV‑017', desc: 'Поддержка POS · май 2026', qty: '1.00', price: '18 400.00', tax: '20%', total: '18 400.00' },
-    { sku: 'GOO‑201', desc: 'Лицензии GAS Enterprise · 5 шт', qty: '5.00', price: '1 920.00', tax: '20%', total: '9 600.00' },
+    { sku: 'GOO‑201', desc: 'Лицензии SALDO Enterprise · 5 шт', qty: '5.00', price: '1 920.00', tax: '20%', total: '9 600.00' },
   ];
   return (
     <main className="grow stack" style={{ minWidth: 0, background: 'var(--bg-canvas)' }}>

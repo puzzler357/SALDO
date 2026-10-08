@@ -114,7 +114,7 @@ impl Vendor {
     }
 }
 
-/// One computer with GAS: its machine, licence manager and database.
+/// One computer with SALDO: its machine, licence manager and database.
 struct Client {
     machine: Arc<FakeMachine>,
     manager: LicenseManager,

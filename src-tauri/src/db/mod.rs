@@ -206,7 +206,7 @@ impl Database {
             .map(|elapsed| elapsed.as_nanos())
             .unwrap_or_default();
         let target = std::env::temp_dir().join(format!(
-            "gas-export-{}-{stamp}-{}.db",
+            "saldo-export-{}-{stamp}-{}.db",
             std::process::id(),
             COUNTER.fetch_add(1, Ordering::Relaxed)
         ));

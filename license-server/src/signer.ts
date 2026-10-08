@@ -17,7 +17,7 @@ const DEV_KEY = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../.
 
 export function loadSigner(env: NodeJS.ProcessEnv = process.env): Signer | null {
   if (env.GAS_DEV_SIGNING === '1') {
-    // Accepted only by debug builds of GAS (src-tauri/src/license/keys.rs).
+    // Accepted only by debug builds of SALDO (src-tauri/src/license/keys.rs).
     return { kid: 'dev', key: crypto.createPrivateKey(fs.readFileSync(DEV_KEY)) };
   }
   const file = env.GAS_SIGNING_KEY;

@@ -1,6 +1,6 @@
 import { NavItem } from './types';
 
-export const APP_NAME = "Global Accounting System";
+export const APP_NAME = "SALDO";
 /**
  * One source of truth for the version. vite injects it from package.json,
  * and the build refuses to run unless Cargo.toml and tauri.conf.json agree:

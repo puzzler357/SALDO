@@ -1,5 +1,5 @@
 // ============================================
-// GAS (Global Accounting System) - Service Worker v3.0
+// SALDO - Service Worker v3.0
 // Phase 3: Enhanced PWA with Offline-First Strategy
 // ============================================
 
@@ -153,13 +153,13 @@ self.addEventListener('push', event => {
   
   const options = {
     body: event.data ? event.data.text() : 'New update available',
-    icon: './icon-192.png',
-    badge: './badge-72.png',
+    icon: './icons/icon-192.png',
+    badge: './icons/favicon-32.png',
     vibrate: [200, 100, 200]
   };
   
   event.waitUntil(
-    self.registration.showNotification('GAS Notification', options)
+    self.registration.showNotification('SALDO Notification', options)
   );
 });
 

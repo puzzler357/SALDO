@@ -60,7 +60,7 @@ export const askFinancialAssistant = async (query: string, context: FinancialCon
     ).join('\n');
 
     const systemInstruction = `
-      You are an expert financial assistant for "Global Accounting System" (GAS).
+      You are an expert financial assistant for "SALDO".
       
       Current Date: ${new Date().toISOString().split('T')[0]}
 

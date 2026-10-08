@@ -13,7 +13,7 @@ const vendor = crypto.generateKeyPairSync('ed25519');
 const keys = { 'test-kid': vendor.publicKey.export({ format: 'jwk' }).x };
 const day = 86_400_000;
 
-/** A GAS installation: its device key and the licence the vendor issued to it. */
+/** A SALDO installation: its device key and the licence the vendor issued to it. */
 function device(customerId, { paidUntil = new Date(Date.now() + 30 * day), signer = vendor.privateKey } = {}) {
   const key = crypto.generateKeyPairSync('ed25519');
   const payload = Buffer.from(JSON.stringify({

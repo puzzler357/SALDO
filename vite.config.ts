@@ -41,7 +41,7 @@ export default defineConfig(({ mode }) => {
      *
      * The driver is chosen at runtime, so both normally land in the same
      * dist/ - and a desktop installer then carries a complete working browser
-     * copy of GAS. Extracting dist/ and serving it statically runs the whole
+     * copy of SALDO. Extracting dist/ and serving it statically runs the whole
      * application with no Rust behind it, and so with no licence check at all.
      * 'desktop' aliases the web driver to a stub, which drops it, its worker
      * and the sqlite wasm payload from the output.
@@ -70,7 +70,7 @@ export default defineConfig(({ mode }) => {
       define: {
         'process.env.API_KEY': JSON.stringify(env.GEMINI_API_KEY),
         'process.env.GEMINI_API_KEY': JSON.stringify(env.GEMINI_API_KEY),
-        __APP_NAME__: JSON.stringify(packageJson.name || 'gas'),
+        __APP_NAME__: JSON.stringify(packageJson.name || 'saldo'),
         __APP_VERSION__: JSON.stringify(packageJson.version || '0.0.0')
       },
       resolve: {

@@ -1,4 +1,8 @@
-# GAS — Global Accounting System
+<p align="center">
+  <img src="branding/saldo-logo-full.png" alt="SALDO — бухгалтерский учёт" width="320">
+</p>
+
+# SALDO — бухгалтерский учёт
 
 Офлайн-ориентированная система учёта: настольное приложение на Tauri с локальной базой
 SQLite, синхронизацией по локальной сети, выгрузками в Excel и многоязычным интерфейсом.
@@ -101,13 +105,25 @@ npm run check:ledger  # сальдо по журналу, начальные о�
 
 - `UserManual.md` — руководство пользователя; раздел 5 — перенос с другой программы
 - `MIGRATION_SPEC.md` — ТЗ: начальные остатки и перенос данных
-- `GAS_MIGRATION_IMPLEMENTATION_PROMPT.md` — задание на реализацию по этому ТЗ
-- `LICENSING_SPEC.md`, `GAS_LICENSING_IMPLEMENTATION_PROMPT.md` — лицензирование
+- `SALDO_MIGRATION_IMPLEMENTATION_PROMPT.md` — задание на реализацию по этому ТЗ
+- `LICENSING_SPEC.md`, `SALDO_LICENSING_IMPLEMENTATION_PROMPT.md` — лицензирование
 - `TESTING_CHECKLIST.md`, `TESTING_LOG.md` — ручное тестирование
-- `GAS_test_scenario.md` — сквозной сценарий проверки
+- `SALDO_test_scenario.md` — сквозной сценарий проверки
 
 ## Лицензия
 
 Проприетарное программное обеспечение. Все права защищены. Копирование,
 распространение и передача третьим лицам без письменного разрешения правообладателя
 не допускаются.
+
+## О названии
+
+Проект переименован из GAS (Global Accounting System) в **SALDO**. Ради совместимости с уже
+выданными лицензиями и данными пользователей внутренние идентификаторы оставлены прежними:
+формат ключей и номеров лицензий (`GAS-XXXXX-…`, `GAS-2026-…`), поле `product: "GAS"` в
+подписанных лицензиях, домены подписи (`GAS-sync-v1`, `GAS-fp-v1`, `GAS-key-v1`), заголовки
+`X-GAS-*`, переменные окружения `GAS_*`, идентификатор приложения `com.gas.accounting`,
+файл базы `gas.db`, ключ реестра `HKCU\Software\GAS\License`, ключи localStorage `gas_*`,
+расширения файлов `.gaslic/.gasreq/.gasdeact/.gasclock` и утилита `tools/gas-license`.
+
+Логотип и аватар лежат в `branding/`, исходник иконок приложения — `src-tauri/icons/app-icon.png`.

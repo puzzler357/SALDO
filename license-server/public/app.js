@@ -218,7 +218,7 @@ function loginView() {
       }
     }
   },
-  h('h1', {}, 'GAS License Manager'),
+  h('h1', {}, 'SALDO License Manager'),
   h('label', {}, 'Имя администратора', username),
   h('label', {}, 'Пароль', password.field),
   h('label', {}, 'Одноразовый код', code,
@@ -280,7 +280,7 @@ async function licensesView() {
       { name: 'activation_mode', label: 'Режим', options: [['OFFLINE', 'Офлайн (обмен файлами)'], ['ONLINE', 'Онлайн']] },
       { name: 'seats', label: 'Мест (компьютеров)', type: 'number', value: 1, min: 1 },
       { name: 'start', label: 'Начало оплаченного периода', type: 'date', value: new Date().toISOString().slice(0, 10) },
-      { name: 'max_version', label: 'Версии GAS до (пусто — все)', value: '1.99.99' },
+      { name: 'max_version', label: 'Версии SALDO до (пусто — все)', value: '1.99.99' },
       { name: 'edition', label: 'Редакция', value: 'PRO' },
       { name: 'features', label: 'Модули через запятую (необязательно)' },
       { note: 'Месячный тариф продаётся только онлайн (ТЗ 2.1).' }
@@ -396,7 +396,7 @@ async function licenseView() {
         h('dt', {}, 'Тариф'), h('dd', {}, `${PLAN[l.plan]}, ${MODE[l.activation_mode]}, редакция ${l.edition}`),
         h('dt', {}, 'Места'), h('dd', {}, `${d.activations.filter(a => a.status === 'ACTIVE' || a.status === 'FORK_SUSPECTED').length} из ${l.seats}`),
         h('dt', {}, 'Оплачено до'), h('dd', {}, l.paid_until ? `${date(l.paid_until)} + ${l.grace_days} льготных дн.` : 'бессрочно'),
-        h('dt', {}, 'Версии GAS'), h('dd', {}, l.max_version ? `до ${l.max_version}` : 'все'),
+        h('dt', {}, 'Версии SALDO'), h('dd', {}, l.max_version ? `до ${l.max_version}` : 'все'),
         h('dt', {}, 'Переносы за год'), h('dd', {}, `${d.transfers_last_year} из ${d.plan.max_transfers_per_year}`),
         h('dt', {}, 'Создана'), h('dd', {}, dateTime(l.created_at)))),
     h('section', { class: 'card' },
@@ -486,7 +486,7 @@ function offlineView() {
         h('dt', {}, 'Тип'), h('dd', {}, r.type),
         h('dt', {}, 'Компьютер'), h('dd', {}, r.device_name),
         h('dt', {}, 'Ключ устройства'), h('dd', { class: 'mono' }, `${r.device_key}…`),
-        h('dt', {}, 'Версия GAS'), h('dd', {}, r.app_version),
+        h('dt', {}, 'Версия SALDO'), h('dd', {}, r.app_version),
         h('dt', {}, 'Время на компьютере'), h('dd', {}, dateTime(r.client_time)),
         r.license_key_hint && [h('dt', {}, 'Ключ лицензии'), h('dd', { class: 'mono' }, r.license_key_hint)],
         d.license && [h('dt', {}, 'Лицензия'), h('dd', {}, `${d.license.id} — ${d.license.customer_name}, ${PLAN[d.license.plan]}, ${MODE[d.license.activation_mode]}`)],
@@ -522,7 +522,7 @@ function offlineView() {
       try {
         request = JSON.parse(await file.text());
       } catch {
-        toast('Это не файл запроса GAS', 'error');
+        toast('Это не файл запроса SALDO', 'error');
         return;
       }
       Object.assign(options, { transfer_from: '', approve_transfer: false, override_transfer_limit: false });
@@ -686,7 +686,7 @@ async function render() {
   const current = state.view === 'license' ? 'licenses' : state.view;
   root.replaceChildren(
     h('header', {},
-      h('h1', {}, 'GAS License Manager'),
+      h('h1', {}, 'SALDO License Manager'),
       h('nav', {}, Object.entries(VIEWS).filter(([, [title]]) => title).map(([key, [title]]) =>
         h('button', { class: key === current ? 'active' : undefined, onclick: () => go(key) }, title))),
       h('span', { class: 'muted' }, state.user),

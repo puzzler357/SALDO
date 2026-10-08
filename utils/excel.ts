@@ -101,7 +101,7 @@ export const exportToExcel = async (
     headerRow.fill = {
       type: 'pattern',
       pattern: 'solid',
-      fgColor: { argb: 'FF1E88E5' }, // GAS Primary color
+      fgColor: { argb: 'FF1E88E5' }, // SALDO Primary color
     };
     headerRow.alignment = { vertical: 'middle', horizontal: 'center' };
     headerRow.height = 25;

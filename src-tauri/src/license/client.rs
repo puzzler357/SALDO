@@ -66,7 +66,7 @@ impl HttpTransport {
         let client = reqwest::blocking::Client::builder()
             .connect_timeout(Duration::from_secs(10))
             .timeout(Duration::from_secs(20))
-            .user_agent(format!("GAS/{app_version}"))
+            .user_agent(format!("SALDO/{app_version}"))
             .build()
             .map_err(|e| e.to_string())?;
         Ok(Self { client })

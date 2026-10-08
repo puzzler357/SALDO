@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "GAS",
+  "productName": "SALDO",
   "identifier": "com.gas.accounting",
   "version": "1.0.0",
   "build": {
@@ -13,7 +13,7 @@
     "withGlobalTauri": true,
     "windows": [
       {
-        "title": "Global Accounting System",
+        "title": "SALDO",
         "width": 1280,
         "height": 800,
         "minWidth": 1024,
