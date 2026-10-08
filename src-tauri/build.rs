@@ -8,10 +8,17 @@ fn main() {
     if std::env::var("PROFILE").as_deref() == Ok("release") {
         // The licence server's address is compiled in (5.2). A release without
         // it could never activate or refresh online; one over plain HTTP would
-        // send every request past anyone on the network.
+        // send every request past anyone on the network - except a server on
+        // this very computer (loopback), which is how a test release is checked.
+        let loopback = ["http://127.0.0.1", "http://localhost", "http://[::1]"];
         match std::env::var("LICENSE_SERVER_URL") {
             Ok(url) if url.starts_with("https://") => {}
-            Ok(url) => panic!("LICENSE_SERVER_URL must be https://, got {url}"),
+            Ok(url) if loopback.iter().any(|p| {
+                url.strip_prefix(p).is_some_and(|rest| rest.is_empty() || rest.starts_with([':', '/']))
+            }) => {
+                println!("cargo:warning=LICENSE_SERVER_URL {url} is on this computer only: a test build, not for customers");
+            }
+            Ok(url) => panic!("LICENSE_SERVER_URL must be https:// (or http:// on 127.0.0.1/localhost for a test build), got {url}"),
             Err(_) => panic!(
                 "Set LICENSE_SERVER_URL (e.g. https://license.example.com/v1) for a release build."
             ),
