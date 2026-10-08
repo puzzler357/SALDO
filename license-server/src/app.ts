@@ -92,7 +92,7 @@ export function createApp(service: LicenseService, options: AppOptions = {}) {
   // Signed by the sender's own secret (src/payments.ts has the contract).
   route('post', '/v1/payments/:source', rateLimit({ name: 'payments', windowMs: 60_000, max: 120 }),
     req => handlePaymentWebhook(service, String(req.params.source),
-      (req as Request & { rawBody?: Buffer }).rawBody, req.get('X-GAS-Signature')));
+      (req as Request & { rawBody?: Buffer }).rawBody, req.get('X-SALDO-Signature')));
 
   // ------------------------------------------------------------ sign-in
 
@@ -119,7 +119,7 @@ export function createApp(service: LicenseService, options: AppOptions = {}) {
       res.status(401).json({ error: 'UNAUTHENTICATED', message: 'Требуется вход' });
       return;
     }
-    if (req.method !== 'GET' && req.get('X-GAS-LM') !== '1') {
+    if (req.method !== 'GET' && req.get('X-SALDO-LM') !== '1') {
       res.status(403).json({ error: 'CSRF', message: 'Запрос отклонён' });
       return;
     }
@@ -177,7 +177,7 @@ export function createApp(service: LicenseService, options: AppOptions = {}) {
 
   // ------------------------------------------------------ offline files (5.1)
 
-  /** What a .gasreq / .gasdeact asks for; changes nothing. */
+  /** What a .saldoreq / .saldodeact asks for; changes nothing. */
   route('post', '/v1/offline/inspect', (req, res) => service.inspectRequest(req.body?.request, {
     actor: actor(res),
     transferFrom: req.body?.transfer_from || undefined,

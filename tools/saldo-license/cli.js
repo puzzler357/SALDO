@@ -1,27 +1,27 @@
 #!/usr/bin/env node
 /**
- * gas-license: the licence server's operations from the console, on the
+ * saldo-license: the licence server's operations from the console, on the
  * seller's own computer (LICENSING_SPEC.md 10.3). Same code as the server
  * (license-server/src/service.ts) and the same database format, so moving to
  * the server later means copying one file.
  *
- *   keygen   --kid gas-2026-1
+ *   keygen   --kid saldo-2026-1
  *   customer --name "ABC Ltd." [--email ..] [--phone ..] [--contact ..]
  *   license  --customer CUST-000001 --plan ANNUAL [--mode OFFLINE] [--seats 1] [--start 2026-10-01] [--max-version 1.99.99]
- *   issue    --request client.gasreq [--approve-transfer] [--transfer-from ACT-..] [--override-limit] [--out dir]
- *   release  --proof old-pc.gasdeact
- *   renew    --license-id GAS-2026-000001 [--paid-on 2027-09-20] [--periods 1]
+ *   issue    --request client.saldoreq [--approve-transfer] [--transfer-from ACT-..] [--override-limit] [--out dir]
+ *   release  --proof old-pc.saldodeact
+ *   renew    --license-id SALDO-2026-000001 [--paid-on 2027-09-20] [--periods 1]
  *            [--source cash|bank_transfer|card|other] [--amount 1200 --currency TMT] [--receipt №] [--out dir]
- *   revoke   --license-id GAS-2026-000001 --reason "..."
+ *   revoke   --license-id SALDO-2026-000001 --reason "..."
  *   reissue  --activation ACT-.. [--out dir]
  *   clock-reset --activation ACT-.. [--high-water-to 2026-10-01] [--out dir]
- *   inspect  file.gaslic|.gasclock|.gasreq|.gasdeact
+ *   inspect  file.saldolic|.saldoclock|.saldoreq|.saldodeact
  *   list
  *
- * Signing: --kid K [--key path] with the passphrase in GAS_LICENSE_PASSPHRASE
+ * Signing: --kid K [--key path] with the passphrase in SALDO_LICENSE_PASSPHRASE
  * or asked for; or --dev for the development key, which only debug builds of
- * SALDO accept. Database: --db path, default ~/.gas-license/license.db (with
- * --dev: tools/gas-license/dev/license.db).
+ * SALDO accept. Database: --db path, default ~/.saldo-license/license.db (with
+ * --dev: tools/saldo-license/dev/license.db).
  */
 
 import crypto from 'node:crypto';
@@ -37,7 +37,7 @@ import { openEnvelope, rawPublicKey } from '../../license-server/src/core/envelo
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, '..', '..');
-const HOME = path.join(os.homedir(), '.gas-license');
+const HOME = path.join(os.homedir(), '.saldo-license');
 const DEV_KEY = path.join(HERE, 'dev', 'dev.key');
 const KEYRING = path.join(REPO, 'src-tauri', 'license-keys.json');
 const DEV_KEYRING = path.join(REPO, 'src-tauri', 'license-keys.dev.json');
@@ -67,7 +67,7 @@ function need(options, name) {
 const readJson = file => JSON.parse(fs.readFileSync(file, 'utf8'));
 
 async function passphrase() {
-  if (process.env.GAS_LICENSE_PASSPHRASE) return process.env.GAS_LICENSE_PASSPHRASE;
+  if (process.env.SALDO_LICENSE_PASSPHRASE) return process.env.SALDO_LICENSE_PASSPHRASE;
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
   const answer = await rl.question('Пароль ключа подписи: ');
   rl.close();
@@ -233,7 +233,7 @@ const { command, options } = parseArgs(process.argv.slice(2));
 const run = commands[command];
 if (!run) {
   console.log('Команды: keygen, customer, license, issue, release, renew, revoke, reissue, clock-reset, inspect, list.');
-  console.log('Подробности — в начале tools/gas-license/cli.js.');
+  console.log('Подробности — в начале tools/saldo-license/cli.js.');
   process.exit(command ? 1 : 0);
 }
 try {

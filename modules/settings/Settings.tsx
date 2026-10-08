@@ -90,15 +90,15 @@ export const Settings: React.FC = () => {
       'destructive',
       async () => {
         logAction('RESET_DATA', 'Factory Reset');
-        const GAS_KEYS = [
-          'gas_accounts', 'gas_transactions', 'gas_settings',
-          'gas_employees', 'gas_inventory', 'gas_assets',
-          'gas_recurring', 'gas_warehouses', 'gas_audit',
-          'gas_invoices', 'gas_bills', 'gas_contacts',
-          'gas_projects', 'gas_boms', 'gas_workorders',
-          'gas_purchaseorders', 'gas_payroll',
+        const SALDO_KEYS = [
+          'saldo_accounts', 'saldo_transactions', 'saldo_settings',
+          'saldo_employees', 'saldo_inventory', 'saldo_assets',
+          'saldo_recurring', 'saldo_warehouses', 'saldo_audit',
+          'saldo_invoices', 'saldo_bills', 'saldo_contacts',
+          'saldo_projects', 'saldo_boms', 'saldo_workorders',
+          'saldo_purchaseorders', 'saldo_payroll',
         ];
-        GAS_KEYS.forEach(k => localStorage.removeItem(k));
+        SALDO_KEYS.forEach(k => localStorage.removeItem(k));
         // SQLite is the live store; without this the reload would simply read
         // all of the supposedly deleted data straight back in.
         try { await resetDatabase(); } catch (e) {
@@ -106,7 +106,7 @@ export const Settings: React.FC = () => {
         }
         // The legacy stores are wiped too, so a reset cannot be undone by the
         // importer bringing the old rows back on the next start.
-        try { await Dexie.delete('GAS_DB'); } catch (e) {
+        try { await Dexie.delete('SALDO_DB'); } catch (e) {
           console.warn('[Reset] IndexedDB delete failed:', e);
         }
         notify(t('settings.reset.desc'), 'warning');

@@ -229,7 +229,7 @@ type DataTableProps<T> = {
 
 ### CoPilotRail (Панель Co-pilot)
 - Ширина 360 px, правый край области просмотра.
-- Переключение через ⌘J; состояние сохраняется в `localStorage` под ключом `gas.copilot.open`.
+- Переключение через ⌘J; состояние сохраняется в `localStorage` под ключом `saldo.copilot.open`.
 - Отображает список **карточек предложений**:
   ```ts
   type Suggestion = {

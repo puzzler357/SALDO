@@ -46,7 +46,7 @@ export default defineConfig(({ mode }) => {
      * 'desktop' aliases the web driver to a stub, which drops it, its worker
      * and the sqlite wasm payload from the output.
      */
-    const gasTarget = (process.env.GAS_TARGET ?? (isTauri ? 'desktop' : 'web')) as
+    const saldoTarget = (process.env.SALDO_TARGET ?? (isTauri ? 'desktop' : 'web')) as
       | 'desktop'
       | 'web';
     return {
@@ -76,7 +76,7 @@ export default defineConfig(({ mode }) => {
       resolve: {
         alias: [
           { find: '@', replacement: path.resolve(__dirname, '.') },
-          ...(gasTarget === 'desktop'
+          ...(saldoTarget === 'desktop'
             ? [{
                 find: /^\.\/driver\.web$/,
                 replacement: path.resolve(__dirname, 'db/sql/driver.web.stub.ts')

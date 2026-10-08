@@ -139,7 +139,7 @@
   },
   "protocol_handlers": [
     {
-      "protocol": "web+gas",
+      "protocol": "web+saldo",
       "url": "/?action=%s"
     }
   ],

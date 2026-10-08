@@ -102,7 +102,7 @@ export const ActivationPanel: React.FC<{ status: LicenseStatus }> = ({ status })
           <input
             value={licenseKey}
             onChange={e => setLicenseKey(e.target.value)}
-            placeholder="GAS-XXXXX-XXXXX-XXXXX-XXXXX"
+            placeholder="SALDO-XXXXX-XXXXX-XXXXX-XXXXX"
             spellCheck={false}
             className="flex-1 px-3 py-2 rounded-lg border border-[var(--border-hair)] bg-[var(--bg-sunken)] text-[var(--text-1)] font-mono text-sm"
           />

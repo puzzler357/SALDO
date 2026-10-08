@@ -1,13 +1,13 @@
 /**
  * Entry point. Configuration comes from the environment:
  *
- *   GAS_LICENSE_DB          database file            (default ./data/license.db)
+ *   SALDO_LICENSE_DB          database file            (default ./data/license.db)
  *   PORT / HOST             where to listen          (default 8787 on 127.0.0.1 -
  *                           put nginx or Caddy with HTTPS in front)
- *   GAS_SIGNING_KEY         encrypted PEM from `gas-license keygen`
- *   GAS_SIGNING_KID         its kid, e.g. gas-2026-1
- *   GAS_SIGNING_PASSPHRASE  its passphrase
- *   GAS_DEV_SIGNING=1       sign with the dev key instead (debug SALDO builds only)
+ *   SALDO_SIGNING_KEY         encrypted PEM from `saldo-license keygen`
+ *   SALDO_SIGNING_KID         its kid, e.g. saldo-2026-1
+ *   SALDO_SIGNING_PASSPHRASE  its passphrase
+ *   SALDO_DEV_SIGNING=1       sign with the dev key instead (debug SALDO builds only)
  *   TRUST_PROXY             value for Express "trust proxy" (default 1: one proxy)
  *   INSECURE_COOKIE=1       allow the session cookie over plain HTTP (local dev)
  */
@@ -17,7 +17,7 @@ import { openDb } from './db.ts';
 import { LicenseService } from './service.ts';
 import { loadSigner } from './signer.ts';
 
-const db = openDb(process.env.GAS_LICENSE_DB ?? 'data/license.db');
+const db = openDb(process.env.SALDO_LICENSE_DB ?? 'data/license.db');
 const signer = loadSigner();
 if (!signer) console.warn('[license-server] no signing key: files cannot be issued until one is configured');
 else console.log(`[license-server] signing with kid "${signer.kid}"`);

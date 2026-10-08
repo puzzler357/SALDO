@@ -495,7 +495,7 @@ export function saveSearchHistory(query: string, type?: SearchResultType): void 
   // Keep only last 20
   const updated = filtered.slice(0, 20);
 
-  localStorage.setItem('gas_search_history', JSON.stringify(updated));
+  localStorage.setItem('saldo_search_history', JSON.stringify(updated));
 }
 
 /**
@@ -503,7 +503,7 @@ export function saveSearchHistory(query: string, type?: SearchResultType): void 
  */
 export function getSearchHistory(): Array<{ query: string; type?: SearchResultType; timestamp: string }> {
   try {
-    const stored = localStorage.getItem('gas_search_history');
+    const stored = localStorage.getItem('saldo_search_history');
     return stored ? JSON.parse(stored) : [];
   } catch (e) {
     return [];
@@ -514,5 +514,5 @@ export function getSearchHistory(): Array<{ query: string; type?: SearchResultTy
  * Clear search history
  */
 export function clearSearchHistory(): void {
-  localStorage.removeItem('gas_search_history');
+  localStorage.removeItem('saldo_search_history');
 }

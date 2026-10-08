@@ -114,7 +114,7 @@ pub async fn license_import(manager: State<'_, Arc<LicenseManager>>, path: Strin
     blocking(&manager, move |m| m.import(&PathBuf::from(path))).await
 }
 
-/// 7.2. With `path`: offline, the `.gasdeact` proof is written there for the
+/// 7.2. With `path`: offline, the `.saldodeact` proof is written there for the
 /// seller. Without: online, the server frees the seat itself.
 #[tauri::command]
 pub async fn license_deactivate(

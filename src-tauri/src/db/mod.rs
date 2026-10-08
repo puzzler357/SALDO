@@ -24,8 +24,8 @@ use serde_json::{Map, Number, Value};
 
 use guard::{Guard, Mode};
 
-/// The file name the webview used with tauri-plugin-sql (`sqlite:gas.db`).
-pub const DATABASE_FILE: &str = "gas.db";
+/// The file name the webview used with tauri-plugin-sql (`sqlite:saldo.db`).
+pub const DATABASE_FILE: &str = "saldo.db";
 
 #[derive(Debug)]
 pub enum DbError {
@@ -197,7 +197,7 @@ impl Database {
     /// A complete, consistent copy of the database.
     ///
     /// The main file alone is not one: in WAL mode the latest commits live in
-    /// the `-wal` file until a checkpoint, so copying `gas.db` would silently
+    /// the `-wal` file until a checkpoint, so copying `saldo.db` would silently
     /// drop them. VACUUM INTO writes a self-contained copy instead.
     pub fn serialize(&self) -> Result<Vec<u8>, DbError> {
         static COUNTER: AtomicU64 = AtomicU64::new(0);
@@ -338,13 +338,13 @@ mod tests {
     }
 
     // Against a copy of a database written by the old tauri-plugin-sql build:
-    //   GAS_REAL_DB=%APPDATA%\com.gas.accounting\gas.db cargo test -- --ignored
+    //   SALDO_REAL_DB=%APPDATA%\com.saldo.accounting\saldo.db cargo test -- --ignored
     // The original is never opened; the copy includes its -wal file, where the
     // latest commits may still sit.
     #[test]
     #[ignore]
     fn opens_a_copy_of_a_real_database_without_losing_rows() {
-        let source = PathBuf::from(std::env::var("GAS_REAL_DB").expect("set GAS_REAL_DB"));
+        let source = PathBuf::from(std::env::var("SALDO_REAL_DB").expect("set SALDO_REAL_DB"));
         let dir = tempfile::tempdir().unwrap();
         let copy = dir.path().join(DATABASE_FILE);
         fs::copy(&source, &copy).unwrap();

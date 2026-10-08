@@ -141,7 +141,7 @@ pub enum RequestType {
 }
 
 /// What the device asks for (5.1). The same JSON goes over HTTPS or into a
-/// `.gasreq` file; a `.gasdeact` proof is a DEACTIVATE request.
+/// `.saldoreq` file; a `.saldodeact` proof is a DEACTIVATE request.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct RequestPayload {
     #[serde(rename = "type")]

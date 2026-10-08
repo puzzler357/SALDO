@@ -27,6 +27,8 @@ tauri-plugin-notification = "2"
 # compiles SQLite in, instead of depending on whatever the system provides.
 rusqlite = { version = "0.32", features = ["bundled"] }
 regex = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
 # Licence verification (src/license/). Ed25519 signatures over the payload
 # bytes, HMAC over the local state file, SHA-256 for fingerprint components.
 ed25519-dalek = { version = "2", features = ["rand_core"] }
@@ -48,8 +50,6 @@ rustls = { version = "0.23", default-features = false, features = ["ring", "std"
 winreg = "0.55"
 wmi = "0.17"
 windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Security_Cryptography"] }
-serde = { version = "1", features = ["derive"] }
-serde_json = "1"
 
 [dev-dependencies]
 tempfile = "3"

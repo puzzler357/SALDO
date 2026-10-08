@@ -27,7 +27,7 @@ SQLite, синхронизацией по локальной сети, выгр�
 Один и тот же бандл работает в двух средах, драйвер выбирается в рантайме
 (`db/sql/connection.ts`):
 
-- **Настольная версия** — нативный SQLite через `tauri-plugin-sql`, файл `gas.db`
+- **Настольная версия** — нативный SQLite через `tauri-plugin-sql`, файл `saldo.db`
   в каталоге данных приложения.
 - **Браузер** — SQLite на WebAssembly поверх OPFS.
 
@@ -118,12 +118,13 @@ npm run check:ledger  # сальдо по журналу, начальные о�
 
 ## О названии
 
-Проект переименован из GAS (Global Accounting System) в **SALDO**. Ради совместимости с уже
-выданными лицензиями и данными пользователей внутренние идентификаторы оставлены прежними:
-формат ключей и номеров лицензий (`GAS-XXXXX-…`, `GAS-2026-…`), поле `product: "GAS"` в
-подписанных лицензиях, домены подписи (`GAS-sync-v1`, `GAS-fp-v1`, `GAS-key-v1`), заголовки
-`X-GAS-*`, переменные окружения `GAS_*`, идентификатор приложения `com.gas.accounting`,
-файл базы `gas.db`, ключ реестра `HKCU\Software\GAS\License`, ключи localStorage `gas_*`,
-расширения файлов `.gaslic/.gasreq/.gasdeact/.gasclock` и утилита `tools/gas-license`.
+Проект переименован из GAS (Global Accounting System) в **SALDO**, включая внутренние
+идентификаторы: ключи и номера лицензий (`SALDO-XXXXX-…`, `SALDO-2026-…`), поле
+`product: "SALDO"`, домены подписи (`SALDO-sync-v1`, `SALDO-fp-v1`, `SALDO-key-v1`), заголовки
+`X-SALDO-*`, переменные окружения `SALDO_*`, идентификатор приложения `com.saldo.accounting`,
+файл базы `saldo.db`, ключ реестра `HKCU\Software\SALDO\License`, ключи localStorage `saldo_*`,
+расширения файлов `.saldolic/.saldoreq/.saldodeact/.saldoclock`, утилита `tools/saldo-license`
+(её папка — `~/.saldo-license`) и `kid` ключа продавца `saldo-2026-1`. Лицензии и данные,
+созданные под старыми именами, новая версия не видит.
 
 Логотип и аватар лежат в `branding/`, исходник иконок приложения — `src-tauri/icons/app-icon.png`.

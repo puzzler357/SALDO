@@ -140,5 +140,5 @@ export function logout(db: Db, token: string | undefined): void {
   if (token) db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(hashToken(token));
 }
 
-export const SESSION_COOKIE = 'gas_lm';
+export const SESSION_COOKIE = 'saldo_lm';
 export const SESSION_MAX_AGE_MS = SESSION_HOURS * 3_600_000;

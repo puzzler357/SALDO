@@ -2,8 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { getAdaptiveBudgetDiagnostics, getPrefetchBudgetExplanations, getPrefetchMetricsSnapshot, getRecentPrefetchHistory, getRecommendedPrefetchBudgets, getRuntimeNetworkProfile, resetPrefetchTelemetry } from '../utils/performance';
 
-const ADAPTIVE_PANEL_STATE_KEY = 'gas-prefetch-panel-adaptive-open';
-const ENVIRONMENT_PANEL_STATE_KEY = 'gas-prefetch-panel-environment-open';
+const ADAPTIVE_PANEL_STATE_KEY = 'saldo-prefetch-panel-adaptive-open';
+const ENVIRONMENT_PANEL_STATE_KEY = 'saldo-prefetch-panel-environment-open';
 const APP_NAME = __APP_NAME__;
 const APP_VERSION = __APP_VERSION__;
 const APP_MODE = import.meta.env.MODE;

@@ -19,7 +19,7 @@ export const WelcomeGuide: React.FC<WelcomeGuideProps> = ({ isOpen, onClose }) =
         </div>
         
         <h2 className="text-2xl font-bold text-[var(--text-1)]  mb-2">
-          {t('auth.welcome')} {t('welcome.to_gas')}
+          {t('auth.welcome')} {t('welcome.to_saldo')}
         </h2>
         <p className="text-[var(--text-2)]  mb-8 max-w-sm mx-auto">
           {t('welcome.subtitle')}

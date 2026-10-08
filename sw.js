@@ -4,10 +4,10 @@
 // ============================================
 
 const VERSION = '3.0.5';
-const CACHE_NAME = `gas-v${VERSION}`;
-const CACHE_STATIC = `gas-static-v${VERSION}`;
-const CACHE_DYNAMIC = `gas-dynamic-v${VERSION}`;
-const CACHE_IMAGES = `gas-images-v${VERSION}`;
+const CACHE_NAME = `saldo-v${VERSION}`;
+const CACHE_STATIC = `saldo-static-v${VERSION}`;
+const CACHE_DYNAMIC = `saldo-dynamic-v${VERSION}`;
+const CACHE_IMAGES = `saldo-images-v${VERSION}`;
 
 // Static assets to cache on install
 const STATIC_ASSETS = [

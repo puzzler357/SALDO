@@ -168,7 +168,7 @@ export const LicenseProvider: React.FC<{ children: React.ReactNode }> = ({ child
     const path = await open({
       multiple: false,
       directory: false,
-      filters: [{ name: 'SALDO', extensions: ['gaslic', 'gasclock'] }]
+      filters: [{ name: 'SALDO', extensions: ['saldolic', 'saldoclock'] }]
     });
     if (typeof path !== 'string') return false;
     try {
@@ -183,8 +183,8 @@ export const LicenseProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const exportRequest = useCallback(async (kind: 'ACTIVATE' | 'REBIND', licenseKey?: string) => {
     const { save } = await import('@tauri-apps/plugin-dialog');
     const path = await save({
-      defaultPath: kind === 'ACTIVATE' ? 'activation_request.gasreq' : 'rebind_request.gasreq',
-      filters: [{ name: 'SALDO', extensions: ['gasreq'] }]
+      defaultPath: kind === 'ACTIVATE' ? 'activation_request.saldoreq' : 'rebind_request.saldoreq',
+      filters: [{ name: 'SALDO', extensions: ['saldoreq'] }]
     });
     if (!path) return false;
     try {
@@ -201,8 +201,8 @@ export const LicenseProvider: React.FC<{ children: React.ReactNode }> = ({ child
     if (how === 'file') {
       const { save } = await import('@tauri-apps/plugin-dialog');
       path = await save({
-        defaultPath: 'deactivation_proof.gasdeact',
-        filters: [{ name: 'SALDO', extensions: ['gasdeact'] }]
+        defaultPath: 'deactivation_proof.saldodeact',
+        filters: [{ name: 'SALDO', extensions: ['saldodeact'] }]
       });
       if (!path) return false;
     }

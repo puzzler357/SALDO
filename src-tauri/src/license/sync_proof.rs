@@ -20,7 +20,7 @@ use crate::db::guard::Mode;
 
 /// Signed bytes are `DOMAIN + challenge`. The prefix keeps a sync proof from
 /// ever meaning anything else - it can never pass for a signed request.
-pub const DOMAIN: &str = "GAS-sync-v1\n";
+pub const DOMAIN: &str = "SALDO-sync-v1\n";
 
 #[derive(Debug, Serialize)]
 pub struct SyncProof {

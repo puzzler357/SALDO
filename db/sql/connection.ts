@@ -4,7 +4,7 @@
  * Which driver answers is decided at runtime: the same code runs in the
  * desktop shell and in the browser. Each driver is imported dynamically so the
  * branch not taken costs nothing, and a desktop build aliases the web driver
- * away entirely (GAS_TARGET in vite.config.ts).
+ * away entirely (SALDO_TARGET in vite.config.ts).
  *
  * On desktop the schema is applied by the Rust shell before the window loads
  * (src-tauri/src/db/schema.rs), so this module leaves it alone there. Only
@@ -24,7 +24,7 @@ import {
  * The wasm driver's name inside the OPFS pool. The desktop file is named and
  * placed by the Rust shell.
  */
-const DATABASE_FILE = 'gas.db';
+const DATABASE_FILE = 'saldo.db';
 
 /** True inside the Tauri webview, where the Rust commands are reachable. */
 export function isTauriRuntime(): boolean {

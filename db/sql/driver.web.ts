@@ -42,7 +42,7 @@ export class WebSqlDriver implements SqlDriver {
   static async open(filename: string): Promise<WebSqlDriver> {
     const worker = new Worker(new URL('./worker.ts', import.meta.url), {
       type: 'module',
-      name: 'gas-sqlite'
+      name: 'saldo-sqlite'
     });
     const driver = new WebSqlDriver(worker);
     await driver.call('open', { filename });

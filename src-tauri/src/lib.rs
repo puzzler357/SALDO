@@ -19,10 +19,10 @@ fn get_app_version() -> String {
     env!("CARGO_PKG_VERSION").to_string()
 }
 
-/// Opens gas.db where tauri-plugin-sql kept it.
+/// Opens saldo.db where tauri-plugin-sql kept it.
 ///
-/// The plugin resolved `sqlite:gas.db` against app_config_dir(). On Windows
-/// that is the same %APPDATA%\com.gas.accounting as app_data_dir(), but not on
+/// The plugin resolved `sqlite:saldo.db` against app_config_dir(). On Windows
+/// that is the same %APPDATA%\com.saldo.accounting as app_data_dir(), but not on
 /// every platform, and app_local_data_dir() is %LOCALAPPDATA% even on Windows.
 /// Any other directory would start every existing installation on an empty
 /// database without a word.

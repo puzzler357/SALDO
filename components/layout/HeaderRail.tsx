@@ -79,7 +79,7 @@ export function HeaderRail({ currentPath, onOpenNav }: HeaderRailProps) {
 
         <button
           type="button"
-          onClick={() => window.dispatchEvent(new Event('gas:open-command-palette'))}
+          onClick={() => window.dispatchEvent(new Event('saldo:open-command-palette'))}
           className="hidden items-center gap-2 rounded-[var(--radius-pill)] border border-[var(--border-hair)] bg-[var(--bg-canvas)] px-3 py-1.5 text-sm text-[var(--text-2)] transition-colors hover:text-[var(--text-1)] md:inline-flex"
           aria-label={t('cmd.placeholder')}
         >

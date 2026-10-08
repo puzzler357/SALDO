@@ -95,7 +95,7 @@ export const createBackup = async (): Promise<BackupData> => {
     recurringTemplates,
     auditLog,
     preferences: {
-      language: (localStorage.getItem('gas_language') as Language) || Language.RU,
+      language: (localStorage.getItem('saldo_language') as Language) || Language.RU,
       theme: (localStorage.getItem('app-theme') as ThemeMode) || 'auto'
     }
   };
@@ -152,7 +152,7 @@ export const restoreBackup = async (file: File): Promise<boolean> => {
   if (data.auditLog) await AuditRepo.replaceAll(data.auditLog);
 
   if (data.preferences) {
-    localStorage.setItem('gas_language', data.preferences.language);
+    localStorage.setItem('saldo_language', data.preferences.language);
     localStorage.setItem('app-theme', data.preferences.theme);
   }
 

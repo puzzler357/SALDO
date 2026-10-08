@@ -51,10 +51,10 @@ export class ErrorBoundary extends Component<Props, State> {
 
     // Store in localStorage for debugging
     try {
-      const errors = JSON.parse(localStorage.getItem('gas_errors') || '[]');
+      const errors = JSON.parse(localStorage.getItem('saldo_errors') || '[]');
       errors.push(errorData);
       // Keep only last 10 errors
-      localStorage.setItem('gas_errors', JSON.stringify(errors.slice(-10)));
+      localStorage.setItem('saldo_errors', JSON.stringify(errors.slice(-10)));
     } catch (e) {
       console.error('Failed to log error:', e);
     }

@@ -47,7 +47,7 @@ impl Terms {
     fn annual(issued_at: DateTime<Utc>) -> Self {
         let paid = issued_at + Duration::days(365);
         Self {
-            license_id: "GAS-2026-000001",
+            license_id: "SALDO-2026-000001",
             activation_id: "ACT-00000001",
             revision: 1,
             plan: "ANNUAL",
@@ -86,7 +86,7 @@ impl Vendor {
             "revision": terms.revision,
             "customer_id": "CUST-1",
             "customer_name": "ABC Ltd.",
-            "product": "GAS",
+            "product": "SALDO",
             "edition": "PRO",
             "features": [],
             "plan": terms.plan,
@@ -134,7 +134,7 @@ impl Client {
         transport: Arc<dyn super::client::Transport>,
     ) -> Self {
         let manager = LicenseManager::new(dir.join("license"), machine.clone(), vendor.ring(), "1.0.0", transport);
-        let db = Arc::new(Database::open(&dir.join("gas.db")).unwrap());
+        let db = Arc::new(Database::open(&dir.join("saldo.db")).unwrap());
         let guarded = Arc::clone(&db);
         manager.on_change(move |view| guarded.guard().set_mode(view.state.mode()));
         manager.refresh();
@@ -142,8 +142,8 @@ impl Client {
     }
 
     fn request(&self, kind: RequestType) -> RequestPayload {
-        let path = self.dir.join("request.gasreq");
-        let key = (kind == RequestType::Activate).then(|| "GAS-AAAAA-BBBBB-CCCCC-DDDDD".to_string());
+        let path = self.dir.join("request.saldoreq");
+        let key = (kind == RequestType::Activate).then(|| "SALDO-AAAAA-BBBBB-CCCCC-DDDDD".to_string());
         self.manager.export_request(kind, key, &path).unwrap();
         let signed: SignedRequest = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
         verify_request(&signed).expect("the request carries a valid device signature")
@@ -203,7 +203,7 @@ fn offline_activation_by_file_exchange() {
     let w = world(at(START));
     let request = w.client.activate(&w.vendor, &Terms::annual(at(START)));
     assert_eq!(request.kind, RequestType::Activate);
-    assert_eq!(request.license_key.as_deref(), Some("GAS-AAAAA-BBBBB-CCCCC-DDDDD"));
+    assert_eq!(request.license_key.as_deref(), Some("SALDO-AAAAA-BBBBB-CCCCC-DDDDD"));
     assert_eq!(w.client.status(), Status::Active);
     assert!(w.client.can_write());
 }
@@ -476,7 +476,7 @@ fn t24_online_licence_without_its_state_is_read_only() {
     let terms = Terms::annual(at(START));
     let request = w.client.activate(&w.vendor, &terms);
 
-    let other = Terms { license_id: "GAS-2026-000777", mode: "ONLINE", ..terms.clone() };
+    let other = Terms { license_id: "SALDO-2026-000777", mode: "ONLINE", ..terms.clone() };
     std::fs::write(
         w.client.dir.join("license").join(store::LICENSE_FILE),
         w.vendor.license(&request, &other),
@@ -485,7 +485,7 @@ fn t24_online_licence_without_its_state_is_read_only() {
     assert_eq!(w.client.status(), Status::StateMissing);
     assert!(!w.client.can_write());
 
-    let offline = Terms { license_id: "GAS-2026-000778", ..terms };
+    let offline = Terms { license_id: "SALDO-2026-000778", ..terms };
     std::fs::write(
         w.client.dir.join("license").join(store::LICENSE_FILE),
         w.vendor.license(&request, &offline),
@@ -494,7 +494,7 @@ fn t24_online_licence_without_its_state_is_read_only() {
     assert_eq!(w.client.status(), Status::RebindRequired);
 }
 
-// Test 25: rollback lifted by the vendor's signed .gasclock, once.
+// Test 25: rollback lifted by the vendor's signed .saldoclock, once.
 #[test]
 fn t25_clock_reset_file_lifts_the_rollback() {
     let now = at(START);
@@ -577,7 +577,7 @@ fn offline_deactivation_writes_a_proof_and_removes_the_licence() {
     let terms = Terms::annual(at(START));
     let request = w.client.activate(&w.vendor, &terms);
 
-    let path = w.client.dir.join("proof.gasdeact");
+    let path = w.client.dir.join("proof.saldodeact");
     let view = w.client.manager.deactivate(&path).unwrap();
     assert_eq!(view.state, Status::Unlicensed);
     assert!(!view.has_device_key);
@@ -644,7 +644,7 @@ fn e2e_with_the_licence_server() {
     let cli = |args: &[&str]| -> String {
         let output = Command::new("node")
             .current_dir(&repo)
-            .arg("tools/gas-license/cli.js")
+            .arg("tools/saldo-license/cli.js")
             .args(args)
             .args(["--dev", "--db", db.to_str().unwrap()])
             .output()
@@ -678,11 +678,11 @@ fn e2e_with_the_licence_server() {
     let key = after(&created, "показывается один раз): ");
     let license_id = after(&created, "Лицензия ");
 
-    let request = dir.join("request.gasreq");
+    let request = dir.join("request.saldoreq");
     manager.export_request(RequestType::Activate, Some(key), &request).unwrap();
     let issued = dir.join("issued");
     cli(&["issue", "--request", request.to_str().unwrap(), "--out", issued.to_str().unwrap()]);
-    let view = manager.import(&only_file(&issued, "gaslic")).unwrap();
+    let view = manager.import(&only_file(&issued, "saldolic")).unwrap();
     assert_eq!(view.state, Status::Active);
     assert_eq!(view.license.as_ref().unwrap().license_id, license_id);
     let paid = view.license.unwrap().paid_until.unwrap();
@@ -690,12 +690,12 @@ fn e2e_with_the_licence_server() {
     // 5.3: a renewal needs no new request.
     let renewed = dir.join("renewed");
     cli(&["renew", "--license-id", &license_id, "--out", renewed.to_str().unwrap()]);
-    let view = manager.import(&only_file(&renewed, "gaslic")).unwrap();
+    let view = manager.import(&only_file(&renewed, "saldolic")).unwrap();
     assert_eq!(view.state, Status::Active);
     assert!(view.license.unwrap().paid_until.unwrap() > paid);
 
     // 7.2 offline: the proof frees the seat on the seller's side.
-    let proof = dir.join("proof.gasdeact");
+    let proof = dir.join("proof.saldodeact");
     assert_eq!(manager.deactivate(&proof).unwrap().state, Status::Unlicensed);
     assert!(cli(&["release", "--proof", proof.to_str().unwrap()]).contains("Место освобождено"));
 }
@@ -724,7 +724,7 @@ fn sync_proof_is_given_only_while_the_licence_works() {
 
     // Only a plain random token is signed.
     assert!(w.client.manager.sync_proof("short").is_err());
-    assert!(w.client.manager.sync_proof("GAS-sync-v1\nanything-at-all-long").is_err());
+    assert!(w.client.manager.sync_proof("SALDO-sync-v1\nanything-at-all-long").is_err());
 
     w.client.machine.set_now(terms.paid_until.unwrap() + Duration::days(8));
     assert!(w.client.manager.sync_proof("challenge-0123456789").is_err(), "expired");

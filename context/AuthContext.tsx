@@ -44,7 +44,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     // Check for existing session
-    const session = localStorage.getItem('gas_auth_session');
+    const session = localStorage.getItem('saldo_auth_session');
     if (session) {
       setIsAuthenticated(true);
       setUser(JSON.parse(session));
@@ -54,11 +54,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     // so a value left over from a development build cannot switch anything on
     // in a release one.
     if (DEV_BUILD) {
-      const storedDevMode = localStorage.getItem('gas_dev_mode');
+      const storedDevMode = localStorage.getItem('saldo_dev_mode');
       if (storedDevMode) setIsDevMode(JSON.parse(storedDevMode));
     }
 
-    const storedPin = localStorage.getItem('gas_auth_pin');
+    const storedPin = localStorage.getItem('saldo_auth_pin');
     if (storedPin) setCurrentPin(storedPin);
 
     setIsLoading(false);
@@ -71,7 +71,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     // 1. Dev Mode Bypass (development builds only)
     if (DEV_BUILD && isDevMode) {
       const devUser = { name: 'Developer', role: 'Super Admin' };
-      localStorage.setItem('gas_auth_session', JSON.stringify(devUser));
+      localStorage.setItem('saldo_auth_session', JSON.stringify(devUser));
       setIsAuthenticated(true);
       setUser(devUser);
       return true;
@@ -80,7 +80,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     // 2. Recovery Token Check (development builds only)
     if (DEV_BUILD && input === RECOVERY_TOKEN) {
       const adminUser = { name: 'Recovery Admin', role: 'Administrator' };
-      localStorage.setItem('gas_auth_session', JSON.stringify(adminUser));
+      localStorage.setItem('saldo_auth_session', JSON.stringify(adminUser));
       setIsAuthenticated(true);
       setUser(adminUser);
       return true;
@@ -89,7 +89,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     // 3. Standard PIN Check
     if (input === currentPin) {
       const stdUser = { name: 'User', role: 'Accountant' };
-      localStorage.setItem('gas_auth_session', JSON.stringify(stdUser));
+      localStorage.setItem('saldo_auth_session', JSON.stringify(stdUser));
       setIsAuthenticated(true);
       setUser(stdUser);
       return true;
@@ -99,7 +99,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const logout = () => {
-    localStorage.removeItem('gas_auth_session');
+    localStorage.removeItem('saldo_auth_session');
     setIsAuthenticated(false);
     setUser(null);
   };
@@ -107,12 +107,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const setDevMode = (enabled: boolean) => {
     if (!DEV_BUILD) return;
     setIsDevMode(enabled);
-    localStorage.setItem('gas_dev_mode', JSON.stringify(enabled));
+    localStorage.setItem('saldo_dev_mode', JSON.stringify(enabled));
   };
 
   const changePin = (newPin: string) => {
     setCurrentPin(newPin);
-    localStorage.setItem('gas_auth_pin', newPin);
+    localStorage.setItem('saldo_auth_pin', newPin);
   };
 
   if (isLoading) {

@@ -357,9 +357,9 @@ interface PrefetchMetricsSnapshot {
   skipReasonCounts: Record<PrefetchSkipReason, number>;
 }
 
-const PREFETCH_METRICS_KEY = '__gasPrefetchMetrics';
-const PREFETCH_METRICS_LISTENERS_KEY = '__gasPrefetchMetricsListeners';
-const PREFETCH_HISTORY_KEY = 'gas-prefetch-history-v1';
+const PREFETCH_METRICS_KEY = '__saldoPrefetchMetrics';
+const PREFETCH_METRICS_LISTENERS_KEY = '__saldoPrefetchMetricsListeners';
+const PREFETCH_HISTORY_KEY = 'saldo-prefetch-history-v1';
 const PREFETCH_HISTORY_LIMIT = 12;
 
 const createShortSessionId = (): string => {

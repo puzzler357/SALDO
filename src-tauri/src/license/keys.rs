@@ -4,7 +4,7 @@
 //! Rotating a key means adding the new `kid` there in version N and signing
 //! with it from version N+1; revoking one means shipping a build without it.
 //!
-//! The `dev` key, whose private half is committed under tools/gas-license/dev,
+//! The `dev` key, whose private half is committed under tools/saldo-license/dev,
 //! is added only to debug builds. A release build does not contain it at all,
 //! so a licence signed with it is INVALID there (test 2).
 

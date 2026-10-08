@@ -23,7 +23,7 @@ const LanguageContext = createContext<LanguageContextType | undefined>(undefined
 export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   // Initialize with browser language detection
   const [language, setLanguageState] = useState<Language>(() => {
-    const savedLang = localStorage.getItem('gas_language') as Language;
+    const savedLang = localStorage.getItem('saldo_language') as Language;
     if (savedLang && Object.values(Language).includes(savedLang)) {
       return savedLang;
     }
@@ -38,7 +38,7 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const setLanguage = (lang: Language) => {
     setLanguageState(lang);
-    localStorage.setItem('gas_language', lang);
+    localStorage.setItem('saldo_language', lang);
     updateDocumentAttributes(lang);
   };
 
