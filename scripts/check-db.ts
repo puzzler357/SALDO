@@ -2,6 +2,7 @@ import sqlite3InitModule from '@sqlite.org/sqlite-wasm';
 import { getDb, useDriver } from '../db/sql/connection';
 import type { SqlDriver, SqlStatement, SqlValue } from '../db/sql/driver';
 import { readOwnTimeAnchor } from '../db/sql/timeAnchor';
+import { parseSchemaTables } from '../db/sql/schema';
 import {
   AccountsRepo, TransactionsRepo, InvoicesRepo, InventoryRepo, BomsRepo,
   SettingsRepo, WarehousesRepo, FlagsRepo, BudgetsRepo, PayrollRunsRepo
@@ -85,6 +86,23 @@ const whType = raw.exec({
   sql: 'PRAGMA table_info(warehouses)', rowMode: 'object', returnValue: 'resultRows'
 }).find((c: any) => c.name === 'id');
 check('пересборка: неверный тип колонки исправлен', (whType as any)?.type, 'TEXT');
+
+// Комментарий внутри CREATE TABLE не должен превращаться в колонку: его
+// собственные запятые раньше резали тело таблицы на обрывки, и починка
+// пыталась выполнить `ALTER TABLE ... ADD COLUMN --`.
+const commented = parseSchemaTables(`CREATE TABLE IF NOT EXISTS t (
+  id TEXT PRIMARY KEY,
+  -- Пояснение (с запятыми, скобками) к колонке ниже.
+  document_id TEXT
+);`);
+check('разбор схемы: комментарий внутри таблицы пропущен',
+  commented[0]?.columns.map(c => c.name).join(','), 'id,document_id');
+
+// Колонка привязки проводки к документу должна быть в живой базе.
+const txCols = raw.exec({
+  sql: 'PRAGMA table_info(transactions)', rowMode: 'object', returnValue: 'resultRows'
+}).map((c: any) => c.name);
+check('схема: у проводки есть ссылка на документ', txCols.includes('document_id'), true);
 
 // Именно эта вставка падала с datatype mismatch на таблице с INTEGER PRIMARY KEY.
 await WarehousesRepo.put({ id: 'wh_text_id', name: 'Проверка типа', isDefault: false });

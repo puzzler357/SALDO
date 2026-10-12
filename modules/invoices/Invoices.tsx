@@ -122,10 +122,28 @@ export const Invoices: React.FC = () => {
     });
   };
 
+  // Аннулирование сторнирует проводки счёта, поэтому о результате надо
+  // сообщить — и показать причину, если счёт не нашёлся.
+  const handleVoid = (id: string) => {
+    openConfirm(t('invoices.confirm_void'), () => {
+      try {
+        voidInvoice(id);
+        notify(t('invoices.voided'), 'success');
+      } catch (e: any) {
+        notify(e.message, 'error');
+      }
+    });
+  };
+
+  // Удаление отклоняется, пока у счёта есть действующие проводки.
   const handleDelete = (id: string) => {
     openConfirm(t('invoices.delete_confirm'), () => {
-      deleteInvoice(id);
-      notify(t('invoices.deleted'), 'success');
+      try {
+        deleteInvoice(id);
+        notify(t('invoices.deleted'), 'success');
+      } catch (e: any) {
+        notify(e.message, 'error');
+      }
     });
   };
 
@@ -136,9 +154,20 @@ export const Invoices: React.FC = () => {
       return;
     }
     openConfirm(t('invoices.delete_confirm'), () => {
-      selectedInvoices.forEach(inv => deleteInvoice(inv.id));
+      const blocked: string[] = [];
+      selectedInvoices.forEach(inv => {
+        try {
+          deleteInvoice(inv.id);
+        } catch {
+          blocked.push(inv.number);
+        }
+      });
       clearSelection();
-      notify(t('invoices.deleted'), 'success');
+      if (blocked.length) {
+        notify(`${t('error.document_has_entries')} (${blocked.join(', ')})`, 'error');
+      } else {
+        notify(t('invoices.deleted'), 'success');
+      }
     });
   };
 
@@ -283,7 +312,7 @@ export const Invoices: React.FC = () => {
                     )}
                     {!['VOID', 'PAID'].includes(inv.status) && (
                       <button
-                        onClick={() => voidInvoice(inv.id)}
+                        onClick={() => handleVoid(inv.id)}
                         className="text-[var(--text-3)] hover:text-[var(--coral)] transition-colors"
                         title={t('invoices.action.void')}
                       >

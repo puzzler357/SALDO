@@ -15,6 +15,9 @@ import {
   parseOpeningRows, parseTransactions,
 } from '../utils/importTable';
 import { checkAndFixIntegrity } from '../utils/integrity';
+import {
+  AP_NAME_HINTS, AR_NAME_HINTS, resolveAccount, splitDocumentTotal,
+} from '../utils/accounts';
 
 let failures = 0;
 
@@ -66,6 +69,20 @@ section('Сальдо считается по журналу');
   const voided = [...transactions, tx({ amount: 999, debitAccountId: 'cash', creditAccountId: 'sales', status: 'VOIDED' })];
   check('сторнированная проводка в сальдо не идёт',
     computeBalances(accounts, voided).get('cash') === 1250);
+
+  // Аннулирование оставляет в журнале обе записи: помеченный оригинал и
+  // обратную проводку. Пока из сальдо выпадал только оригинал, остаток
+  // уезжал на минус исходной суммы вместо возврата к прежнему значению.
+  const voidPair = [
+    ...transactions,
+    tx({ id: 'orig', amount: 400, debitAccountId: 'cash', creditAccountId: 'sales', status: 'VOIDED' }),
+    tx({ id: 'orig_rev', amount: 400, debitAccountId: 'sales', creditAccountId: 'cash', status: 'VOID' }),
+  ];
+  const afterVoid = computeBalances(accounts, voidPair);
+  check('обе половины сторно не двигают сальдо',
+    afterVoid.get('cash') === 1250, afterVoid.get('cash'));
+  check('обе половины сторно не двигают выручку',
+    afterVoid.get('sales') === 250, afterVoid.get('sales'));
 
   // Записанное в справочнике число ни на что не влияет: его пересчитывают.
   const stale = [account('cash', '1010', 'ASSET', 999999), accounts[1], accounts[2]];
@@ -200,6 +217,61 @@ section('Остатки и товары из файла');
   check('товар с артикулом прошёл', goods.rows.length === 1);
   check('без артикула — ошибка', goods.errors.some(e => e.message.includes('артикул')));
   check('единица по умолчанию', goods.rows[0].unit === 'шт');
+}
+
+// ------------------------------------------------- 4. счета для автопроводок
+
+section('Подбор счетов для автопроводок');
+{
+  // Порядок как в плане счетов: по возрастанию кода. Касса идёт раньше
+  // дебиторки, поэтому именно она подставлялась, когда поиск по названию
+  // не находил ничего.
+  const plan = [
+    account('cash', '1010', 'ASSET'),
+    { ...account('ar', '1100', 'ASSET'), name: 'Дебиторская задолженность' },
+    { ...account('ap', '2000', 'LIABILITY'), name: 'Кредиторская задолженность' },
+    { ...account('vat', '2100', 'LIABILITY'), name: 'НДС к уплате' },
+  ];
+
+  const ar = resolveAccount(plan, undefined, 'ASSET', AR_NAME_HINTS);
+  check('дебиторка находится по русскому названию', ar.account?.id === 'ar', ar);
+  check('источник — название', ar.source === 'NAME', ar.source);
+
+  const ap = resolveAccount(plan, undefined, 'LIABILITY', AP_NAME_HINTS);
+  check('кредиторка находится по русскому названию', ap.account?.id === 'ap', ap);
+
+  const english = [
+    account('cash', '1010', 'ASSET'),
+    { ...account('ar', '1100', 'ASSET'), name: 'Accounts Receivable' },
+  ];
+  check('английское название тоже понимается',
+    resolveAccount(english, undefined, 'ASSET', AR_NAME_HINTS).account?.id === 'ar');
+
+  const chosen = resolveAccount(plan, 'cash', 'ASSET', AR_NAME_HINTS);
+  check('настройка важнее названия', chosen.account?.id === 'cash' && chosen.source === 'MAPPING');
+
+  // Единственный случай, когда остаётся «первый счёт этого типа».
+  const nameless = [account('cash', '1010', 'ASSET'), account('stock', '1200', 'ASSET')];
+  const guessed = resolveAccount(nameless, undefined, 'ASSET', AR_NAME_HINTS);
+  check('без подсказок берётся первый счёт типа',
+    guessed.account?.id === 'cash' && guessed.source === 'FALLBACK');
+  check('нет счетов нужного типа — ничего',
+    resolveAccount(nameless, undefined, 'LIABILITY', AP_NAME_HINTS).source === 'NONE');
+}
+
+section('НДС отделяется от выручки');
+{
+  // Счёт на 21 850 при ставке 15%: 19 000 выручки и 2 850 налога.
+  const split = splitDocumentTotal(21850, 2850);
+  check('выручка без НДС', split.net === 19000, split.net);
+  check('налог отдельной суммой', split.tax === 2850, split.tax);
+  check('сумма частей равна итогу', split.net + split.tax === 21850);
+
+  const noTax = splitDocumentTotal(19000, 0);
+  check('без НДС вся сумма в выручку', noTax.net === 19000 && noTax.tax === 0);
+
+  const rounded = splitDocumentTotal(1495.004, 195.001);
+  check('копейки округляются', rounded.net === 1300 && rounded.tax === 195, rounded);
 }
 
 console.log(failures === 0 ? '\nВсе проверки прошли' : `\nНе прошло проверок: ${failures}`);

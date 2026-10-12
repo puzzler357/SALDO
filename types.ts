@@ -51,6 +51,14 @@ export interface Transaction {
   exchangeRate?: number;
   status?: 'POSTED' | 'VOID' | 'VOIDED';
   isReconciled?: boolean;
+  /**
+   * Документ, который создал эту проводку: счёт покупателю, счёт поставщика,
+   * продажа через кассу. По нему проводки находятся при аннулировании
+   * документа — поле «Документ» (`reference`) для этого не годится, оно
+   * текстовое и у счёта покупателя может совпасть со счётом поставщика.
+   * У ручных проводок пустое.
+   */
+  documentId?: string;
 }
 
 export type Frequency = 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'YEARLY';
@@ -75,6 +83,14 @@ export interface AccountMapping {
   defaultDepreciationExpense: string;
   defaultTaxPayable: string;
   defaultTaxReceivable: string;
+  /**
+   * Счета расчётов с покупателями и поставщиками. Необязательные: в базах,
+   * созданных до их появления, этих ключей в сохранённых настройках нет.
+   * Пока они не выбраны, счёт подбирается по названию — см. resolveArAccount
+   * в context/AccountingContext.tsx.
+   */
+  defaultAccountsReceivable?: string;
+  defaultAccountsPayable?: string;
 }
 
 export interface SystemSettings {

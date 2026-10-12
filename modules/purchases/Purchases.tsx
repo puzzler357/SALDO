@@ -21,14 +21,14 @@ import { TaskCueChip } from '../../components/layout/TaskCueChip';
 import { BILLS_TO_PAY_INTENT, PO_TO_CONVERT_INTENT } from '../../utils/taskIntents';
 
 type MainTab = 'bills' | 'orders';
-type BillStatus = 'ALL' | 'DRAFT' | 'POSTED' | 'PAID';
+type BillStatus = 'ALL' | 'DRAFT' | 'POSTED' | 'PAID' | 'VOID';
 type OrderStatus = 'ALL' | 'SENT' | 'CLOSED';
 
 export const Purchases: React.FC = () => {
   const taskIntent = useDockTaskIntent();
   const taskHintLabel = useTaskIntentLabel(taskIntent);
   const {
-    bills, purchaseOrders, addBill, postBill, payBill, deleteBill,
+    bills, purchaseOrders, addBill, postBill, payBill, voidBill, deleteBill,
     addPurchaseOrder, updatePurchaseOrder, convertPOtoBill, deletePurchaseOrder,
     contacts, accounts, settings,
   } = useAccounting();
@@ -146,10 +146,27 @@ export const Purchases: React.FC = () => {
     });
   };
 
+  const handleVoidBill = (id: string) => {
+    openConfirm(t('purchases.confirm_void'), () => {
+      try {
+        voidBill(id);
+        notify(t('purchases.voided'), 'success');
+      } catch (e: any) {
+        notify(e.message, 'error');
+      }
+    });
+  };
+
+  // Удаление отклоняется, пока у счёта есть действующие проводки, поэтому
+  // ошибку надо показать, а не проглотить.
   const handleDeleteBill = (id: string) => {
     openConfirm(t('purchases.delete_confirm'), () => {
-      deleteBill(id);
-      notify(t('purchases.deleted'), 'success');
+      try {
+        deleteBill(id);
+        notify(t('purchases.deleted'), 'success');
+      } catch (e: any) {
+        notify(e.message, 'error');
+      }
     });
   };
 
@@ -160,9 +177,20 @@ export const Purchases: React.FC = () => {
       return;
     }
     openConfirm(t('purchases.delete_confirm'), () => {
-      selectedBills.forEach(b => deleteBill(b.id));
+      const blocked: string[] = [];
+      selectedBills.forEach(b => {
+        try {
+          deleteBill(b.id);
+        } catch {
+          blocked.push(b.number);
+        }
+      });
       clearSelection();
-      notify(t('purchases.deleted'), 'success');
+      if (blocked.length) {
+        notify(`${t('error.document_has_entries')} (${blocked.join(', ')})`, 'error');
+      } else {
+        notify(t('purchases.deleted'), 'success');
+      }
     });
   };
 
@@ -196,6 +224,7 @@ export const Purchases: React.FC = () => {
       case 'PAID':   return 'bg-[color:rgba(50,178,130,0.14)] text-[var(--mint)]';
       case 'SENT':   return 'bg-[color:rgba(91,107,255,0.14)] text-[var(--iris)]';
       case 'CLOSED': return 'bg-[color:rgba(119,128,160,0.18)] text-[var(--text-3)]';
+      case 'VOID':   return 'bg-[color:var(--coral)]/15 text-[var(--coral)] line-through';
       default:       return 'bg-[color:rgba(119,128,160,0.14)] text-[var(--text-2)]';
     }
   };
@@ -207,6 +236,7 @@ export const Purchases: React.FC = () => {
       PAID: t('invoices.status.paid'),
       SENT: t('purchases.status.sent') || 'Отправлен',
       CLOSED: t('purchases.status.closed') || 'Закрыт',
+      VOID: t('invoices.status.void'),
     };
     return map[status] || status;
   };
@@ -216,6 +246,7 @@ export const Purchases: React.FC = () => {
     { key: 'DRAFT',  label: t('invoices.status.draft') },
     { key: 'POSTED', label: t('invoices.status.posted') },
     { key: 'PAID',   label: t('invoices.status.paid') },
+    { key: 'VOID',   label: t('invoices.status.void') },
   ];
 
   const orderTabs: { key: OrderStatus; label: string }[] = [
@@ -229,6 +260,7 @@ export const Purchases: React.FC = () => {
     DRAFT:  bills.filter(b => b.status === 'DRAFT').length,
     POSTED: bills.filter(b => b.status === 'POSTED').length,
     PAID:   bills.filter(b => b.status === 'PAID').length,
+    VOID:   bills.filter(b => b.status === 'VOID').length,
   };
 
   const orderCounts: Record<OrderStatus, number> = {
@@ -433,7 +465,20 @@ export const Purchases: React.FC = () => {
                             {t('purchases.pay')}
                           </button>
                         )}
-                        {bill.status === 'PAID' && (
+                        {/* Аннулирование доступно до оплаты — как у счетов
+                            покупателям. Оно сторнирует проводки счёта. */}
+                        {(bill.status === 'DRAFT' || bill.status === 'POSTED') && (
+                          <button
+                            onClick={() => handleVoidBill(bill.id)}
+                            className="p-1.5 text-[var(--text-3)] hover:text-[var(--coral)] transition-colors"
+                            title={t('purchases.void')}
+                          >
+                            <Icon name="close" className="w-4 h-4" />
+                          </button>
+                        )}
+                        {/* Удаляется только аннулированный счёт: у остальных
+                            остались бы проводки без документа. */}
+                        {bill.status === 'VOID' && (
                           <button
                             onClick={() => handleDeleteBill(bill.id)}
                             className="px-2 py-1 text-xs rounded font-semibold text-[var(--coral)] hover:underline"

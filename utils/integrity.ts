@@ -30,7 +30,10 @@ export const checkAndFixIntegrity = (
     if (!tx.debitAccountId || !tx.creditAccountId) {
       errors.push(`Проводка ${tx.id}: не указаны счета`);
     }
-    if (tx.status === 'VOIDED') return;
+    // Обе половины сторно уже не влияют на сальдо, поэтому ссылки на удалённые
+    // счета в них ошибкой не считаются — иначе проверка целостности жаловалась
+    // бы на записи, которые ничего не двигают.
+    if (tx.status === 'VOIDED' || tx.status === 'VOID') return;
     if (tx.debitAccountId && !known.has(tx.debitAccountId)) {
       errors.push(`Проводка ${tx.id}: дебетовый счёт ${tx.debitAccountId} не найден`);
     }

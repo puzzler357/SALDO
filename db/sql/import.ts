@@ -173,8 +173,21 @@ function merge<T extends { id?: string }>(primary: T[], secondary: T[]): T[] {
   return [...byId.values(), ...unkeyed];
 }
 
+/**
+ * The legacy stores were written before the product was renamed, so anything
+ * already on disk carries the old `gas_` prefix. Both spellings are read here:
+ * these keys name history, not the current build, and a store that predates
+ * the rename is exactly the one this import exists for.
+ */
+function legacyItem(key: string): string | null {
+  const current = localStorage.getItem(key);
+  if (current !== null) return current;
+  if (!key.startsWith('saldo_')) return null;
+  return localStorage.getItem(`gas_${key.slice('saldo_'.length)}`);
+}
+
 function readArray<T>(key: string, warnings: string[], expectObjects = true): T[] {
-  const raw = localStorage.getItem(key);
+  const raw = legacyItem(key);
   if (!raw) return [];
 
   try {
@@ -191,7 +204,7 @@ function readArray<T>(key: string, warnings: string[], expectObjects = true): T[
 }
 
 function readObject<T>(key: string, warnings: string[]): T | undefined {
-  const raw = localStorage.getItem(key);
+  const raw = legacyItem(key);
   if (!raw) return undefined;
 
   try {

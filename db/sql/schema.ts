@@ -92,7 +92,20 @@ function parseColumns(body: string): ExpectedColumn[] {
     if (name) columns.push({ name, definition, type: type.toUpperCase() });
   };
 
-  for (const char of body) {
+  // A `--` comment inside the table body is skipped whole. Without this a
+  // comment between two columns was split on its own commas, and the fragments
+  // became phantom columns: the repair then tried
+  // `ALTER TABLE t ADD COLUMN -- note`, which SQLite rejects as incomplete.
+  for (let i = 0; i < body.length; i++) {
+    const char = body[i];
+
+    if (char === '-' && body[i + 1] === '-') {
+      const newline = body.indexOf('\n', i);
+      if (newline === -1) break;
+      i = newline;
+      continue;
+    }
+
     if (char === '(') depth++;
     if (char === ')') depth--;
     // Commas inside a nested paren list belong to that list, not to the column list.

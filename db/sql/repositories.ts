@@ -31,7 +31,8 @@ export const TransactionsRepo = new SqlTable<Transaction>(
     fields: [
       'id', 'date', 'description', 'amount', 'debitAccountId', 'creditAccountId',
       'debitAccountName', 'creditAccountName', 'reference', 'projectId', 'contactId',
-      'employeeId', 'currency', 'exchangeRate', 'status', 'isReconciled'
+      'employeeId', 'currency', 'exchangeRate', 'status', 'isReconciled',
+      'documentId'
     ],
     booleans: ['isReconciled']
   },
