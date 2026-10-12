@@ -292,7 +292,21 @@ fn parse_columns(body: &str) -> Vec<ExpectedColumn> {
         }
     };
 
-    for ch in body.chars() {
+    // A `--` comment inside the table body is skipped whole. Without this a
+    // comment between two columns was split on its own commas and the fragments
+    // became phantom columns, so the repair emitted
+    // `ALTER TABLE t ADD COLUMN -- note`, which SQLite rejects.
+    let mut chars = body.chars().peekable();
+    while let Some(ch) = chars.next() {
+        if ch == '-' && chars.peek() == Some(&'-') {
+            for skipped in chars.by_ref() {
+                if skipped == '\n' {
+                    break;
+                }
+            }
+            continue;
+        }
+
         match ch {
             '(' => depth += 1,
             ')' => depth -= 1,
@@ -452,6 +466,21 @@ mod tests {
 
     // The three cases below are the ones scripts/check-db.ts runs against the
     // TypeScript implementation.
+
+    #[test]
+    fn skips_comments_inside_a_table_body() {
+        // The comment carries commas and parentheses of its own. Before it was
+        // skipped, those split into phantom columns such as "--" and the
+        // repair emitted `ALTER TABLE ... ADD COLUMN --`, which SQLite rejects.
+        let tables = parse_tables(
+            "CREATE TABLE IF NOT EXISTS t (\n  \
+               id TEXT PRIMARY KEY,\n  \
+               -- A note (with commas, parens) about the column below.\n  \
+               document_id TEXT\n);",
+        );
+        let names: Vec<&str> = tables[0].columns.iter().map(|c| c.name.as_str()).collect();
+        assert_eq!(names, vec!["id", "document_id"]);
+    }
 
     #[test]
     fn adds_missing_columns_in_place() {

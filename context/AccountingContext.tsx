@@ -27,6 +27,9 @@ import {
   PurchaseOrdersRepo,
   InventoryRepo,
 } from '../db/sql/repositories';
+import {
+  AP_NAME_HINTS, AR_NAME_HINTS, resolveAccount, splitDocumentTotal
+} from '../utils/accounts';
 import { importLegacyData } from '../db/sql/import';
 import { useLicense } from './LicenseContext';
 import { useLanguage } from './LanguageContext';
@@ -81,6 +84,7 @@ interface AccountingContextType {
   addBill: (bill: Omit<Bill, 'id' | 'status'>) => void;
   postBill: (id: string) => void;
   payBill: (id: string, paymentDetails: { date: string, amount: number, accountId: string }) => void;
+  voidBill: (id: string) => void;
   deleteBill: (id: string) => void;
   
   addContact: (contact: Omit<Contact, 'id'>) => void;
@@ -167,9 +171,34 @@ const DEFAULT_SETTINGS: SystemSettings = {
     defaultPayrollExpense: '',
     defaultDepreciationExpense: '',
     defaultTaxPayable: '',
-    defaultTaxReceivable: ''
+    defaultTaxReceivable: '',
+    defaultAccountsReceivable: '',
+    defaultAccountsPayable: ''
   },
   exchangeRates: { 'USD': 3.5, 'EUR': 3.8 }
+};
+
+/**
+ * Счёт для автопроводки: из учётной политики, иначе по названию, иначе первый
+ * счёт нужного типа. Последний вариант почти наверняка не тот, который имел в
+ * виду пользователь, поэтому о нём пишется предупреждение в консоль.
+ */
+const resolveMappedAccount = (
+  accounts: Account[],
+  mappedId: string | undefined,
+  type: AccountType,
+  hints: readonly string[],
+  label: string
+): Account | undefined => {
+  const { account, source } = resolveAccount(accounts, mappedId, type, hints);
+  if (source === 'FALLBACK' && account) {
+    console.warn(
+      `[Учёт] Счёт «${label}» не выбран в учётной политике и не найден по названию. ` +
+      `Взят первый счёт типа ${type}: ${account.code} ${account.name}. ` +
+      `Выберите нужный счёт в Настройки → Учетная политика → Счета по умолчанию.`
+    );
+  }
+  return account;
 };
 
 export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -412,9 +441,58 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
     setTransactions(prev => prev.map(t => t.id === id ? { ...t, status: 'VOIDED' as const } : t).concat(reversalTx));
 
-    // Сторно — это обычная обратная проводка, и пересчёт журнала учтёт её сам.
+    // Обе половины сторно исключены из сальдо (utils/ledger.ts), поэтому
+    // обратная запись остаётся в журнале как видимый след, а остаток счёта
+    // возвращается к значению до проводки.
 
     logAction('VOID_TRANSACTION', `Voided transaction ${tx.description}`, id);
+  };
+
+  /** Счета, которые ищутся по настройке, затем по названию. */
+  const arAccount = () => resolveMappedAccount(
+    accounts, settings.accountMapping.defaultAccountsReceivable, 'ASSET',
+    AR_NAME_HINTS, 'Дебиторская задолженность'
+  );
+
+  const apAccount = () => resolveMappedAccount(
+    accounts, settings.accountMapping.defaultAccountsPayable, 'LIABILITY',
+    AP_NAME_HINTS, 'Кредиторская задолженность'
+  );
+
+  /**
+   * Счёт НДС. В отличие от остальных, откат по названию здесь не делается:
+   * налог, попавший не на тот счёт, тихо искажает отчётность, а разбираться
+   * в этом потом дороже, чем выбрать счёт один раз. Поэтому при НДС в
+   * документе и незаполненной настройке проведение отклоняется.
+   */
+  const taxAccountOrFail = (kind: 'PAYABLE' | 'RECEIVABLE'): Account => {
+    const mapping = settings.accountMapping;
+    const id = kind === 'PAYABLE' ? mapping.defaultTaxPayable : mapping.defaultTaxReceivable;
+    const account = id ? accounts.find(a => a.id === id) : undefined;
+    if (account) return account;
+    throw new Error(t(
+      kind === 'PAYABLE' ? 'error.tax_payable_missing' : 'error.tax_receivable_missing'
+    ));
+  };
+
+  /**
+   * Сторнирует все проводки документа и возвращает их количество.
+   *
+   * Проводки находятся по `documentId`. Записи, созданные до появления этого
+   * поля, его не имеют — для них остаётся поиск по полю «Документ», по полному
+   * набору ссылок, которыми документ подписывает свои проводки.
+   */
+  const documentEntries = (documentId: string, legacyReferences: string[]): Transaction[] =>
+    transactions.filter(tx => {
+      if (tx.status === 'VOID' || tx.status === 'VOIDED') return false;
+      if (tx.documentId) return tx.documentId === documentId;
+      return legacyReferences.includes(tx.reference || '');
+    });
+
+  const voidDocumentEntries = (documentId: string, legacyReferences: string[]): number => {
+    const live = documentEntries(documentId, legacyReferences);
+    live.forEach(tx => voidTransaction(tx.id));
+    return live.length;
   };
 
   const getAccountBalance = (accountId: string) => {
@@ -631,27 +709,49 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     const inv = invoices.find(i => i.id === id);
     if (!inv || inv.status !== 'DRAFT') throw new Error('Invalid invoice');
 
-    // 1. Revenue Transaction: Dr AR (Asset), Cr Revenue
-    let arAccount = accounts.find(a => a.type === 'ASSET' && (a.name.includes('Receivable') || a.name.includes('Debtor')));
-    if (!arAccount) arAccount = accounts.find(a => a.type === 'ASSET'); // Fallback
-    
+    const ar = arAccount();
     let revAccount = accounts.find(a => a.id === settings.accountMapping.defaultSalesRevenue);
     if (!revAccount) revAccount = accounts.find(a => a.type === 'REVENUE');
 
-    if (!arAccount || !revAccount) throw new Error('Missing AR or Revenue accounts configuration');
+    if (!ar || !revAccount) throw new Error('Missing AR or Revenue accounts configuration');
 
+    // НДС отражается отдельной проводкой, поэтому на выручку идёт сумма без
+    // налога. Раньше вся сумма документа падала на выручку: счёт НДС к уплате
+    // не двигался вовсе, а оборот по выручке был завышен на сумму налога.
+    const { net, tax: taxAmount } = splitDocumentTotal(inv.total, inv.taxAmount);
+    // Счёт НДС запрашивается до первой проводки: исключение на середине
+    // оставило бы документ проведённым наполовину.
+    const taxAccount = taxAmount > 0 ? taxAccountOrFail('PAYABLE') : null;
+
+    // 1. Выручка: Дт Дебиторская задолженность / Кт Выручка — без НДС
     addTransaction({
       date: inv.date,
       description: `Invoice #${inv.number} - ${inv.customerName}`,
-      amount: inv.total,
-      debitAccountId: arAccount.id,
+      amount: net,
+      debitAccountId: ar.id,
       creditAccountId: revAccount.id,
       reference: `INV-${inv.number}`,
       contactId: inv.contactId,
-      projectId: inv.projectId
+      projectId: inv.projectId,
+      documentId: inv.id
     });
 
-    // 2. COGS & Inventory Deduction
+    // 2. НДС: Дт Дебиторская задолженность / Кт НДС к уплате
+    if (taxAccount && taxAmount > 0) {
+      addTransaction({
+        date: inv.date,
+        description: `НДС по счёту #${inv.number} (${inv.taxRate}%)`,
+        amount: taxAmount,
+        debitAccountId: ar.id,
+        creditAccountId: taxAccount.id,
+        reference: `VAT-${inv.number}`,
+        contactId: inv.contactId,
+        projectId: inv.projectId,
+        documentId: inv.id
+      });
+    }
+
+    // 3. COGS & Inventory Deduction
     const inventoryItems = readInventory();
     let inventoryUpdated = false;
 
@@ -668,10 +768,11 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
            addTransaction({
              date: inv.date,
              description: `COGS for Invoice #${inv.number} (${item.name})`,
-             amount: item.averageCost * line.quantity,
+             amount: round2(item.averageCost * line.quantity),
              debitAccountId: cogsAccount.id,
              creditAccountId: inventoryAssetAccount.id,
-             reference: `COGS-${inv.number}`
+             reference: `COGS-${inv.number}`,
+             documentId: inv.id
            });
         }
 
@@ -702,19 +803,19 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     const inv = invoices.find(i => i.id === id);
     if (!inv) throw new Error('Invoice not found');
 
-    let arAccount = accounts.find(a => a.type === 'ASSET' && (a.name.includes('Receivable') || a.name.includes('Debtor'))) || accounts.find(a => a.type === 'ASSET');
-    
-    if (!arAccount) throw new Error('AR Account not found');
+    const ar = arAccount();
+    if (!ar) throw new Error('AR Account not found');
 
     addTransaction({
       date: paymentDetails.date,
       description: `Оплата по счёту #${inv.number}`,
       amount: paymentDetails.amount,
       debitAccountId: paymentDetails.accountId, // Cash
-      creditAccountId: arAccount.id, // AR
+      creditAccountId: ar.id, // AR
       reference: `PMT-${inv.number}`,
       contactId: inv.contactId,
-      projectId: inv.projectId
+      projectId: inv.projectId,
+      documentId: inv.id
     });
 
     if (Math.abs(paymentDetails.amount - inv.total) < 0.01) {
@@ -724,12 +825,38 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     logAction('CREATE_TRANSACTION', `Payment recorded for ${inv.number}`, id);
   };
 
+  /** Ссылки, которыми счёт покупателю подписывает свои проводки. */
+  const invoiceReferences = (number: string): string[] =>
+    [`INV-${number}`, `VAT-${number}`, `COGS-${number}`, `PMT-${number}`];
+
+  /**
+   * Аннулирование счёта сторнирует и его проводки.
+   *
+   * Раньше менялся только статус документа, а выручка, НДС и себестоимость
+   * оставались в журнале: баланс и П&У продолжали показывать отменённую
+   * продажу, и сторнировать проводки приходилось вручную.
+   */
   const voidInvoice = (id: string) => {
+    const inv = invoices.find(i => i.id === id);
+    if (!inv) throw new Error('Invoice not found');
+
+    const reversed = voidDocumentEntries(inv.id, invoiceReferences(inv.number));
+
     setInvoices(prev => prev.map(i => i.id === id ? { ...i, status: 'VOID' } : i));
-    logAction('VOID_TRANSACTION', 'Voided invoice', id);
+    logAction('VOID_TRANSACTION', `Voided invoice ${inv.number}, сторнировано проводок: ${reversed}`, id);
   };
 
+  /**
+   * Удаление документа не трогает журнал, поэтому документ с живыми проводками
+   * удалять нельзя — иначе проводки остались бы в учёте без документа, который
+   * их объясняет. Сначала аннулирование, потом удаление.
+   */
   const deleteInvoice = (id: string) => {
+    const inv = invoices.find(i => i.id === id);
+    if (inv && documentEntries(inv.id, invoiceReferences(inv.number)).length > 0) {
+      throw new Error(t('error.document_has_entries'));
+    }
+
     setInvoices(prev => prev.filter(i => i.id !== id));
     InvoicesRepo.delete(id).catch(console.error);
     logAction('DELETE', 'Deleted invoice', id);
@@ -753,7 +880,9 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     // 1. Identify Accounts
     const cashAccount = accounts.find(a => a.id === settings.accountMapping.defaultCash) || accounts.find(a => a.type === 'ASSET');
     const revenueAccount = accounts.find(a => a.id === settings.accountMapping.defaultSalesRevenue) || accounts.find(a => a.type === 'REVENUE');
-    const taxAccount = accounts.find(a => a.id === settings.accountMapping.defaultTaxPayable) || accounts.find(a => a.type === 'LIABILITY');
+    // Откат «первый счёт типа LIABILITY» убран: он уводил НДС на кредиторскую
+    // задолженность, и расхождение находилось только при сверке отчётов.
+    const taxAccount = taxAmount > 0 ? taxAccountOrFail('PAYABLE') : null;
     const cogsAccount = accounts.find(a => a.id === settings.accountMapping.defaultCOGS) || accounts.find(a => a.type === 'EXPENSE');
     const inventoryAssetAccount = accounts.find(a => a.id === settings.accountMapping.defaultInventory) || accounts.find(a => a.type === 'ASSET');
 
@@ -805,7 +934,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
     // Create Transactions
     
-    // A. Revenue (Cash Recieved)
+    // A. Revenue (Cash Received)
     addTransaction({
       date,
       description: `POS Sale #${invoiceNumber}`,
@@ -813,11 +942,12 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       debitAccountId: cashAccount.id,
       creditAccountId: revenueAccount.id,
       reference: invoiceNumber,
-      currency: 'TMT'
+      currency: 'TMT',
+      documentId: newInvoice.id
     });
 
     // B. Tax (If Applicable)
-    if (taxAmount > 0 && taxAccount) {
+    if (taxAccount && taxAmount > 0) {
       addTransaction({
         date,
         description: `POS Tax #${invoiceNumber}`,
@@ -825,11 +955,9 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         debitAccountId: cashAccount.id,
         creditAccountId: taxAccount.id,
         reference: invoiceNumber,
-        currency: 'TMT'
+        currency: 'TMT',
+        documentId: newInvoice.id
       });
-    } else if (taxAmount > 0) {
-      // Fallback if tax account missing: just add to revenue logic or log error
-      console.warn("Tax collected but Tax Payable account missing. Revenue might be understated.");
     }
 
     // C. COGS (Inventory Relief)
@@ -837,11 +965,12 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       addTransaction({
         date,
         description: `POS COGS #${invoiceNumber}`,
-        amount: totalCOGS,
+        amount: round2(totalCOGS),
         debitAccountId: cogsAccount.id,
         creditAccountId: inventoryAssetAccount.id,
         reference: invoiceNumber,
-        currency: 'TMT'
+        currency: 'TMT',
+        documentId: newInvoice.id
       });
     }
 
@@ -862,10 +991,17 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     if (!bill || bill.status !== 'DRAFT') throw new Error('Invalid bill');
 
     // Dr Inventory/Expense, Cr AP
-    let apAccount = accounts.find(a => a.type === 'LIABILITY' && (a.name.includes('Payable') || a.name.includes('Creditor'))) || accounts.find(a => a.type === 'LIABILITY');
+    const ap = apAccount();
     let inventoryAccount = accounts.find(a => a.id === settings.accountMapping.defaultInventory) || accounts.find(a => a.type === 'ASSET'); // Fallback
 
-    if (!apAccount) throw new Error('AP Account missing');
+    if (!ap) throw new Error('AP Account missing');
+
+    // Входящий НДС: Дт НДС к возмещению / Кт Кредиторская задолженность.
+    // Без этой проводки на кредиторку попадала только сумма без налога, а
+    // оплачивалась она полностью — и на счёте расчётов оставался минус
+    // размером с НДС.
+    const taxAmount = round2(bill.taxAmount || 0);
+    const taxAccount = taxAmount > 0 ? taxAccountOrFail('RECEIVABLE') : null;
 
     // Update Inventory
     const inventoryItems = readInventory();
@@ -912,14 +1048,28 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         addTransaction({
           date: bill.date,
           description: `Bill #${bill.number}: ${line.description}`,
-          amount: line.total,
+          amount: round2(line.total),
           debitAccountId: debitAccId,
-          creditAccountId: apAccount!.id,
+          creditAccountId: ap.id,
           reference: `BILL-${bill.number}`,
-          contactId: bill.contactId
+          contactId: bill.contactId,
+          documentId: bill.id
         });
       }
     });
+
+    if (taxAccount && taxAmount > 0) {
+      addTransaction({
+        date: bill.date,
+        description: `Входящий НДС по счёту #${bill.number} (${bill.taxRate}%)`,
+        amount: taxAmount,
+        debitAccountId: taxAccount.id,
+        creditAccountId: ap.id,
+        reference: `VATIN-${bill.number}`,
+        contactId: bill.contactId,
+        documentId: bill.id
+      });
+    }
 
     if (inventoryUpdated) {
       // One store now, so the second write that used to keep Dexie in step with
@@ -936,27 +1086,51 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     if (!bill) return;
 
     // Dr AP, Cr Cash
-    let apAccount = accounts.find(a => a.type === 'LIABILITY' && (a.name.includes('Payable') || a.name.includes('Creditor'))) || accounts.find(a => a.type === 'LIABILITY');
-    if (!apAccount) return;
+    const ap = apAccount();
+    if (!ap) return;
 
     addTransaction({
       date: paymentDetails.date,
       description: `Оплата по счёту-фактуре #${bill.number}`,
       amount: paymentDetails.amount,
-      debitAccountId: apAccount.id,
+      debitAccountId: ap.id,
       creditAccountId: paymentDetails.accountId,
       reference: `PMT-${bill.number}`,
-      contactId: bill.contactId
+      contactId: bill.contactId,
+      documentId: bill.id
     });
 
     if (Math.abs(paymentDetails.amount - bill.total) < 0.01) {
       setBills(prev => prev.map(b => b.id === id ? { ...b, status: 'PAID' } : b));
     }
-    
+
     logAction('PAY_BILL', `Paid bill ${bill.number}`, id);
   };
 
+  /** Ссылки, которыми счёт поставщика подписывает свои проводки. */
+  const billReferences = (number: string): string[] =>
+    [`BILL-${number}`, `VATIN-${number}`, `PMT-${number}`];
+
+  /**
+   * Аннулирование счёта поставщика. Раньше его не было вовсе: ошибочный счёт
+   * можно было только удалить, и проводки оставались в журнале.
+   */
+  const voidBill = (id: string) => {
+    const bill = bills.find(b => b.id === id);
+    if (!bill) throw new Error('Bill not found');
+
+    const reversed = voidDocumentEntries(bill.id, billReferences(bill.number));
+
+    setBills(prev => prev.map(b => b.id === id ? { ...b, status: 'VOID' } : b));
+    logAction('VOID_TRANSACTION', `Voided bill ${bill.number}, сторнировано проводок: ${reversed}`, id);
+  };
+
   const deleteBill = (id: string) => {
+    const bill = bills.find(b => b.id === id);
+    if (bill && documentEntries(bill.id, billReferences(bill.number)).length > 0) {
+      throw new Error(t('error.document_has_entries'));
+    }
+
     setBills(prev => prev.filter(b => b.id !== id));
     BillsRepo.delete(id).catch(console.error);
     logAction('DELETE', 'Deleted bill', id);
@@ -1199,7 +1373,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       addTransaction, voidTransaction, getAccountBalance, addAccount, deleteAccount, importData, updateSettings,
       postOpeningBalances, openingBalances,
       addRecurringTemplate, updateRecurringTemplate, deleteRecurringTemplate, processRecurring, logAction, clearAuditLog,
-      addInvoice, postInvoice, payInvoice, voidInvoice, deleteInvoice, addBill, postBill, payBill, deleteBill, addContact, updateContact, deleteContact, addProject, updateProject, deleteProject,
+      addInvoice, postInvoice, payInvoice, voidInvoice, deleteInvoice, addBill, postBill, payBill, voidBill, deleteBill, addContact, updateContact, deleteContact, addProject, updateProject, deleteProject,
       addBOM, deleteBOM, produceItem, addWarehouse, deleteWarehouse, transferStock, adjustStock, deleteInventoryItem,
       addInventoryItem, updateInventoryItem,
       addWorkOrder, updateWorkOrder, deleteWorkOrder, toggleReconciled,

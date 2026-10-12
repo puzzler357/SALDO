@@ -98,7 +98,13 @@ export const Settings: React.FC = () => {
           'saldo_projects', 'saldo_boms', 'saldo_workorders',
           'saldo_purchaseorders', 'saldo_payroll',
         ];
-        SALDO_KEYS.forEach(k => localStorage.removeItem(k));
+        // A store from before the rename holds the same data under `gas_*`.
+        // Leaving it behind would let the legacy import bring everything back
+        // on the next start, which is not what a factory reset means.
+        SALDO_KEYS.forEach(k => {
+          localStorage.removeItem(k);
+          localStorage.removeItem(`gas_${k.slice('saldo_'.length)}`);
+        });
         // SQLite is the live store; without this the reload would simply read
         // all of the supposedly deleted data straight back in.
         try { await resetDatabase(); } catch (e) {
@@ -546,7 +552,12 @@ export const Settings: React.FC = () => {
             {renderAccountSelect(t('settings.map.payroll'), 'defaultPayrollExpense', 'EXPENSE')}
             {renderAccountSelect(t('settings.map.depr'), 'defaultDepreciationExpense', 'EXPENSE')}
             <div className="my-2 border-t border-dashed border-[var(--border-hair)]"></div>
-            {renderAccountSelect('Tax Payable (Liability)', 'defaultTaxPayable', 'LIABILITY')}
+            {/* Счета расчётов. Пока они не выбраны, счёт подбирается по названию,
+                а это работает только для привычных формулировок. */}
+            {renderAccountSelect(t('settings.map.ar'), 'defaultAccountsReceivable', 'ASSET')}
+            {renderAccountSelect(t('settings.map.ap'), 'defaultAccountsPayable', 'LIABILITY')}
+            <div className="my-2 border-t border-dashed border-[var(--border-hair)]"></div>
+            {renderAccountSelect(t('settings.map.tax_payable'), 'defaultTaxPayable', 'LIABILITY')}
             {renderAccountSelect(t('settings.map.tax_receivable'), 'defaultTaxReceivable', 'ASSET')}
           </div>
         </div>

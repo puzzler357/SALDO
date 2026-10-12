@@ -1,7 +1,7 @@
 -- SALDO SQLite schema. Applied on every start: by the Rust shell on desktop
 -- (src-tauri/src/db/schema.rs), by db/sql/connection.ts in the browser.
 -- Raise the version whenever the shape of a table changes.
--- schema_version: 2
+-- schema_version: 3
 
 CREATE TABLE IF NOT EXISTS accounts (
   id          TEXT PRIMARY KEY,
@@ -31,9 +31,15 @@ CREATE TABLE IF NOT EXISTS transactions (
   currency            TEXT,
   exchange_rate       REAL,
   status              TEXT NOT NULL DEFAULT 'POSTED',
-  is_reconciled       INTEGER NOT NULL DEFAULT 0
+  is_reconciled       INTEGER NOT NULL DEFAULT 0,
+  -- Документ, создавший проводку (счёт покупателю, счёт поставщика, чек POS).
+  -- Нужен, чтобы аннулирование документа нашло именно свои проводки. Колонка
+  -- добавляется существующим базам сама: и schema.rs, и connection.ts
+  -- доливают недостающие nullable-колонки через ALTER TABLE.
+  document_id         TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_transactions_date ON transactions (date);
+CREATE INDEX IF NOT EXISTS idx_transactions_document ON transactions (document_id);
 CREATE INDEX IF NOT EXISTS idx_transactions_status_date ON transactions (status, date);
 CREATE INDEX IF NOT EXISTS idx_transactions_debit ON transactions (debit_account_id, date);
 CREATE INDEX IF NOT EXISTS idx_transactions_credit ON transactions (credit_account_id, date);

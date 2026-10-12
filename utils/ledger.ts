@@ -38,8 +38,17 @@ export const postingEffect = (
   return side === increases ? amount : -amount;
 };
 
-/** Проводка, сторнированная пользователем, в сальдо не участвует. */
-const counts = (tx: Transaction): boolean => tx.status !== 'VOIDED';
+/**
+ * Проводка, сторнированная пользователем, в сальдо не участвует.
+ *
+ * Исключаются обе половины сторно: и помеченный `VOIDED` оригинал, и сама
+ * обратная запись со статусом `VOID`. Пока исключался только оригинал,
+ * сальдо двигалось на минус исходной суммы вместо нуля: оригинал выпадал из
+ * расчёта, а обратная запись в него входила. Остальная программа — отчёты,
+ * журнал, аналитика проектов — отбрасывает оба статуса, так что теперь
+ * сальдо и отчёты сходятся.
+ */
+const counts = (tx: Transaction): boolean => tx.status !== 'VOIDED' && tx.status !== 'VOID';
 
 export const isOpeningEntry = (tx: Transaction): boolean =>
   Boolean(tx.reference?.startsWith(OPENING_REFERENCE_PREFIX));
