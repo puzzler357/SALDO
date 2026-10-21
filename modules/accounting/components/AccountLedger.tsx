@@ -3,6 +3,7 @@ import { Account, Transaction } from '../../../types';
 import { formatCurrency } from '../../../utils/formatters';
 import { Icon } from '../../../components/Icons';
 import { useLanguage } from '../../../context/LanguageContext';
+import { formatISODate } from '../../../utils/dates';
 
 interface AccountLedgerProps {
   account: Account;
@@ -103,7 +104,7 @@ export const AccountLedger: React.FC<AccountLedgerProps> = ({ account, transacti
 
                 return (
                   <tr key={row.id} className={`hover:bg-[var(--bg-sunken)] transition-colors ${isVoided ? 'opacity-50 line-through' : ''}`}>
-                    <td className="py-2 px-4 text-sm whitespace-nowrap">{new Date(row.date).toLocaleDateString()}</td>
+                    <td className="py-2 px-4 text-sm whitespace-nowrap">{formatISODate(row.date)}</td>
                     <td className="py-2 px-4 text-xs font-mono text-[var(--text-2)]">{row.reference || '-'}</td>
                     <td className="py-2 px-4 text-sm">{row.description}</td>
                     <td className="py-2 px-4 text-sm font-mono text-[var(--text-2)] bg-[var(--bg-sunken)] rounded px-1 w-min whitespace-nowrap">

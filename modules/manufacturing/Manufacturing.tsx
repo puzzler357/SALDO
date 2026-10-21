@@ -12,6 +12,7 @@ import { InventoryDB } from '../../db/helpers';
 import { TableSkeleton } from '../../components/Skeletons';
 import { BulkSelectionToolbar } from '../../components/BulkSelectionToolbar';
 import { useSelectableIds } from '../../hooks/useSelectableIds';
+import { formatISODate } from '../../utils/dates';
 
 export const Manufacturing: React.FC = () => {
   const { boms, addBOM, deleteBOM, produceItem, accounts, workOrders, addWorkOrder, updateWorkOrder, deleteWorkOrder, inventory: stock } = useAccounting();
@@ -241,7 +242,7 @@ export const Manufacturing: React.FC = () => {
                   <td className="py-3 px-4 font-mono text-[var(--text-1)] font-bold">{wo.number}</td>
                   <td className="py-3 px-4 text-[var(--text-1)]">{wo.bomName}</td>
                   <td className="py-3 px-4 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)] text-center">{wo.quantity}</td>
-                  <td className="py-3 px-4 text-[var(--text-2)]">{new Date(wo.dueDate).toLocaleDateString()}</td>
+                  <td className="py-3 px-4 text-[var(--text-2)]">{formatISODate(wo.dueDate)}</td>
                   <td className="py-3 px-4 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)] text-center">
                     <span className={`px-2 py-1 rounded text-xs font-bold ${getStatusColor(wo.status)}`}>
                       {wo.status === 'PLANNED' ? 'Запланирован' : wo.status === 'IN_PROGRESS' ? 'В работе' : wo.status === 'COMPLETED' ? 'Завершён' : wo.status === 'CANCELLED' ? 'Отменён' : wo.status}

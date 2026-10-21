@@ -5,6 +5,7 @@ import { Icon } from '../../../components/Icons';
 import { useLanguage } from '../../../context/LanguageContext';
 import { BulkSelectionToolbar } from '../../../components/BulkSelectionToolbar';
 import { useSelectableIds } from '../../../hooks/useSelectableIds';
+import { formatISODate, todayISO } from '../../../utils/dates';
 
 interface RecurringListProps {
   templates: RecurringTemplate[];
@@ -27,9 +28,9 @@ export const RecurringList: React.FC<RecurringListProps> = ({ templates, account
   } = useSelectableIds();
   const getAccountName = (id: string) => accounts.find(a => a.id === id)?.name || id;
 
-  const isDue = (dateStr: string) => {
-    return new Date(dateStr) <= new Date();
-  };
+  // Сравнение календарных дат: `new Date('2027-01-01')` — полночь по Гринвичу,
+  // и в UTC+5 шаблон на 1 января становился «к исполнению» только в 05:00.
+  const isDue = (dateStr: string) => dateStr <= todayISO();
 
   const handleBulkDelete = () => {
     if (selectedTemplateIds.length === 0) return;
@@ -102,7 +103,7 @@ export const RecurringList: React.FC<RecurringListProps> = ({ templates, account
                 <span className="opacity-50">{t('common.from').toLowerCase()}</span> {getAccountName(tpl.creditAccountId)}
               </td>
               <td className={`py-3 px-4 text-sm ${isDue(tpl.nextRunDate) ? 'text-[var(--coral)] font-bold' : 'text-[var(--text-1)]'}`}>
-                {new Date(tpl.nextRunDate).toLocaleDateString()}
+                {formatISODate(tpl.nextRunDate)}
               </td>
               <td className="py-3 px-4 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)] text-center">
                 <button 

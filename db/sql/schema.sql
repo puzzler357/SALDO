@@ -1,7 +1,7 @@
 -- SALDO SQLite schema. Applied on every start: by the Rust shell on desktop
 -- (src-tauri/src/db/schema.rs), by db/sql/connection.ts in the browser.
 -- Raise the version whenever the shape of a table changes.
--- schema_version: 3
+-- schema_version: 4
 
 CREATE TABLE IF NOT EXISTS accounts (
   id          TEXT PRIMARY KEY,
@@ -36,7 +36,11 @@ CREATE TABLE IF NOT EXISTS transactions (
   -- Нужен, чтобы аннулирование документа нашло именно свои проводки. Колонка
   -- добавляется существующим базам сама: и schema.rs, и connection.ts
   -- доливают недостающие nullable-колонки через ALTER TABLE.
-  document_id         TEXT
+  document_id         TEXT,
+  -- Исправительная проводка закрытого периода: id проводки, которую она
+  -- сторнирует. Оригинал в закрытом периоде не трогается, а обратная запись
+  -- ложится в открытый период и участвует в отчётах.
+  reversal_of         TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_transactions_date ON transactions (date);
 CREATE INDEX IF NOT EXISTS idx_transactions_document ON transactions (document_id);
@@ -54,7 +58,10 @@ CREATE TABLE IF NOT EXISTS recurring_templates (
   credit_account_id TEXT NOT NULL,
   frequency         TEXT NOT NULL,
   next_run_date     TEXT NOT NULL,
-  active            INTEGER NOT NULL DEFAULT 1
+  active            INTEGER NOT NULL DEFAULT 1,
+  -- Число месяца, к которому привязан шаблон: 31-е в феврале становится 28-м,
+  -- а в марте возвращается к 31-му.
+  anchor_day        INTEGER
 );
 CREATE INDEX IF NOT EXISTS idx_recurring_active ON recurring_templates (active, next_run_date);
 
@@ -223,7 +230,10 @@ CREATE TABLE IF NOT EXISTS assets (
   cost                     REAL NOT NULL DEFAULT 0,
   useful_life_months       INTEGER NOT NULL DEFAULT 0,
   accumulated_depreciation REAL NOT NULL DEFAULT 0,
-  is_fully_depreciated     INTEGER NOT NULL DEFAULT 0
+  is_fully_depreciated     INTEGER NOT NULL DEFAULT 0,
+  -- Последний месяц начисленной амортизации, YYYY-MM. Защищает от повторного
+  -- начисления за тот же месяц.
+  last_depreciation_period TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_assets_purchase_date ON assets (purchase_date);
 

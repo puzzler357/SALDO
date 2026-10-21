@@ -1,6 +1,7 @@
 import React from 'react';
 import { Invoice, SystemSettings } from '../../../types';
 import { formatCurrency } from '../../../utils/formatters';
+import { formatISODate } from '../../../utils/dates';
 
 interface InvoicePaperProps {
   invoice: Invoice;
@@ -8,8 +9,8 @@ interface InvoicePaperProps {
 }
 
 export const InvoicePaper: React.FC<InvoicePaperProps> = ({ invoice, settings }) => {
-  const issueDate = new Date(invoice.date).toLocaleDateString('ru-RU');
-  const dueDate   = new Date(invoice.dueDate).toLocaleDateString('ru-RU');
+  const issueDate = formatISODate(invoice.date, 'ru-RU');
+  const dueDate   = formatISODate(invoice.dueDate, 'ru-RU');
 
   const hasBankDetails =
     settings.bankName || settings.bankCode || settings.swift ||

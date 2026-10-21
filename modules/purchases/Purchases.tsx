@@ -19,6 +19,7 @@ import { useDockTaskIntent } from '../../hooks/useDockTaskIntent';
 import { useTaskIntentLabel } from '../../hooks/useTaskIntentLabel';
 import { TaskCueChip } from '../../components/layout/TaskCueChip';
 import { BILLS_TO_PAY_INTENT, PO_TO_CONVERT_INTENT } from '../../utils/taskIntents';
+import { formatISODate } from '../../utils/dates';
 
 type MainTab = 'bills' | 'orders';
 type BillStatus = 'ALL' | 'DRAFT' | 'POSTED' | 'PAID' | 'VOID';
@@ -103,13 +104,23 @@ export const Purchases: React.FC = () => {
   });
 
   const handleSaveBill = (data: Omit<Bill, 'id' | 'status'>) => {
-    addBill(data);
+    try {
+      addBill(data); // отклоняет повтор номера
+    } catch (e: any) {
+      notify(e.message, 'error');
+      return;
+    }
     setIsModalOpen(false);
     notify(t('purchases.bill_created'), 'success');
   };
 
   const handleSavePO = (data: Omit<PurchaseOrder, 'id'>) => {
-    addPurchaseOrder(data);
+    try {
+      addPurchaseOrder(data); // отклоняет повтор номера
+    } catch (e: any) {
+      notify(e.message, 'error');
+      return;
+    }
     setIsPOModalOpen(false);
     notify(t('purchases.po_created'), 'success');
   };
@@ -439,8 +450,8 @@ export const Purchases: React.FC = () => {
                     </td>
                     <td className="py-3 px-4 font-mono text-xs text-[var(--text-2)]">{bill.number}</td>
                     <td className="py-3 px-4 font-medium text-[var(--text-1)]">{bill.supplierName}</td>
-                    <td className="py-3 px-4 text-[var(--text-2)] hidden md:table-cell">{new Date(bill.date).toLocaleDateString()}</td>
-                    <td className="py-3 px-4 text-[var(--text-2)] hidden md:table-cell">{new Date(bill.dueDate).toLocaleDateString()}</td>
+                    <td className="py-3 px-4 text-[var(--text-2)] hidden md:table-cell">{formatISODate(bill.date)}</td>
+                    <td className="py-3 px-4 text-[var(--text-2)] hidden md:table-cell">{formatISODate(bill.dueDate)}</td>
                     <td className="py-3 px-4 text-right font-mono font-bold text-[var(--text-1)]">{formatCurrency(bill.total)}</td>
                     <td className="py-3 px-4 text-center">
                       <span className={`px-2 py-1 rounded text-xs font-bold ${getStatusStyle(bill.status)}`}>
@@ -543,7 +554,7 @@ export const Purchases: React.FC = () => {
                     </td>
                     <td className="py-3 px-4 font-mono text-xs text-[var(--text-2)]">{po.number}</td>
                     <td className="py-3 px-4 font-medium text-[var(--text-1)]">{po.supplierName}</td>
-                    <td className="py-3 px-4 text-[var(--text-2)] hidden md:table-cell">{new Date(po.expectedDate).toLocaleDateString()}</td>
+                    <td className="py-3 px-4 text-[var(--text-2)] hidden md:table-cell">{formatISODate(po.expectedDate)}</td>
                     <td className="py-3 px-4 text-right font-mono font-bold text-[var(--text-1)]">{formatCurrency(po.total)}</td>
                     <td className="py-3 px-4 text-center">
                       <span className={`px-2 py-1 rounded text-xs font-bold ${getStatusStyle(po.status)}`}>

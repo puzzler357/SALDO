@@ -1,5 +1,6 @@
 import { GoogleGenAI, FunctionDeclaration, Type, GenerateContentResponse } from "@google/genai";
 import { Account, Employee } from "../types";
+import { todayISO } from '../utils/dates';
 
 // Initialize the client with the API key from environment variables
 const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
@@ -62,7 +63,7 @@ export const askFinancialAssistant = async (query: string, context: FinancialCon
     const systemInstruction = `
       You are an expert financial assistant for "SALDO".
       
-      Current Date: ${new Date().toISOString().split('T')[0]}
+      Current Date: ${todayISO()}
 
       YOUR GOAL: Help the user analyze data OR perform actions (add transactions).
 

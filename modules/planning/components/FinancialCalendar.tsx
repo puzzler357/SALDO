@@ -4,6 +4,7 @@ import { formatCurrency } from '../../../utils/formatters';
 import { Icon } from '../../../components/Icons';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { useLanguage } from '../../../context/LanguageContext';
+import { parseISODate } from '../../../utils/dates';
 
 interface FinancialCalendarProps {
   invoices: Invoice[];
@@ -51,7 +52,7 @@ export const FinancialCalendar: React.FC<FinancialCalendarProps> = ({ invoices, 
     // 1. Invoices (Money In)
     invoices.forEach(inv => {
       if (inv.status !== 'POSTED') return; // Only posted, unpaid
-      const d = new Date(inv.dueDate);
+      const d = parseISODate(inv.dueDate);
       if (d.getMonth() === currentDate.getMonth() && d.getFullYear() === currentDate.getFullYear()) {
         const day = d.getDate();
         const entry = map.get(day) || { in: 0, out: 0, items: [] };
@@ -64,7 +65,7 @@ export const FinancialCalendar: React.FC<FinancialCalendarProps> = ({ invoices, 
     // 2. Bills (Money Out)
     bills.forEach(bill => {
       if (bill.status !== 'POSTED') return;
-      const d = new Date(bill.dueDate);
+      const d = parseISODate(bill.dueDate);
       if (d.getMonth() === currentDate.getMonth() && d.getFullYear() === currentDate.getFullYear()) {
         const day = d.getDate();
         const entry = map.get(day) || { in: 0, out: 0, items: [] };
@@ -77,7 +78,7 @@ export const FinancialCalendar: React.FC<FinancialCalendarProps> = ({ invoices, 
     // 3. Recurring (Projected Out)
     recurring.forEach(rec => {
       if (!rec.active) return;
-      const d = new Date(rec.nextRunDate);
+      const d = parseISODate(rec.nextRunDate);
       // Simple logic: if next run date is in this month
       if (d.getMonth() === currentDate.getMonth() && d.getFullYear() === currentDate.getFullYear()) {
         const day = d.getDate();
@@ -96,8 +97,10 @@ export const FinancialCalendar: React.FC<FinancialCalendarProps> = ({ invoices, 
     let runningBalance = currentCashBalance;
     const data = [];
     
-    const todayDay = new Date().getDate();
-    const isCurrentMonth = new Date().getMonth() === currentDate.getMonth();
+    const now = new Date();
+    const todayDay = now.getDate();
+    // Год тоже сравнивается: иначе январь следующего года считался «текущим».
+    const isCurrentMonth = now.getMonth() === currentDate.getMonth() && now.getFullYear() === currentDate.getFullYear();
 
     for (let i = 1; i <= daysInMonth; i++) {
       const dayEvents = events.get(i);
@@ -126,7 +129,8 @@ export const FinancialCalendar: React.FC<FinancialCalendarProps> = ({ invoices, 
     // Days
     for (let i = 1; i <= daysInMonth; i++) {
       const dayData = events.get(i);
-      const isToday = new Date().getDate() === i && new Date().getMonth() === currentDate.getMonth();
+      const now = new Date();
+      const isToday = now.getDate() === i && now.getMonth() === currentDate.getMonth() && now.getFullYear() === currentDate.getFullYear();
       const hasActivity = dayData && (dayData.in > 0 || dayData.out > 0);
 
       days.push(

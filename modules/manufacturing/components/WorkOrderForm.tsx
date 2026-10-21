@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { BillOfMaterials, WorkOrder } from '../../../types';
 import { useLanguage } from '../../../context/LanguageContext';
 import { Select } from '../../../components/primitives';
+import { addDays, todayISO } from '../../../utils/dates';
 
 interface WorkOrderFormProps {
   boms: BillOfMaterials[];
@@ -15,8 +16,8 @@ export const WorkOrderForm: React.FC<WorkOrderFormProps> = ({ boms, onSave, onCa
     number: `WO-${Date.now().toString().slice(-6)}`,
     bomId: '',
     quantity: 1,
-    startDate: new Date().toISOString().split('T')[0],
-    dueDate: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString().split('T')[0], // +3 days
+    startDate: todayISO(),
+    dueDate: addDays(todayISO(), 3), // +3 days
     notes: ''
   });
 

@@ -32,7 +32,7 @@ export const TransactionsRepo = new SqlTable<Transaction>(
       'id', 'date', 'description', 'amount', 'debitAccountId', 'creditAccountId',
       'debitAccountName', 'creditAccountName', 'reference', 'projectId', 'contactId',
       'employeeId', 'currency', 'exchangeRate', 'status', 'isReconciled',
-      'documentId'
+      'documentId', 'reversalOf'
     ],
     booleans: ['isReconciled']
   },
@@ -44,7 +44,7 @@ export const RecurringRepo = new SqlTable<RecurringTemplate>(
   {
     fields: [
       'id', 'description', 'amount', 'debitAccountId', 'creditAccountId',
-      'frequency', 'nextRunDate', 'active'
+      'frequency', 'nextRunDate', 'active', 'anchorDay'
     ],
     booleans: ['active']
   },
@@ -80,7 +80,7 @@ export const AssetsRepo = new SqlTable<Asset>(
   {
     fields: [
       'id', 'name', 'serialNumber', 'purchaseDate', 'cost', 'usefulLifeMonths',
-      'accumulatedDepreciation', 'isFullyDepreciated'
+      'accumulatedDepreciation', 'isFullyDepreciated', 'lastDepreciationPeriod'
     ],
     booleans: ['isFullyDepreciated']
   },

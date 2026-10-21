@@ -7,6 +7,7 @@ import { Icon } from '../../components/Icons';
 import { useNotification } from '../../context/NotificationContext';
 import { FinancialCalendar } from './components/FinancialCalendar';
 import { BudgetsRepo } from '../../db/sql/repositories';
+import { endOfMonth, startOfMonth, todayISO } from '../../utils/dates';
 
 type PlanningTab = 'budget' | 'calendar';
 
@@ -50,13 +51,16 @@ export const Planning: React.FC = () => {
   // Logic: Calculate current month expense per account
   const currentMonthData = useMemo(() => {
     const now = new Date();
-    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0];
+    const today = todayISO();
+    const monthStart = startOfMonth(today);
+    const monthFinish = endOfMonth(today);
     const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
     const currentDay = now.getDate();
 
     const expenseAccounts = accounts.filter(a => a.type === 'EXPENSE');
     const monthlyTx = transactions.filter(tx => 
-      tx.date >= startOfMonth && 
+      tx.date >= monthStart && 
+      tx.date <= monthFinish &&
       tx.status !== 'VOIDED' && 
       tx.status !== 'VOID'
     );

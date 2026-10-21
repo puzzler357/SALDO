@@ -20,6 +20,7 @@ import {
   type OpeningBalanceLine,
 } from '../../../utils/ledger';
 import { parseOpeningRows, readTableFile } from '../../../utils/importTable';
+import { todayISO } from '../../../utils/dates';
 
 interface OpeningBalancesFormProps {
   accounts: Account[];
@@ -31,7 +32,7 @@ interface OpeningBalancesFormProps {
 
 const emptyLine = (): OpeningBalanceLine => ({ accountId: '', debit: 0, credit: 0 });
 
-const today = () => new Date().toISOString().split('T')[0];
+const today = () => todayISO();
 
 export const OpeningBalancesForm: React.FC<OpeningBalancesFormProps> = ({
   accounts,

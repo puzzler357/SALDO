@@ -4,6 +4,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { Icon } from '../../components/Icons';
 import { formatCurrency } from '../../utils/formatters';
 import { ComplianceIssue, RiskLevel } from '../../types';
+import { formatISODate, todayISO } from '../../utils/dates';
 
 export const Compliance: React.FC = () => {
   const { transactions, accounts, contacts } = useAccounting();
@@ -57,7 +58,7 @@ export const Compliance: React.FC = () => {
         if (c.type === 'SUPPLIER' && !c.taxId) {
            foundIssues.push({
              id: c.id + '_tax',
-             date: new Date().toISOString().split('T')[0],
+             date: todayISO(),
              description: `Supplier ${c.name} missing Tax ID`,
              amount: 0,
              riskLevel: 'MEDIUM',
@@ -198,7 +199,7 @@ export const Compliance: React.FC = () => {
                 <div>
                   <div className="font-mono text-sm text-[var(--iris)] mb-1">{issue.ruleTriggered}</div>
                   <div className="text-[var(--text-1)] text-sm">{issue.description}</div>
-                  <div className="text-xs text-[var(--text-3)] mt-1">{new Date(issue.date).toLocaleDateString()} • ID: {issue.transactionId}</div>
+                  <div className="text-xs text-[var(--text-3)] mt-1">{formatISODate(issue.date)} • ID: {issue.transactionId}</div>
                 </div>
               </div>
               <div className="text-right">

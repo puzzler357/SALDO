@@ -1,6 +1,7 @@
 import React from 'react';
 import { Contact, Transaction, SystemSettings } from '../../../types';
 import { formatCurrency } from '../../../utils/formatters';
+import { formatISODate } from '../../../utils/dates';
 
 interface ContactStatementPaperProps {
   contact: Contact;
@@ -133,7 +134,7 @@ export const ContactStatementPaper: React.FC<ContactStatementPaperProps> = ({ co
         <tbody>
           {statementRows.map((row) => (
             <tr key={row.id} className="border-b border-[var(--border-hair)]">
-              <td className="py-2 px-2 whitespace-nowrap">{new Date(row.date).toLocaleDateString()}</td>
+              <td className="py-2 px-2 whitespace-nowrap">{formatISODate(row.date)}</td>
               <td className="py-2 px-2 font-mono text-xs">{row.reference}</td>
               <td className="py-2 px-2">{row.description}</td>
               <td className="py-2 px-2 text-right">{row.debit > 0 ? formatCurrency(row.debit) : '-'}</td>

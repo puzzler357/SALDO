@@ -1,6 +1,7 @@
 import React from 'react';
 import { Employee, Transaction, SystemSettings } from '../../../types';
 import { formatCurrency } from '../../../utils/formatters';
+import { formatISODate } from '../../../utils/dates';
 
 interface PayslipPaperProps {
   employee: Employee;
@@ -30,7 +31,7 @@ export const PayslipPaper: React.FC<PayslipPaperProps> = ({ employee, transactio
         </div>
         <div className="text-right">
           <h2 className="font-bold text-lg">РАСЧЕТНЫЙ ЛИСТ / PAYSLIP</h2>
-          <p className="text-black/60 text-xs">Date: {new Date(transaction.date).toLocaleDateString()}</p>
+          <p className="text-black/60 text-xs">Date: {formatISODate(transaction.date)}</p>
         </div>
       </div>
 

@@ -11,6 +11,7 @@ import { useNavigate } from 'react-router-dom';
 import { Icon } from '../../components/Icons';
 import { InventoryDB } from '../../db/helpers';
 import { StatsSkeleton } from '../../components/Skeletons';
+import { currentMonthKey, formatISODate, shiftMonthKey } from '../../utils/dates';
 
 export const Dashboard: React.FC = () => {
   const { accounts, transactions, invoices, bills, warehouses, settings } = useAccounting();
@@ -95,20 +96,22 @@ export const Dashboard: React.FC = () => {
 
   // 3. Real Revenue History
   const revenueHistory = useMemo(() => {
+    // Шесть последних месяцев по календарю. Раньше месяцы получались через
+    // setMonth от «сегодня»: 31-го числа он перескакивал короткие месяцы
+    // (31.12 давало июль, август, октябрь, октябрь, декабрь, декабрь), а
+    // проводки будущих дат выталкивали текущие месяцы с графика.
     const historyMap = new Map<string, { revenue: number, expenses: number }>();
     const getMonthKey = (dateStr: string) => dateStr.substring(0, 7);
-    
+    const thisMonth = currentMonthKey();
+
     for (let i = 5; i >= 0; i--) {
-        const d = new Date();
-        d.setMonth(d.getMonth() - i);
-        const key = d.toISOString().substring(0, 7);
-        historyMap.set(key, { revenue: 0, expenses: 0 });
+        historyMap.set(shiftMonthKey(thisMonth, -i), { revenue: 0, expenses: 0 });
     }
 
     transactions.forEach(tx => {
-      const key = getMonthKey(tx.date);
-      if (!historyMap.has(key)) historyMap.set(key, { revenue: 0, expenses: 0 });
-      const entry = historyMap.get(key)!;
+      if (tx.status === 'VOID' || tx.status === 'VOIDED') return;
+      const entry = historyMap.get(getMonthKey(tx.date));
+      if (!entry) return;
       const debitAcc = accounts.find(a => a.id === tx.debitAccountId);
       const creditAcc = accounts.find(a => a.id === tx.creditAccountId);
 
@@ -326,7 +329,7 @@ export const Dashboard: React.FC = () => {
               <tbody className="divide-y divide-[var(--border-hair)]">
                 {recentTransactions.map(tx => (
                   <tr key={tx.id} className="hover:bg-[var(--bg-sunken)]/30 transition-colors">
-                    <td className="py-3 px-6 text-sm text-[var(--text-1)] w-32">{new Date(tx.date).toLocaleDateString()}</td>
+                    <td className="py-3 px-6 text-sm text-[var(--text-1)] w-32">{formatISODate(tx.date)}</td>
                     <td className="py-3 px-6 text-sm text-[var(--text-1)]">
                       <div className="font-medium">{tx.description}</div>
                       <div className="text-xs text-[var(--text-2)]">{tx.debitAccountName || 'Dr'} → {tx.creditAccountName || 'Cr'}</div>

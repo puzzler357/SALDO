@@ -18,6 +18,8 @@ import { useTaskIntentLabel } from '../../hooks/useTaskIntentLabel';
 import { useTransientTaskCue } from '../../hooks/useTransientTaskCue';
 import { TaskCueChip } from '../../components/layout/TaskCueChip';
 import { ALL_TASKS_INTENT } from '../../utils/taskIntents';
+import { daysBetween, formatISODate, isISODate, startOfMonth, todayISO } from '../../utils/dates';
+import { round2 } from '../../utils/ledger';
 
 type ReportTab = 'trial' | 'pl' | 'bs' | 'cf' | 'aging' | 'tax' | 'payroll' | 'abc';
 type ViewMode = 'table' | 'chart';
@@ -30,12 +32,10 @@ export const Reports: React.FC = () => {
   
   const [activeTab, setActiveTab] = useState<ReportTab>('bs');
   const [viewMode, setViewMode] = useState<ViewMode>('table');
-  const [startDate, setStartDate] = useState(() => {
-    const date = new Date();
-    date.setDate(1); 
-    return date.toISOString().split('T')[0];
-  });
-  const [endDate, setEndDate] = useState(() => new Date().toISOString().split('T')[0]);
+  // С первого числа текущего месяца по местному календарю. Раньше в первые
+  // пять часов суток (UTC+5) период открывался вчерашним днём.
+  const [startDate, setStartDate] = useState(() => startOfMonth());
+  const [endDate, setEndDate] = useState(() => todayISO());
   const [selectedProjectId, setSelectedProjectId] = useState<string>('');
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
@@ -104,6 +104,51 @@ export const Reports: React.FC = () => {
       };
     });
   }, [accounts, periodTransactions]);
+
+  /**
+   * Оборотно-сальдовая ведомость: сальдо на начало, обороты, сальдо на конец.
+   *
+   * Раньше были только обороты за период, и в январе остатки, перенесённые с
+   * прошлого года, в ведомости не было видно вовсе. Сальдо на начало — всё,
+   * что проведено до первого дня периода; развёрнуто по стороне: дебетовое
+   * в колонку «Дт», кредитовое — в «Кт».
+   */
+  const trialBalanceData = useMemo(() => {
+    const openingNet = new Map<string, number>();
+    transactions.forEach(tx => {
+      if (tx.status === 'VOID' || tx.status === 'VOIDED') return;
+      if (tx.date >= startDate) return;
+      if (selectedProjectId && tx.projectId !== selectedProjectId) return;
+      const amount = Number(tx.amount) || 0;
+      openingNet.set(tx.debitAccountId, (openingNet.get(tx.debitAccountId) ?? 0) + amount);
+      openingNet.set(tx.creditAccountId, (openingNet.get(tx.creditAccountId) ?? 0) - amount);
+    });
+
+    const split = (net: number) => ({ debit: net > 0 ? round2(net) : 0, credit: net < 0 ? round2(-net) : 0 });
+
+    return turnoverData.map(acc => {
+      const opening = round2(openingNet.get(acc.id) ?? 0);
+      const closing = round2(opening + acc.debitTurnover - acc.creditTurnover);
+      const o = split(opening);
+      const c = split(closing);
+      return {
+        ...acc,
+        openingDebit: o.debit,
+        openingCredit: o.credit,
+        closingDebit: c.debit,
+        closingCredit: c.credit,
+      };
+    });
+  }, [transactions, turnoverData, startDate, selectedProjectId]);
+
+  const trialTotals = useMemo(() => trialBalanceData.reduce((sum, row) => ({
+    openingDebit: sum.openingDebit + row.openingDebit,
+    openingCredit: sum.openingCredit + row.openingCredit,
+    debitTurnover: sum.debitTurnover + row.debitTurnover,
+    creditTurnover: sum.creditTurnover + row.creditTurnover,
+    closingDebit: sum.closingDebit + row.closingDebit,
+    closingCredit: sum.closingCredit + row.closingCredit,
+  }), { openingDebit: 0, openingCredit: 0, debitTurnover: 0, creditTurnover: 0, closingDebit: 0, closingCredit: 0 }), [trialBalanceData]);
 
   const balanceSheetData = useMemo(() => {
     const futureTransactions = transactions.filter(tx => 
@@ -217,10 +262,12 @@ export const Reports: React.FC = () => {
   }, [turnoverData, balanceSheetData, periodTransactions, accounts]);
 
   const agingData = useMemo(() => {
-    const today = new Date();
+    const today = todayISO();
+    // Дни просрочки считаются по календарю: счёт со сроком «сегодня» ещё не
+    // просрочен. Раньше после 05:00 (UTC+5) он уже попадал в «1–30 дней».
     const getBucket = (dueDateStr: string) => {
-      const diffTime = today.getTime() - new Date(dueDateStr).getTime();
-      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+      if (!isISODate(dueDateStr)) return 'current';
+      const diffDays = daysBetween(dueDateStr, today);
       
       if (diffDays <= 0) return 'current';
       if (diffDays <= 30) return 'd30';
@@ -363,14 +410,22 @@ export const Reports: React.FC = () => {
     let fileName = `Report_${activeTab}_${endDate}`;
 
     if (activeTab === 'trial') {
-      data = turnoverData.map(a => ({
-        [t('accounting.table.code')]: a.code,
-        [t('accounting.table.name')]: a.name,
-        [t('accounting.table.type')]: a.type,
-        [t('accounting.form.debit')]: a.debitTurnover,
-        [t('accounting.form.credit')]: a.creditTurnover,
-        Net: a.netMovement
-      }));
+      const debit = t('accounting.debit');
+      const credit = t('accounting.credit');
+      data = trialBalanceData
+        .filter(a => a.openingDebit || a.openingCredit || a.debitTurnover || a.creditTurnover)
+        .map(a => ({
+          [t('accounting.table.code')]: a.code,
+          [t('accounting.table.name')]: a.name,
+          [t('accounting.table.type')]: a.type,
+          [`${t('reports.trial.opening')} ${debit}`]: a.openingDebit,
+          [`${t('reports.trial.opening')} ${credit}`]: a.openingCredit,
+          [`${t('reports.trial.turnover')} ${debit}`]: a.debitTurnover,
+          [`${t('reports.trial.turnover')} ${credit}`]: a.creditTurnover,
+          [`${t('reports.trial.closing')} ${debit}`]: a.closingDebit,
+          [`${t('reports.trial.closing')} ${credit}`]: a.closingCredit,
+        }));
+      fileName = `Report_trial_${startDate}_${endDate}`;
     } else if (activeTab === 'bs') {
       data = balanceSheetData.map(a => ({
         Code: a.code,
@@ -547,7 +602,7 @@ export const Reports: React.FC = () => {
              activeTab === 'aging' ? t('reports.tab.aging') : t('reports.tab.trial')}
           </h2>
           <p className="text-sm text-[var(--text-2)]">
-            {activeTab === 'bs' || activeTab === 'aging' ? `As of ${new Date().toLocaleDateString()}` : `${new Date(startDate).toLocaleDateString()} - ${new Date(endDate).toLocaleDateString()}`}
+            {activeTab === 'bs' ? `As of ${formatISODate(endDate)}` : activeTab === 'aging' ? `As of ${formatISODate(todayISO())}` : `${formatISODate(startDate)} - ${formatISODate(endDate)}`}
           </p>
         </div>
 
@@ -815,7 +870,7 @@ export const Reports: React.FC = () => {
               <>
                 <div className="flex justify-between items-end mb-6 border-b-2 border-[color:var(--iris)] pb-2">
                   <h2 className="text-2xl font-bold text-[var(--text-1)]">{t('reports.tab.pl')}</h2>
-                  <span className="text-sm text-[var(--text-2)]">Period: {new Date(startDate).toLocaleDateString()} - {new Date(endDate).toLocaleDateString()}</span>
+                  <span className="text-sm text-[var(--text-2)]">Period: {formatISODate(startDate)} - {formatISODate(endDate)}</span>
                 </div>
 
                 <div className="space-y-8">
@@ -1014,39 +1069,43 @@ export const Reports: React.FC = () => {
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-[var(--bg-sunken)] text-sm font-bold text-[var(--text-2)]">
-                  <th className="py-3 px-4 border-b border-[var(--border-hair)] text-xs font-semibold uppercase tracking-wide text-[var(--text-3)]">{t('accounting.table.name')}</th>
-                  <th className="py-3 px-4 border-b border-[var(--border-hair)] text-xs font-semibold uppercase tracking-wide text-[var(--text-3)] text-right">{t('accounting.form.debit')}</th>
-                  <th className="py-3 px-4 border-b border-[var(--border-hair)] text-xs font-semibold uppercase tracking-wide text-[var(--text-3)] text-right">{t('accounting.form.credit')}</th>
-                  <th className="py-3 px-4 border-b border-[var(--border-hair)] text-xs font-semibold uppercase tracking-wide text-[var(--text-3)] text-right">Net</th>
+                  <th rowSpan={2} className="py-3 px-4 border-b border-[var(--border-hair)] text-xs font-semibold uppercase tracking-wide text-[var(--text-3)] align-bottom">{t('accounting.table.name')}</th>
+                  <th colSpan={2} className="py-2 px-4 border-b border-[var(--border-hair)] text-xs font-semibold uppercase tracking-wide text-[var(--text-3)] text-center">{t('reports.trial.opening')}</th>
+                  <th colSpan={2} className="py-2 px-4 border-b border-[var(--border-hair)] text-xs font-semibold uppercase tracking-wide text-[var(--text-3)] text-center">{t('reports.trial.turnover')}</th>
+                  <th colSpan={2} className="py-2 px-4 border-b border-[var(--border-hair)] text-xs font-semibold uppercase tracking-wide text-[var(--text-3)] text-center">{t('reports.trial.closing')}</th>
+                </tr>
+                <tr className="bg-[var(--bg-sunken)] text-sm font-bold text-[var(--text-2)]">
+                  {[0, 1, 2].map(group => (
+                    <React.Fragment key={group}>
+                      <th className="py-2 px-4 border-b border-[var(--border-hair)] text-xs font-semibold uppercase tracking-wide text-[var(--text-3)] text-right">{t('accounting.debit')}</th>
+                      <th className="py-2 px-4 border-b border-[var(--border-hair)] text-xs font-semibold uppercase tracking-wide text-[var(--text-3)] text-right">{t('accounting.credit')}</th>
+                    </React.Fragment>
+                  ))}
                 </tr>
               </thead>
               <tbody>
-                {turnoverData.filter(a => a.debitTurnover !== 0 || a.creditTurnover !== 0).map(acc => (
+                {trialBalanceData
+                  .filter(a => a.openingDebit !== 0 || a.openingCredit !== 0 || a.debitTurnover !== 0 || a.creditTurnover !== 0)
+                  .map(acc => (
                   <tr key={acc.id} className="border-b border-[var(--border-hair)] hover:bg-[var(--bg-sunken)]">
                     <td className="py-2 px-4 text-sm">
                       <div className="font-medium text-[var(--text-1)]">{acc.code} - {acc.name}</div>
                       <div className="text-xs text-[var(--text-2)]">{acc.type}</div>
                     </td>
-                    <td className="py-2 px-4 text-right font-mono text-sm text-[var(--text-1)]Sec">
-                      {acc.debitTurnover > 0 ? formatCurrency(acc.debitTurnover) : '-'}
-                    </td>
-                    <td className="py-2 px-4 text-right font-mono text-sm text-[var(--text-1)]Sec">
-                      {acc.creditTurnover > 0 ? formatCurrency(acc.creditTurnover) : '-'}
-                    </td>
-                    <td className="py-2 px-4 text-right font-mono text-sm font-bold">
-                      {formatCurrency(acc.netMovement)}
-                    </td>
+                    {[acc.openingDebit, acc.openingCredit, acc.debitTurnover, acc.creditTurnover, acc.closingDebit, acc.closingCredit].map((value, index) => (
+                      <td key={index} className={`py-2 px-4 text-right font-mono text-sm text-[var(--text-1)] ${index >= 4 ? 'font-bold' : ''}`}>
+                        {value > 0 ? formatCurrency(value) : '-'}
+                      </td>
+                    ))}
                   </tr>
                 ))}
                 <tr className="bg-[var(--bg-sunken)] font-bold">
                   <td className="py-3 px-4 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)] text-right">{t('common.total')}:</td>
-                  <td className="py-3 px-4 text-right font-mono">
-                    {formatCurrency(turnoverData.reduce((s, a) => s + a.debitTurnover, 0))}
-                  </td>
-                  <td className="py-3 px-4 text-right font-mono">
-                    {formatCurrency(turnoverData.reduce((s, a) => s + a.creditTurnover, 0))}
-                  </td>
-                  <td className="py-3 px-4"></td>
+                  {[trialTotals.openingDebit, trialTotals.openingCredit, trialTotals.debitTurnover, trialTotals.creditTurnover, trialTotals.closingDebit, trialTotals.closingCredit].map((value, index) => (
+                    <td key={index} className="py-3 px-4 text-right font-mono">
+                      {formatCurrency(value)}
+                    </td>
+                  ))}
                 </tr>
               </tbody>
             </table>

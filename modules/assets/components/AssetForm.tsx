@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Asset, Account } from '../../../types';
 import { useLanguage } from '../../../context/LanguageContext';
 import { formatCurrency } from '../../../utils/formatters';
+import { todayISO } from '../../../utils/dates';
 
 interface AssetFormProps {
   accounts: Account[];
@@ -16,7 +17,7 @@ export const AssetForm: React.FC<AssetFormProps> = ({ accounts, onSave, onCancel
   const [formData, setFormData] = useState({
     name: initialData?.name ?? '',
     serialNumber: initialData?.serialNumber ?? '',
-    purchaseDate: initialData?.purchaseDate ?? new Date().toISOString().split('T')[0],
+    purchaseDate: initialData?.purchaseDate ?? todayISO(),
     cost: initialData?.cost?.toString() ?? '',
     usefulLifeMonths: initialData?.usefulLifeMonths?.toString() ?? '60',
   });

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Project, ProjectStatus } from '../../../types';
 import { useLanguage } from '../../../context/LanguageContext';
 import { Select } from '../../../components/primitives';
+import { todayISO } from '../../../utils/dates';
 
 interface ProjectFormProps {
   onSave: (data: Omit<Project, 'id'>) => void;
@@ -17,7 +18,7 @@ export const ProjectForm: React.FC<ProjectFormProps> = ({ onSave, onCancel, init
     status: (initialData?.status || 'ACTIVE') as ProjectStatus,
     budget: initialData?.budget?.toString() || '',
     description: initialData?.description || '',
-    startDate: initialData?.startDate || new Date().toISOString().split('T')[0],
+    startDate: initialData?.startDate || todayISO(),
     endDate: initialData?.endDate || ''
   });
 
