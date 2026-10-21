@@ -18,6 +18,7 @@ import { KpiCard } from '../../components/data/KpiCard';
 import { BentoGrid, BentoCell } from '../../components/data/BentoGrid';
 import { Status } from '../../components/primitives/Status';
 import { HORIZON_CHART_THEME } from '../../components/data/ChartFrame';
+import { formatISODate } from '../../utils/dates';
 
 /* ─── Spark data ─── */
 const cashSpark    = [5.8,5.9,6.0,5.7,5.9,6.1,6.2,6.0,6.3,6.5,6.4,6.6,6.7,6.5,6.8,6.84];
@@ -421,7 +422,7 @@ export function Cockpit() {
                         {tx.description}
                       </span>
                       <span style={{ display: 'block', fontSize: 11, color: 'var(--text-3)' }}>
-                        {new Date(tx.date).toLocaleDateString()}
+                        {formatISODate(tx.date)}
                       </span>
                     </span>
                     <span

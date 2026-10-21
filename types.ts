@@ -59,6 +59,12 @@ export interface Transaction {
    * У ручных проводок пустое.
    */
   documentId?: string;
+  /**
+   * У исправительной проводки закрытого периода — id проводки, которую она
+   * сторнирует. Оригинал остаётся в своём (закрытом) периоде проведённым, а
+   * эта запись ложится в открытый период и участвует в отчётах как обычная.
+   */
+  reversalOf?: string;
 }
 
 export type Frequency = 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'YEARLY';
@@ -72,6 +78,8 @@ export interface RecurringTemplate {
   frequency: Frequency;
   nextRunDate: string;
   active: boolean;
+  /** Число месяца, к которому привязан шаблон (для MONTHLY и YEARLY). */
+  anchorDay?: number;
 }
 
 export interface AccountMapping {
@@ -275,6 +283,8 @@ export interface Asset {
   usefulLifeMonths: number;
   accumulatedDepreciation: number;
   isFullyDepreciated: boolean;
+  /** Последний месяц, за который начислена амортизация, `YYYY-MM`. */
+  lastDepreciationPeriod?: string;
 }
 
 export type EmployeeStatus = 'ACTIVE' | 'ON_LEAVE' | 'TERMINATED';

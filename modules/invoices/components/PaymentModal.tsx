@@ -5,6 +5,7 @@ import { formatCurrency } from '../../../utils/formatters';
 import { Field } from '../../../components/Field';
 import { Input } from '../../../components/Input';
 import { Button } from '../../../components/Button';
+import { todayISO } from '../../../utils/dates';
 
 interface PaymentModalProps {
   invoice: Invoice; // Also serves for Bill type currently due to shape similarity
@@ -17,7 +18,7 @@ interface PaymentModalProps {
 export const PaymentModal: React.FC<PaymentModalProps> = ({ invoice, accounts, onConfirm, onCancel, type = 'INCOMING' }) => {
   const { t } = useLanguage();
   const [amount, setAmount] = useState(invoice.total.toString());
-  const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
+  const [date, setDate] = useState(todayISO());
   const [accountId, setAccountId] = useState('');
 
   // Filter for Cash/Bank accounts (Assets)

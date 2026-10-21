@@ -1,5 +1,6 @@
 import { AccountType, Language } from "../types";
 import { getLocale, getDefaultCurrency } from './i18n';
+import { parseISODate } from './dates';
 
 /**
  * Format currency with locale support
@@ -37,7 +38,8 @@ export const formatCurrencyLocale = (
  */
 export const formatDate = (date: Date | string, language?: Language): string => {
   const locale = language ? getLocale(language) : 'ru-RU';
-  const dateObj = typeof date === 'string' ? new Date(date) : date;
+  // `YYYY-MM-DD` — календарный день, а не полночь по Гринвичу.
+  const dateObj = typeof date === 'string' ? parseISODate(date) : date;
 
   return new Intl.DateTimeFormat(locale, {
     year: 'numeric',

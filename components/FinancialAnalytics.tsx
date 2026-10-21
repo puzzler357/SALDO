@@ -12,6 +12,8 @@ import {
 } from './Charts';
 import { Icon } from './Icons';
 import { formatCurrency } from '../utils/formatters';
+import { isoWeekKey, monthKey, parseISODate, startOfYear, todayISO } from '../utils/dates';
+import type { Transaction } from '../types';
 
 type Period = 'week' | 'month' | 'quarter' | 'year';
 
@@ -21,21 +23,50 @@ interface DateRangeFilter {
   period: Period;
 }
 
+/**
+ * Ключ группы (сортируется по времени) и подпись к нему. Неделя — по ISO
+ * вместе с годом: раньше «Week 1» объединяла первые недели всех месяцев и лет.
+ */
+const periodKey = (date: string, period: Period): { key: string; label: string } => {
+  const year = date.slice(0, 4);
+  switch (period) {
+    case 'week': {
+      const key = isoWeekKey(date);
+      return { key, label: key.replace('-W', ' W') };
+    }
+    case 'month':
+      return {
+        key: monthKey(date),
+        label: parseISODate(`${monthKey(date)}-01`).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }),
+      };
+    case 'quarter': {
+      const quarter = Math.ceil(Number(date.slice(5, 7)) / 3);
+      return { key: `${year}-Q${quarter}`, label: `Q${quarter} ${year}` };
+    }
+    default:
+      return { key: year, label: year };
+  }
+};
+
 export const FinancialAnalytics: React.FC = () => {
   const { transactions, accounts } = useAccounting();
   const { t } = useLanguage();
+  // С 1 января по местному календарю. Раньше местная полночь 1 января шла через
+  // toISOString и превращалась в 31 декабря прошлого года.
   const [dateRange, setDateRange] = useState<DateRangeFilter>({
-    startDate: new Date(new Date().getFullYear(), 0, 1).toISOString().split('T')[0],
-    endDate: new Date().toISOString().split('T')[0],
+    startDate: startOfYear(),
+    endDate: todayISO(),
     period: 'month',
   });
 
+  /** Действующая проводка в выбранном периоде; даты сравниваются как строки. */
+  const inRange = (tx: Transaction) =>
+    tx.status !== 'VOID' && tx.status !== 'VOIDED' &&
+    tx.date >= dateRange.startDate && tx.date <= dateRange.endDate;
+
   // Calculate financial metrics
   const metrics = useMemo(() => {
-    const filtered = transactions.filter((t) => {
-      const date = new Date(t.date);
-      return date >= new Date(dateRange.startDate) && date <= new Date(dateRange.endDate);
-    });
+    const filtered = transactions.filter(inRange);
 
     // Revenue (credit to income accounts)
     const revenue = filtered
@@ -83,26 +114,15 @@ export const FinancialAnalytics: React.FC = () => {
 
   // Revenue vs Expenses over time
   const revenueExpensesData = useMemo(() => {
-    const monthlyData = new Map<string, { revenue: number; expenses: number }>();
+    const monthlyData = new Map<string, { label: string; revenue: number; expenses: number }>();
 
     transactions
-      .filter((t) => {
-        const date = new Date(t.date);
-        return date >= new Date(dateRange.startDate) && date <= new Date(dateRange.endDate);
-      })
+      .filter(inRange)
       .forEach((t) => {
-        const date = new Date(t.date);
-        const key =
-          dateRange.period === 'week'
-            ? `Week ${Math.ceil(date.getDate() / 7)}`
-            : dateRange.period === 'month'
-            ? date.toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
-            : dateRange.period === 'quarter'
-            ? `Q${Math.ceil((date.getMonth() + 1) / 3)} ${date.getFullYear()}`
-            : date.getFullYear().toString();
+        const { key, label } = periodKey(t.date, dateRange.period);
 
         if (!monthlyData.has(key)) {
-          monthlyData.set(key, { revenue: 0, expenses: 0 });
+          monthlyData.set(key, { label, revenue: 0, expenses: 0 });
         }
 
         const data = monthlyData.get(key)!;
@@ -118,8 +138,9 @@ export const FinancialAnalytics: React.FC = () => {
       });
 
     return Array.from(monthlyData.entries())
-      .map(([name, data]) => ({
-        name,
+      .sort((a, b) => a[0].localeCompare(b[0]))
+      .map(([, data]) => ({
+        name: data.label,
         [t('revenue')]: data.revenue,
         [t('expenses')]: data.expenses,
         [t('profit')]: data.revenue - data.expenses,
@@ -133,13 +154,8 @@ export const FinancialAnalytics: React.FC = () => {
 
     transactions
       .filter((t) => {
-        const date = new Date(t.date);
         const account = accounts.find((a) => a.id === t.debitAccountId);
-        return (
-          account?.type === 'EXPENSE' &&
-          date >= new Date(dateRange.startDate) &&
-          date <= new Date(dateRange.endDate)
-        );
+        return account?.type === 'EXPENSE' && inRange(t);
       })
       .forEach((t) => {
         const account = accounts.find((a) => a.id === t.debitAccountId);
@@ -155,19 +171,15 @@ export const FinancialAnalytics: React.FC = () => {
 
   // Cash flow (monthly)
   const cashFlowData = useMemo(() => {
-    const monthlyData = new Map<string, { inflow: number; outflow: number }>();
+    const monthlyData = new Map<string, { label: string; inflow: number; outflow: number }>();
 
     transactions
-      .filter((t) => {
-        const date = new Date(t.date);
-        return date >= new Date(dateRange.startDate) && date <= new Date(dateRange.endDate);
-      })
+      .filter(inRange)
       .forEach((t) => {
-        const date = new Date(t.date);
-        const key = date.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+        const { key, label } = periodKey(t.date, 'month');
 
         if (!monthlyData.has(key)) {
-          monthlyData.set(key, { inflow: 0, outflow: 0 });
+          monthlyData.set(key, { label, inflow: 0, outflow: 0 });
         }
 
         const data = monthlyData.get(key)!;
@@ -185,8 +197,9 @@ export const FinancialAnalytics: React.FC = () => {
       });
 
     return Array.from(monthlyData.entries())
-      .map(([name, data]) => ({
-        name,
+      .sort((a, b) => a[0].localeCompare(b[0]))
+      .map(([, data]) => ({
+        name: data.label,
         [t('inflow')]: data.inflow,
         [t('outflow')]: data.outflow,
         [t('net')]: data.inflow - data.outflow,
@@ -258,10 +271,8 @@ export const FinancialAnalytics: React.FC = () => {
             <button
               onClick={() => {
                 setDateRange({
-                  startDate: new Date(new Date().getFullYear(), 0, 1)
-                    .toISOString()
-                    .split('T')[0],
-                  endDate: new Date().toISOString().split('T')[0],
+                  startDate: startOfYear(),
+                  endDate: todayISO(),
                   period: 'month',
                 });
               }}

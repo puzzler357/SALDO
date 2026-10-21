@@ -11,10 +11,11 @@ import { Icon } from '../../../components/Icons';
 import { Button } from '../../../components/Button';
 import { Dialog } from '../../../components/primitives/Dialog';
 import { ActivationPanel } from '../../../components/LicenseGate';
+import { formatISODate } from '../../../utils/dates';
 
 /** Stored in UTC, shown in local time (3.2). */
 const formatDate = (value: string | null | undefined, never: string) =>
-  value ? new Date(value).toLocaleDateString() : never;
+  value ? formatISODate(value) : never;
 
 const formatDateTime = (value: string | null | undefined, never: string) =>
   value ? new Date(value).toLocaleString() : never;

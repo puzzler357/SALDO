@@ -6,6 +6,7 @@ import { formatCurrency } from '../../../utils/formatters';
 import { useAccounting } from '../../../context/AccountingContext';
 import { Modal } from '../../../components/Modal';
 import { PayslipPaper } from './PayslipPaper';
+import { formatISODate } from '../../../utils/dates';
 
 interface EmployeeDetailProps {
   employee: Employee;
@@ -80,7 +81,7 @@ export const EmployeeDetail: React.FC<EmployeeDetailProps> = ({ employee, onBack
         </div>
         <div className="bg-[var(--bg-surface)] p-4 rounded-xl border border-[var(--border-hair)]">
           <div className="text-xs text-[var(--text-2)] uppercase font-bold mb-1">Дата найма</div>
-          <div className="text-lg font-bold text-[var(--text-1)]">{new Date(employee.joinedDate).toLocaleDateString()}</div>
+          <div className="text-lg font-bold text-[var(--text-1)]">{formatISODate(employee.joinedDate)}</div>
         </div>
       </div>
 
@@ -101,7 +102,7 @@ export const EmployeeDetail: React.FC<EmployeeDetailProps> = ({ employee, onBack
           <tbody className="divide-y divide-[var(--border-hair)]">
             {payments.map(tx => (
               <tr key={tx.id} className="hover:bg-[var(--bg-sunken)]">
-                <td className="py-3 px-4 text-[var(--text-1)]">{new Date(tx.date).toLocaleDateString()}</td>
+                <td className="py-3 px-4 text-[var(--text-1)]">{formatISODate(tx.date)}</td>
                 <td className="py-3 px-4 text-[var(--text-1)]">{tx.description}</td>
                 <td className="py-3 px-4 text-right font-mono font-bold text-[var(--text-1)]">
                   {formatCurrency(tx.amount)}

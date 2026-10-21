@@ -17,6 +17,7 @@ import { Icon } from '../../components/Icons';
 import { BulkSelectionToolbar } from '../../components/BulkSelectionToolbar';
 import { TableSkeleton } from '../../components/Skeletons';
 import { Dialog } from '../../components/primitives/Dialog';
+import { formatISODate } from '../../utils/dates';
 
 type StatusFilter = 'ALL' | 'DRAFT' | 'POSTED' | 'PAID' | 'VOID';
 
@@ -80,7 +81,12 @@ export const Invoices: React.FC = () => {
   });
 
   const handleSave = (data: Omit<Invoice, 'id' | 'status'>) => {
-    addInvoice(data);
+    try {
+      addInvoice(data); // отклоняет повтор номера
+    } catch (e: any) {
+      notify(e.message, 'error');
+      return;
+    }
     setIsModalOpen(false);
     notify(t('invoices.status.draft'), 'success');
   };
@@ -284,8 +290,8 @@ export const Invoices: React.FC = () => {
                 </td>
                 <td className="py-3 px-4 font-mono font-bold text-[var(--text-1)]">{inv.number}</td>
                 <td className="py-3 px-4 text-[var(--text-1)] max-w-[180px] truncate">{inv.customerName}</td>
-                <td className="py-3 px-4 text-[var(--text-2)]">{new Date(inv.date).toLocaleDateString()}</td>
-                <td className="py-3 px-4 text-[var(--text-2)]">{new Date(inv.dueDate).toLocaleDateString()}</td>
+                <td className="py-3 px-4 text-[var(--text-2)]">{formatISODate(inv.date)}</td>
+                <td className="py-3 px-4 text-[var(--text-2)]">{formatISODate(inv.dueDate)}</td>
                 <td className="py-3 px-4 text-right font-mono font-bold text-[var(--text-1)]">{formatCurrency(inv.total)}</td>
                 <td className="py-3 px-4 text-center">
                   <span className={`px-2 py-1 rounded text-xs font-bold ${getStatusStyle(inv.status)}`}>

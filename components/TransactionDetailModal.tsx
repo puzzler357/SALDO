@@ -4,6 +4,7 @@ import { Modal } from './Modal';
 import { formatCurrency } from '../utils/formatters';
 import { Icon } from './Icons';
 import { useLanguage } from '../context/LanguageContext';
+import { formatISODate } from '../utils/dates';
 
 interface TransactionDetailModalProps {
   isOpen: boolean;
@@ -46,7 +47,7 @@ export const TransactionDetailModal: React.FC<TransactionDetailModalProps> = ({
           <div>
             <div className="text-sm text-[var(--text-2)] ">{t('common.date')}</div>
             <div className="font-mono font-medium text-lg">
-              {new Date(transaction.date).toLocaleDateString()}
+              {formatISODate(transaction.date)}
             </div>
           </div>
           <div className="text-right">

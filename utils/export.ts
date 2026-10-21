@@ -1,5 +1,6 @@
 import { Account, Transaction, InventoryItem, Invoice } from '../types';
 import { formatCurrency, formatDate } from './formatters';
+import { todayISO } from './dates';
 
 // Export template configuration
 export interface ExportTemplate {
@@ -207,7 +208,7 @@ export async function exportToExcelWithTemplate(
   utils.book_append_sheet(wb, ws, template.name);
 
   // Generate filename
-  const fname = filename || `${template.name}_${new Date().toISOString().split('T')[0]}.xlsx`;
+  const fname = filename || `${template.name}_${todayISO()}.xlsx`;
 
   // Write file
   const wbout = write(wb, { bookType: 'xlsx', type: 'array' });

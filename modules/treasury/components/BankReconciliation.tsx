@@ -6,6 +6,7 @@ import { formatCurrency } from '../../../utils/formatters';
 import { Account, Transaction } from '../../../types';
 import { Select } from '../../../components/primitives';
 import { newId } from '../../../utils/id';
+import { todayISO } from '../../../utils/dates';
 
 interface BankLine {
   id: string;
@@ -70,7 +71,7 @@ export const BankReconciliation: React.FC = () => {
     // Add noise (Fees, Interest)
     lines.push({
       id: newId('bank-fee'),
-      date: new Date().toISOString().split('T')[0],
+      date: todayISO(),
       description: t('treasury.recon.bank_fee'),
       amount: -15.00
     });
@@ -96,7 +97,15 @@ export const BankReconciliation: React.FC = () => {
 
   const handleCreateTx = (line: BankLine) => {
     if (!selectedAccountId) return;
-    
+    try {
+      createTxForLine(line);
+    } catch (e: any) {
+      // Например, дата строки выписки лежит в закрытом периоде.
+      alert(e?.message || String(e));
+    }
+  };
+
+  const createTxForLine = (line: BankLine) => {
     const isExpense = line.amount < 0;
     
     // Try to find a default expense/revenue account

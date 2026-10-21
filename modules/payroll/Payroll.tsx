@@ -16,6 +16,7 @@ import { useSelectableIds } from '../../hooks/useSelectableIds';
 import { useNotification } from '../../context/NotificationContext';
 import { Dialog } from '../../components/primitives/Dialog';
 import { newId } from '../../utils/id';
+import { currentMonthKey, monthEnd, monthLabel, todayISO } from '../../utils/dates';
 
 type StatusFilter = 'ALL' | 'ACTIVE' | 'ON_LEAVE' | 'TERMINATED';
 type PayrollRow = { empId: string; name: string; gross: number; income: number; social: number; net: number };
@@ -23,7 +24,14 @@ type PayrollRun = { id: string; date: string; period: string; rows: PayrollRow[]
 
 export const Payroll: React.FC = () => {
   const { t } = useLanguage();
-  const { addTransaction, voidTransaction, accounts, settings, transactions } = useAccounting();
+  const { addTransaction, voidTransaction, assertOpenPeriod, accounts, settings, transactions } = useAccounting();
+  /**
+   * Месяц ведомости, `YYYY-MM`. Раньше период и дата брались «сегодня», и
+   * декабрьскую зарплату, начисленную 3 января, нельзя было отнести к декабрю.
+   */
+  const [payPeriod, setPayPeriod] = useState(currentMonthKey());
+  /** Дата проводок ведомости: сегодня для текущего месяца, иначе последний день месяца. */
+  const payrollDate = (period: string) => (period === currentMonthKey() ? todayISO() : monthEnd(period));
   const { notify } = useNotification();
 
   const [employees, setEmployees] = useState<Employee[]>([]);
@@ -149,11 +157,10 @@ export const Payroll: React.FC = () => {
   };
 
   const processPayroll = (units: Record<string, number>, expenseAcc: any, assetAcc: any) => {
-    const today = new Date().toISOString().split('T')[0];
-    const now = new Date();
+    const today = payrollDate(payPeriod);
     const runId = newId();
     const refPrefix = `PAY-${Date.now().toString().slice(-8)}`;
-    const period = now.toLocaleString('ru-RU', { month: 'long', year: 'numeric' });
+    const period = monthLabel(payPeriod);
     const rows: PayrollRow[] = [];
 
     // Find tax/social payable account (LIABILITY), fallback to assetAcc
@@ -240,13 +247,33 @@ export const Payroll: React.FC = () => {
 
     if (!expenseAcc || !assetAcc) { notify('Ошибка: счета зарплаты не настроены', 'error'); return; }
 
+    if (!/^\d{4}-\d{2}$/.test(payPeriod)) { notify('Выберите месяц ведомости', 'warning'); return; }
+    if (payPeriod > currentMonthKey()) { notify('Нельзя начислить зарплату за будущий месяц', 'warning'); return; }
+    // Проверка до первой проводки: иначе ведомость оборвалась бы на середине.
+    try {
+      assertOpenPeriod(payrollDate(payPeriod));
+    } catch (e: any) {
+      notify(e.message, 'error');
+      return;
+    }
+
     const pieceRateEmployees = activeEmployees.filter(e => e.payType === 'PIECE_RATE');
     if (pieceRateEmployees.length > 0) {
       setPendingPayrollAccounts({ expenseAcc, assetAcc });
       setIsPieceRateModalOpen(true);
     } else {
-      openConfirm(() => processPayroll({}, expenseAcc!, assetAcc!), { title: 'Начисление зарплаты', description: t('payroll.pay.confirm'), confirmLabel: 'Начислить', confirmClass: 'bg-[var(--mint)]' });
+      openConfirm(() => processPayroll({}, expenseAcc!, assetAcc!), { title: 'Начисление зарплаты', description: payrollConfirmText(), confirmLabel: 'Начислить', confirmClass: 'bg-[var(--mint)]' });
     }
+  };
+
+  /** Подтверждение называет месяц и дату проводок и предупреждает о повторе. */
+  const payrollConfirmText = () => {
+    const label = monthLabel(payPeriod);
+    const date = payrollDate(payPeriod).split('-').reverse().join('.');
+    const repeat = payrollRuns.some(run => run.period === label)
+      ? ` Внимание: ведомость за ${label} уже есть — будет начислено повторно.`
+      : '';
+    return `${t('payroll.pay.confirm')} Период: ${label}, дата проводок: ${date}.${repeat}`;
   };
 
   const handlePieceRateConfirm = (units: Record<string, number>) => {
@@ -255,7 +282,7 @@ export const Payroll: React.FC = () => {
     openConfirm(() => {
       processPayroll(units, pendingPayrollAccounts!.expenseAcc, pendingPayrollAccounts!.assetAcc);
       setPendingPayrollAccounts(null);
-    }, { title: 'Начисление зарплаты', description: t('payroll.pay.confirm'), confirmLabel: 'Начислить', confirmClass: 'bg-[var(--mint)]' });
+    }, { title: 'Начисление зарплаты', description: payrollConfirmText(), confirmLabel: 'Начислить', confirmClass: 'bg-[var(--mint)]' });
   };
 
   const getStatusStyle = (status: EmployeeStatus) => {
@@ -302,6 +329,15 @@ export const Payroll: React.FC = () => {
             </p>
           </div>
           <div className="flex items-center gap-2 shrink-0">
+            <input
+              type="month"
+              value={payPeriod}
+              max={currentMonthKey()}
+              onChange={(e) => setPayPeriod(e.target.value)}
+              title="Месяц ведомости"
+              aria-label="Месяц ведомости"
+              className="px-3 py-2 bg-[var(--bg-surface)] border border-[var(--border-hair)] rounded-lg text-sm text-[var(--text-1)] outline-none focus:ring-2 focus:ring-[var(--iris)]"
+            />
             <button
               onClick={handleRunPayroll}
               className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold text-white bg-[var(--mint)] hover:opacity-90 transition-opacity shadow-sm"

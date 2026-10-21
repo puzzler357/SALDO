@@ -9,6 +9,7 @@ import { Field } from '../../../components/Field';
 import { Input } from '../../../components/Input';
 import { Select } from '../../../components/primitives';
 import { newId } from '../../../utils/id';
+import { addDays, isAutoDocumentNumber, isISODate, nextDocumentNumber, todayISO } from '../../../utils/dates';
 
 interface PurchaseOrderFormProps {
   onSave: (po: Omit<PurchaseOrder, 'id'>) => void;
@@ -18,13 +19,21 @@ interface PurchaseOrderFormProps {
 
 export const PurchaseOrderForm: React.FC<PurchaseOrderFormProps> = ({ onSave, onCancel, contacts }) => {
   const { t } = useLanguage();
-  const { warehouses } = useAccounting();
+  const { warehouses, purchaseOrders } = useAccounting();
   const [items, setItems] = useState<BillItem[]>([]);
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
   const [supplierId, setSupplierId] = useState('');
-  const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
-  const [expectedDate, setExpectedDate] = useState(new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]);
-  const [poNumber, setPoNumber] = useState(`ЗП-${new Date().getFullYear()}-${Date.now().toString().slice(-3).padStart(3, '0')}`);
+  const [date, setDate] = useState(todayISO());
+  const [expectedDate, setExpectedDate] = useState(addDays(todayISO(), 7));
+  // Сквозная нумерация в пределах года даты заказа: ЗП-2027-0001, …
+  const nextNumber = (forDate: string) => nextDocumentNumber('ЗП', forDate, purchaseOrders.map(p => p.number));
+  const [poNumber, setPoNumber] = useState(() => nextNumber(todayISO()));
+  const handleDateChange = (value: string) => {
+    setDate(value);
+    if (isISODate(value) && isAutoDocumentNumber('ЗП', poNumber) && poNumber.slice(3, 7) !== value.slice(0, 4)) {
+      setPoNumber(nextNumber(value));
+    }
+  };
   const [warehouseId, setWarehouseId] = useState('');
   const [selectedItemId, setSelectedItemId] = useState('');
   const [qty, setQty] = useState(1);
@@ -139,7 +148,7 @@ export const PurchaseOrderForm: React.FC<PurchaseOrderFormProps> = ({ onSave, on
             type="date"
             required
             value={date}
-            onChange={(e) => setDate(e.target.value)}
+            onChange={(e) => handleDateChange(e.target.value)}
           />
         </Field>
 

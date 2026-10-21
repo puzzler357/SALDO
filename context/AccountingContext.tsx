@@ -33,6 +33,9 @@ import {
 import { importLegacyData } from '../db/sql/import';
 import { useLicense } from './LicenseContext';
 import { useLanguage } from './LanguageContext';
+import {
+  addDays, addMonths, addYears, dayOfMonth, formatISODate, isInClosedPeriod, isISODate, nextDocumentNumber, todayISO,
+} from '../utils/dates';
 
 interface AccountingContextType {
   accounts: Account[];
@@ -55,7 +58,16 @@ interface AccountingContextType {
   storageError: string | null;
   
   addTransaction: (tx: Omit<Transaction, 'id' | 'status'>) => Transaction;
+  /**
+   * Аннулирование проводки. В открытом периоде проводка и её обратная запись
+   * выпадают из учёта; в закрытом (дата не позже даты закрытия) оригинал не
+   * трогается, а текущей датой проводится исправительная обратная проводка.
+   */
   voidTransaction: (id: string) => void;
+  /** Дата лежит в закрытом периоде (не позже даты закрытия из учётной политики). */
+  isPeriodClosed: (date: string) => boolean;
+  /** Бросает понятную ошибку, если дата в закрытом периоде. */
+  assertOpenPeriod: (date: string) => void;
   getAccountBalance: (accountId: string) => number;
   addAccount: (account: Omit<Account, 'id' | 'balance'>) => void;
   deleteAccount: (id: string) => boolean;
@@ -399,7 +411,29 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
   // --- Core Accounting Functions ---
 
+  // --- Закрытие периода ---
+  //
+  // Дата закрытия из учётной политики раньше только сохранялась: ни одна
+  // операция её не проверяла, и закрытый год можно было менять как угодно.
+  // Теперь её проверяют все пути, которые пишут в журнал.
+
+  const isPeriodClosed = (date: string) => isInClosedPeriod(date, settings.lockDate);
+
+  const assertOpenPeriod = (date: string) => {
+    if (isPeriodClosed(date)) {
+      throw new Error(t('period.error.closed', { date: formatISODate(date), lock: formatISODate(settings.lockDate) }));
+    }
+  };
+
+  const assertUniqueNumber = (number: string, existing: { id: string; number: string }[], ownId?: string) => {
+    const wanted = number.trim();
+    if (wanted && existing.some(doc => doc.id !== ownId && (doc.number || '').trim() === wanted)) {
+      throw new Error(t('error.duplicate_number', { number: wanted }));
+    }
+  };
+
   const addTransaction = (txData: Omit<Transaction, 'id' | 'status'>) => {
+    assertOpenPeriod(txData.date);
     const debitAcc = accounts.find(a => a.id === txData.debitAccountId);
     const creditAcc = accounts.find(a => a.id === txData.creditAccountId);
 
@@ -421,14 +455,54 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     return newTx;
   };
 
+  /** Проводка уже сторнирована исправительной проводкой закрытого периода. */
+  const isReversed = (txId: string, list: Transaction[] = transactions) =>
+    list.some(entry => entry.reversalOf === txId && entry.status !== 'VOIDED' && entry.status !== 'VOID');
+
   const voidTransaction = (id: string) => {
     const tx = transactions.find(t => t.id === id);
     if (!tx || tx.status === 'VOIDED' || tx.status === 'VOID') throw new Error('Transaction invalid');
+    if (isReversed(id)) throw new Error(t('period.error.already_reversed'));
+
+    // Закрытый период не переписывается. Раньше аннулирование исключало
+    // оригинал из всех отчётов, и сторно 10 января обнуляло декабрьскую
+    // выручку уже сданного года. Теперь оригинал остаётся на месте, а
+    // ошибка исправляется обратной проводкой в открытом периоде.
+    if (isPeriodClosed(tx.date)) {
+      const date = todayISO();
+      assertOpenPeriod(date);
+      const correction: Transaction = {
+        id: newId(),
+        date,
+        description: `Сторно проводки от ${formatISODate(tx.date, 'ru-RU')}: ${tx.description}`,
+        amount: tx.amount,
+        debitAccountId: tx.creditAccountId,
+        creditAccountId: tx.debitAccountId,
+        debitAccountName: tx.creditAccountName,
+        creditAccountName: tx.debitAccountName,
+        reference: `СТОРНО-${tx.reference || id}`,
+        projectId: tx.projectId,
+        contactId: tx.contactId,
+        employeeId: tx.employeeId,
+        currency: tx.currency,
+        exchangeRate: tx.exchangeRate,
+        documentId: tx.documentId,
+        reversalOf: tx.id,
+        status: 'POSTED'
+      };
+      setTransactions(prev => [...prev, correction]);
+      logAction(
+        'VOID_TRANSACTION',
+        `Исправительная проводка ${date} к проводке закрытого периода ${tx.date}: ${tx.description}`,
+        id
+      );
+      return;
+    }
 
     // Create reversal transaction
     const reversalTx: Transaction = {
       id: newId() + '_rev',
-      date: new Date().toISOString().split('T')[0],
+      date: todayISO(),
       description: `VOID: ${tx.description}`,
       amount: tx.amount, // Same amount
       debitAccountId: tx.creditAccountId, // Swap accounts
@@ -482,12 +556,30 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
    * поля, его не имеют — для них остаётся поиск по полю «Документ», по полному
    * набору ссылок, которыми документ подписывает свои проводки.
    */
+  const belongsTo = (tx: Transaction, documentId: string, legacyReferences: string[]) =>
+    tx.documentId ? tx.documentId === documentId : legacyReferences.includes(tx.reference || '');
+
+  /**
+   * Проводки документа, которые ещё действуют и подлежат сторно. Исправительные
+   * проводки закрытого периода и уже сторнированные ими оригиналы сюда не
+   * входят: иначе повторное аннулирование сторнировало бы само сторно.
+   */
   const documentEntries = (documentId: string, legacyReferences: string[]): Transaction[] =>
     transactions.filter(tx => {
       if (tx.status === 'VOID' || tx.status === 'VOIDED') return false;
-      if (tx.documentId) return tx.documentId === documentId;
-      return legacyReferences.includes(tx.reference || '');
+      if (tx.reversalOf || isReversed(tx.id)) return false;
+      return belongsTo(tx, documentId, legacyReferences);
     });
+
+  /**
+   * У документа есть проводки в учёте — хотя бы пара «оригинал в закрытом
+   * периоде + исправление». Такой документ удалять нельзя: проводки остались
+   * бы без документа, который их объясняет.
+   */
+  const hasPostedEntries = (documentId: string, legacyReferences: string[]): boolean =>
+    transactions.some(tx =>
+      tx.status !== 'VOID' && tx.status !== 'VOIDED' && belongsTo(tx, documentId, legacyReferences)
+    );
 
   const voidDocumentEntries = (documentId: string, legacyReferences: string[]): number => {
     const live = documentEntries(documentId, legacyReferences);
@@ -534,6 +626,21 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
    */
   const importData = (newAccounts: Account[], newTransactions: Transaction[], mode: ImportMode = 'MERGE') => {
     const key = (code: string) => code.trim().toUpperCase();
+
+    // Закрытый период не пополняется задним числом и не стирается заменой.
+    // Проводки, которые уже есть в журнале (проверка целостности передаёт сюда
+    // весь журнал), ничего не меняют и в счёт не идут.
+    if (newTransactions.length > 0 && settings.lockDate) {
+      const knownIds = new Set(transactions.map(tx => tx.id));
+      const incomingIds = new Set(newTransactions.map(tx => tx.id));
+      const incoming = newTransactions.filter(tx => !knownIds.has(tx.id) && isPeriodClosed(tx.date)).length;
+      const wiped = mode === 'REPLACE'
+        ? transactions.filter(tx => !incomingIds.has(tx.id) && isPeriodClosed(tx.date)).length
+        : 0;
+      if (incoming + wiped > 0) {
+        throw new Error(t('period.error.import_closed', { count: incoming + wiped, lock: formatISODate(settings.lockDate) }));
+      }
+    }
 
     if (newAccounts.length > 0) {
       if (mode === 'REPLACE') {
@@ -588,11 +695,15 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       throw new Error(problems.map(problem => t(problem.code, problem.params)).join(SEP));
     }
     if (!date) throw new Error(t('opening.error.no_date'));
+    assertOpenPeriod(date);
 
     const previous = transactions.filter(tx => isOpeningEntry(tx) && tx.status !== 'VOIDED');
     if (previous.length > 0 && !options.replace) {
       throw new Error(t('opening.error.already_posted'));
     }
+    // Перепроведение снимает прежние проводки — в закрытом периоде нельзя.
+    const lockedPrevious = previous.find(tx => isPeriodClosed(tx.date));
+    if (lockedPrevious) assertOpenPeriod(lockedPrevious.date);
 
     // Технический счёт заводится при первом проведении и дальше просто есть.
     let opening = findOpeningAccount(storedAccounts);
@@ -661,7 +772,8 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
   // --- Recurring ---
   const addRecurringTemplate = (tpl: Omit<RecurringTemplate, 'id'>) => {
-    setRecurringTemplates(prev => [...prev, { ...tpl, id: newId() }]);
+    const anchorDay = tpl.anchorDay ?? (isISODate(tpl.nextRunDate) ? dayOfMonth(tpl.nextRunDate) : undefined);
+    setRecurringTemplates(prev => [...prev, { ...tpl, anchorDay, id: newId() }]);
   };
 
   const updateRecurringTemplate = (id: string, updates: Partial<RecurringTemplate>) => {
@@ -672,30 +784,43 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     setRecurringTemplates(prev => prev.filter(t => t.id !== id));
   };
 
+  /**
+   * Проводка по шаблону датируется плановой датой, а не днём нажатия:
+   * декабрьская аренда, проведённая 3 января, остаётся декабрьской. Если
+   * пропущено несколько периодов, каждое нажатие проводит следующий из них.
+   *
+   * Следующая дата считается по календарю с привязкой к числу месяца:
+   * 31.01 → 28.02 → 31.03 (раньше 31.01 → 03.03 → 03.04, и шаблон «уезжал»).
+   */
   const processRecurring = (template: RecurringTemplate) => {
+    const date = template.nextRunDate;
+    // До проводки: иначе проводка прошла бы, а следующая дата не посчиталась,
+    // и следующее нажатие провело бы тот же период второй раз.
+    if (!isISODate(date)) throw new Error(`Некорректная дата шаблона: ${date}`);
     addTransaction({
-      date: new Date().toISOString().split('T')[0],
+      date,
       description: template.description,
       amount: template.amount,
       debitAccountId: template.debitAccountId,
       creditAccountId: template.creditAccountId,
-      reference: 'REC-' + Date.now().toString().slice(-4)
+      reference: `REC-${date}`
     });
 
-    // Update next run date
-    const nextDate = new Date(template.nextRunDate);
-    if (template.frequency === 'MONTHLY') nextDate.setMonth(nextDate.getMonth() + 1);
-    else if (template.frequency === 'WEEKLY') nextDate.setDate(nextDate.getDate() + 7);
-    else if (template.frequency === 'DAILY') nextDate.setDate(nextDate.getDate() + 1);
-    else if (template.frequency === 'YEARLY') nextDate.setFullYear(nextDate.getFullYear() + 1);
+    const anchorDay = template.anchorDay ?? dayOfMonth(date);
+    let next = date;
+    if (template.frequency === 'MONTHLY') next = addMonths(date, 1, anchorDay);
+    else if (template.frequency === 'WEEKLY') next = addDays(date, 7);
+    else if (template.frequency === 'DAILY') next = addDays(date, 1);
+    else if (template.frequency === 'YEARLY') next = addYears(date, 1, anchorDay);
 
-    updateRecurringTemplate(template.id, { nextRunDate: nextDate.toISOString().split('T')[0] });
+    updateRecurringTemplate(template.id, { nextRunDate: next, anchorDay });
   };
 
   const clearAuditLog = () => setAuditLog([]);
 
   // --- Invoicing ---
   const addInvoice = (data: Omit<Invoice, 'id' | 'status'>) => {
+    assertUniqueNumber(data.number, invoices);
     const newInvoice: Invoice = {
       id: newId(),
       ...data,
@@ -708,6 +833,8 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const postInvoice = (id: string) => {
     const inv = invoices.find(i => i.id === id);
     if (!inv || inv.status !== 'DRAFT') throw new Error('Invalid invoice');
+    // До первой проводки: на середине документ остался бы проведённым частично.
+    assertOpenPeriod(inv.date);
 
     const ar = arAccount();
     let revAccount = accounts.find(a => a.id === settings.accountMapping.defaultSalesRevenue);
@@ -802,6 +929,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const payInvoice = (id: string, paymentDetails: { date: string, amount: number, accountId: string }) => {
     const inv = invoices.find(i => i.id === id);
     if (!inv) throw new Error('Invoice not found');
+    assertOpenPeriod(paymentDetails.date);
 
     const ar = arAccount();
     if (!ar) throw new Error('AR Account not found');
@@ -853,7 +981,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
    */
   const deleteInvoice = (id: string) => {
     const inv = invoices.find(i => i.id === id);
-    if (inv && documentEntries(inv.id, invoiceReferences(inv.number)).length > 0) {
+    if (inv && hasPostedEntries(inv.id, invoiceReferences(inv.number))) {
       throw new Error(t('error.document_has_entries'));
     }
 
@@ -874,8 +1002,9 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     customerName: string;
   }): Invoice => {
     const { items, subtotal, taxAmount, taxRate, total, paymentMethod, warehouseId, customerName } = data;
-    const date = new Date().toISOString().split('T')[0];
-    const invoiceNumber = `POS-${Date.now().toString().slice(-6)}`;
+    const date = todayISO();
+    assertOpenPeriod(date);
+    const invoiceNumber = nextDocumentNumber('POS', date, invoices.map(i => i.number));
 
     // 1. Identify Accounts
     const cashAccount = accounts.find(a => a.id === settings.accountMapping.defaultCash) || accounts.find(a => a.type === 'ASSET');
@@ -983,12 +1112,14 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
   // --- Bills (Purchases) ---
   const addBill = (data: Omit<Bill, 'id' | 'status'>) => {
+    assertUniqueNumber(data.number, bills);
     setBills(prev => [...prev, { ...data, id: newId(), status: 'DRAFT' }]);
   };
 
   const postBill = (id: string) => {
     const bill = bills.find(b => b.id === id);
     if (!bill || bill.status !== 'DRAFT') throw new Error('Invalid bill');
+    assertOpenPeriod(bill.date);
 
     // Dr Inventory/Expense, Cr AP
     const ap = apAccount();
@@ -1084,6 +1215,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const payBill = (id: string, paymentDetails: { date: string, amount: number, accountId: string }) => {
     const bill = bills.find(b => b.id === id);
     if (!bill) return;
+    assertOpenPeriod(paymentDetails.date);
 
     // Dr AP, Cr Cash
     const ap = apAccount();
@@ -1127,7 +1259,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
   const deleteBill = (id: string) => {
     const bill = bills.find(b => b.id === id);
-    if (bill && documentEntries(bill.id, billReferences(bill.number)).length > 0) {
+    if (bill && hasPostedEntries(bill.id, billReferences(bill.number))) {
       throw new Error(t('error.document_has_entries'));
     }
 
@@ -1173,6 +1305,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const produceItem = (bomId: string, quantity: number, srcAccountId: string, tgtAccountId: string, srcWhId: string, tgtWhId: string, workOrderId?: string) => {
     const bom = boms.find(b => b.id === bomId);
     if (!bom) throw new Error('BOM not found');
+    assertOpenPeriod(todayISO());
 
     const inventoryItems = readInventory();
     let totalCost = 0;
@@ -1219,7 +1352,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     // Credit Raw Materials, Debit WIP/Finished Goods
     // We do one generic transaction for simplicity: Dr Finished Goods, Cr Raw Materials
     addTransaction({
-      date: new Date().toISOString().split('T')[0],
+      date: todayISO(),
       description: `Production Run: ${bom.name} x ${quantity}`,
       amount: totalCost,
       debitAccountId: tgtAccountId,
@@ -1232,7 +1365,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     
     // Update WO if exists
     if (workOrderId) {
-      setWorkOrders(prev => prev.map(wo => wo.id === workOrderId ? { ...wo, status: 'COMPLETED', producedDate: new Date().toISOString().split('T')[0] } : wo));
+      setWorkOrders(prev => prev.map(wo => wo.id === workOrderId ? { ...wo, status: 'COMPLETED', producedDate: todayISO() } : wo));
     }
 
     logAction('RUN_PRODUCTION', `Produced ${quantity} of ${bom.name}`, bomId);
@@ -1267,6 +1400,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   };
 
   const adjustStock = (itemId: string, warehouseId: string, newQuantity: number, adjustmentAccountId: string, reason: string) => {
+    assertOpenPeriod(todayISO());
     const inventoryItems = readInventory();
     const itemIndex = inventoryItems.findIndex(i => i.id === itemId);
     
@@ -1301,7 +1435,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     }
 
     addTransaction({
-      date: new Date().toISOString().split('T')[0],
+      date: todayISO(),
       description: description,
       amount: valueChange,
       debitAccountId: debitAccId,
@@ -1329,7 +1463,10 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const deleteWorkOrder = (id: string) => setWorkOrders(prev => prev.filter(w => w.id !== id));
 
   // --- Purchase Orders ---
-  const addPurchaseOrder = (data: Omit<PurchaseOrder, 'id'>) => setPurchaseOrders(prev => [...prev, { ...data, id: newId() }]);
+  const addPurchaseOrder = (data: Omit<PurchaseOrder, 'id'>) => {
+    assertUniqueNumber(data.number, purchaseOrders);
+    setPurchaseOrders(prev => [...prev, { ...data, id: newId() }]);
+  };
   const updatePurchaseOrder = (id: string, updates: Partial<PurchaseOrder>) => setPurchaseOrders(prev => prev.map(p => p.id === id ? { ...p, ...updates } : p));
   const deletePurchaseOrder = (id: string) => setPurchaseOrders(prev => prev.filter(p => p.id !== id));
   
@@ -1337,15 +1474,14 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     const po = purchaseOrders.find(p => p.id === id);
     if (!po) throw new Error('PO not found');
     
-    // Create Bill
-    const billNumber = po.number
-      .replace(/^ЗП-/, 'СП-')
-      .replace(/^PO-/, 'BILL-')
-      .replace('PO', 'BILL');
+    // Счёт поставщика получает следующий номер года, а не переделанный номер
+    // заказа: при сквозной нумерации тот мог совпасть с уже выписанным счётом.
+    const date = todayISO();
+    const billNumber = nextDocumentNumber('СП', date, bills.map(b => b.number));
     addBill({
       number: billNumber,
-      date: new Date().toISOString().split('T')[0],
-      dueDate: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+      date,
+      dueDate: addDays(date, 14),
       supplierName: po.supplierName,
       contactId: po.contactId,
       warehouseId: po.warehouseId,
@@ -1370,7 +1506,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     <AccountingContext.Provider value={{ 
       accounts, transactions, settings, recurringTemplates, auditLog, invoices, bills, contacts, projects, boms, warehouses, workOrders, purchaseOrders,
       inventory, storageReady, storageError,
-      addTransaction, voidTransaction, getAccountBalance, addAccount, deleteAccount, importData, updateSettings,
+      addTransaction, voidTransaction, isPeriodClosed, assertOpenPeriod, getAccountBalance, addAccount, deleteAccount, importData, updateSettings,
       postOpeningBalances, openingBalances,
       addRecurringTemplate, updateRecurringTemplate, deleteRecurringTemplate, processRecurring, logAction, clearAuditLog,
       addInvoice, postInvoice, payInvoice, voidInvoice, deleteInvoice, addBill, postBill, payBill, voidBill, deleteBill, addContact, updateContact, deleteContact, addProject, updateProject, deleteProject,

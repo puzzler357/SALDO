@@ -5,6 +5,7 @@ import { Icon } from '../../../components/Icons';
 import { useLanguage } from '../../../context/LanguageContext';
 import { BulkSelectionToolbar } from '../../../components/BulkSelectionToolbar';
 import { useSelectableIds } from '../../../hooks/useSelectableIds';
+import { formatISODate } from '../../../utils/dates';
 
 interface JournalTableProps {
   transactions: Transaction[];
@@ -104,7 +105,7 @@ export const JournalTable: React.FC<JournalTableProps> = ({ transactions, onVoid
                   )}
                 </td>
                 <td className="py-3 px-4 text-[var(--text-1)] text-sm whitespace-nowrap">
-                  {new Date(tx.date).toLocaleDateString()}
+                  {formatISODate(tx.date)}
                 </td>
                 <td className="py-3 px-4 text-[var(--text-1)]">
                   <div className={`font-medium ${isVoided ? 'line-through' : ''}`}>{tx.description}</div>

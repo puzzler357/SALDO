@@ -16,6 +16,7 @@ import { FinancialAnalytics } from '../../components/FinancialAnalytics';
 import { Select } from '../../components/primitives';
 import { Icon } from '../../components/Icons';
 import { Dialog } from '../../components/primitives/Dialog';
+import { formatISODate, monthKey, todayISO } from '../../utils/dates';
 
 type View = 'accounts' | 'journal' | 'opening' | 'recurring' | 'analytics';
 type ModalType = 'transaction' | 'account' | 'recurring' | 'detail' | null;
@@ -24,7 +25,7 @@ export const Accounting: React.FC = () => {
   const { t } = useLanguage();
   const {
     accounts, transactions, settings, recurringTemplates, projects,
-    addTransaction, voidTransaction, addAccount, deleteAccount,
+    addTransaction, voidTransaction, isPeriodClosed, addAccount, deleteAccount,
     addRecurringTemplate, updateRecurringTemplate, deleteRecurringTemplate, processRecurring,
     postOpeningBalances, openingBalances,
   } = useAccounting();
@@ -87,11 +88,13 @@ export const Accounting: React.FC = () => {
   const handleProcessRecurring = (template: RecurringTemplate) => {
     openConfirm(
       t('accounting.recurring'),
-      t('accounting.confirm.recurring', { name: template.description }),
+      t('accounting.confirm.recurring', { name: template.description, date: formatISODate(template.nextRunDate) }),
       t('common.confirm'),
       () => {
-        processRecurring(template);
-        notify(t('accounting.msg.recurring_posted'), 'success');
+        try {
+          processRecurring(template);
+          notify(t('accounting.msg.recurring_posted'), 'success');
+        } catch (e: any) { notify(e.message, 'error'); }
       }
     );
   };
@@ -102,15 +105,38 @@ export const Accounting: React.FC = () => {
     else notify(t('accounting.msg.account_deleted'), 'success');
   };
 
+  /**
+   * Что произойдёт при аннулировании, говорится заранее: в закрытом периоде
+   * будет исправительная проводка текущей датой, а проводка другого месяца
+   * пропадёт из отчётов своего периода.
+   */
+  const voidDescription = (tx: Transaction | undefined): string => {
+    if (!tx) return t('accounting.void_confirm');
+    const today = todayISO();
+    if (isPeriodClosed(tx.date)) {
+      return t('accounting.void_confirm_closed', {
+        date: formatISODate(tx.date),
+        lock: formatISODate(settings.lockDate),
+        today: formatISODate(today),
+      });
+    }
+    if (monthKey(tx.date) !== monthKey(today)) {
+      return t('accounting.void_confirm_other_period', { date: formatISODate(tx.date) });
+    }
+    return t('accounting.void_confirm');
+  };
+
   const handleVoidTransaction = (id: string) => {
+    const tx = transactions.find(item => item.id === id);
+    const closed = tx ? isPeriodClosed(tx.date) : false;
     openConfirm(
       t('accounting.void'),
-      t('accounting.void_confirm'),
+      voidDescription(tx),
       t('accounting.void'),
       () => {
         try {
           voidTransaction(id);
-          notify(t('accounting.msg.voided'), 'warning');
+          notify(t(closed ? 'accounting.msg.storno_posted' : 'accounting.msg.voided'), 'warning');
         } catch (e: any) { notify(e.message, 'error'); }
       }
     );

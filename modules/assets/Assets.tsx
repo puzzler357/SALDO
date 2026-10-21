@@ -14,10 +14,14 @@ import { BulkSelectionToolbar } from '../../components/BulkSelectionToolbar';
 import { useSelectableIds } from '../../hooks/useSelectableIds';
 import { Dialog } from '../../components/primitives/Dialog';
 import { newId } from '../../utils/id';
+import { currentMonthKey, monthEnd, monthKey, monthLabel, todayISO } from '../../utils/dates';
+import { parseDate } from '../../utils/importTable';
 
 export const Assets: React.FC = () => {
   const { t } = useLanguage();
-  const { addTransaction, accounts } = useAccounting();
+  const { addTransaction, accounts, assertOpenPeriod } = useAccounting();
+  /** Месяц, за который начисляется амортизация, `YYYY-MM`. */
+  const [deprPeriod, setDeprPeriod] = useState(currentMonthKey());
   const { notify } = useNotification();
   
   const [assets, setAssets] = useState<Asset[]>([]);
@@ -67,6 +71,9 @@ export const Assets: React.FC = () => {
 
   const handleAddAsset = async (data: Omit<Asset, 'id' | 'accumulatedDepreciation' | 'isFullyDepreciated'>, createTransaction: boolean, paymentAccountId?: string) => {
     try {
+      // Проводка покупки датируется датой покупки — до сохранения ОС, чтобы
+      // в закрытом периоде не осталось ОС без проводки.
+      if (createTransaction && paymentAccountId) assertOpenPeriod(data.purchaseDate);
       const newAsset: Asset = {
         id: newId('ast'),
         ...data,
@@ -95,9 +102,9 @@ export const Assets: React.FC = () => {
 
       setIsModalOpen(false);
       notify('Asset added', 'success');
-    } catch (error) {
+    } catch (error: any) {
       console.error('[Assets] Failed to add asset:', error);
-      notify('Ошибка добавления актива', 'error');
+      notify(error?.message || 'Ошибка добавления актива', 'error');
     }
   };
 
@@ -125,27 +132,74 @@ export const Assets: React.FC = () => {
     }
   };
 
+  /**
+   * Амортизация начисляется за выбранный месяц, а не «за сегодня».
+   *
+   * Раньше проводка всегда датировалась днём нажатия: декабрьскую амортизацию,
+   * начисленную 3 января, нельзя было отнести к декабрю, а повторное нажатие в
+   * том же месяце начисляло её второй раз. Теперь у каждого ОС запоминается
+   * последний начисленный месяц, ОС начинает амортизироваться со следующего
+   * месяца после покупки, а проводка за прошлый месяц датируется его последним
+   * днём.
+   */
   const handleRunDepreciation = (assetIds?: string[]) => {
+    const period = deprPeriod;
+    const current = currentMonthKey();
+    if (!/^\d{4}-\d{2}$/.test(period)) {
+      notify('Выберите месяц начисления амортизации', 'warning');
+      return;
+    }
+    if (period > current) {
+      notify('Нельзя начислить амортизацию за будущий месяц', 'warning');
+      return;
+    }
+    const entryDate = period === current ? todayISO() : monthEnd(period);
+    try {
+      assertOpenPeriod(entryDate);
+    } catch (error: any) {
+      notify(error.message, 'error');
+      return;
+    }
+
     const targetAssets = assetIds?.length
       ? assets.filter((asset) => assetIds.includes(asset.id))
       : assets;
 
-    const depreciableAssets = targetAssets.filter(a => !a.isFullyDepreciated);
+    const alreadyDone = (asset: Asset) => Boolean(asset.lastDepreciationPeriod && asset.lastDepreciationPeriod >= period);
+    // Дата покупки могла быть сохранена старым импортом не в `YYYY-MM-DD`.
+    const purchased = (asset: Asset) => parseDate(asset.purchaseDate);
+    const notStarted = (asset: Asset) => {
+      const date = purchased(asset);
+      return date !== null && monthKey(date) >= period;
+    };
+    const isDue = (asset: Asset) => !asset.isFullyDepreciated && !alreadyDone(asset) && !notStarted(asset);
+
+    const depreciableAssets = targetAssets.filter(isDue);
+    const doneCount = targetAssets.filter(a => !a.isFullyDepreciated && alreadyDone(a)).length;
+    const newCount = targetAssets.filter(a => !a.isFullyDepreciated && !alreadyDone(a) && notStarted(a)).length;
+    const periodName = monthLabel(period);
+
+    const skipped = [
+      doneCount > 0 ? `уже начислено за этот или более поздний месяц — ${doneCount}` : '',
+      newCount > 0 ? `куплены в этом месяце или позже, амортизация начнётся со следующего — ${newCount}` : '',
+    ].filter(Boolean).join('; ');
+
     if (depreciableAssets.length === 0) {
-      notify('Нет активов для амортизации', 'warning');
+      notify(`Нет ОС для амортизации за ${periodName}${skipped ? ` (${skipped})` : ''}`, 'warning');
       return;
     }
 
-    const label = assetIds?.length
-      ? `Начислить амортизацию для ${depreciableAssets.length} выбранных ОС?`
-      : `Начислить амортизацию за текущий месяц для всех ${depreciableAssets.length} ОС?`;
+    const label =
+      `Начислить амортизацию за ${periodName} для ${depreciableAssets.length} ОС` +
+      `${assetIds?.length ? ' из выбранных' : ''}? Проводка будет датирована ${entryDate.split('-').reverse().join('.')}.` +
+      (skipped ? ` Пропускаются: ${skipped}.` : '');
 
     openConfirm(t('assets.depreciation'), label, 'Начислить', async () => {
     try {
       let totalDepreciationAmount = 0;
+      const dueIds = new Set(depreciableAssets.map(asset => asset.id));
       const updatedAssets = assets.map(asset => {
-        if (asset.isFullyDepreciated) return asset;
-        if (assetIds?.length && !assetIds.includes(asset.id)) return asset;
+        if (!dueIds.has(asset.id)) return asset;
 
         // Straight Line: Cost / Life
         const monthlyDepreciation = asset.cost / asset.usefulLifeMonths;
@@ -163,7 +217,8 @@ export const Assets: React.FC = () => {
         return {
           ...asset,
           accumulatedDepreciation: asset.accumulatedDepreciation + amountToDepreciate,
-          isFullyDepreciated: (asset.accumulatedDepreciation + amountToDepreciate) >= (asset.cost - 0.01) // Tolerance
+          isFullyDepreciated: (asset.accumulatedDepreciation + amountToDepreciate) >= (asset.cost - 0.01), // Tolerance
+          lastDepreciationPeriod: period
         };
       });
 
@@ -174,20 +229,23 @@ export const Assets: React.FC = () => {
 
         if (expenseAcc && assetAcc) {
           addTransaction({
-            date: new Date().toISOString().split('T')[0],
-            description: `Амортизация (${new Date().toLocaleString('ru-RU', { month: 'long' })})`,
-            amount: totalDepreciationAmount,
+            date: entryDate,
+            description: `Амортизация за ${periodName}`,
+            amount: Math.round(totalDepreciationAmount * 100) / 100,
             debitAccountId: expenseAcc.id,
             creditAccountId: assetAcc.id,
-            reference: `DEPR-${Date.now().toString().slice(-6)}`
+            reference: `DEPR-${period}`
           });
           
           // Update all assets in Dexie
           await Promise.all(
-            updatedAssets.map(asset => AssetsDB.update(asset.id, {
-              accumulatedDepreciation: asset.accumulatedDepreciation,
-              isFullyDepreciated: asset.isFullyDepreciated
-            }))
+            updatedAssets
+              .filter(asset => dueIds.has(asset.id))
+              .map(asset => AssetsDB.update(asset.id, {
+                accumulatedDepreciation: asset.accumulatedDepreciation,
+                isFullyDepreciated: asset.isFullyDepreciated,
+                lastDepreciationPeriod: asset.lastDepreciationPeriod
+              }))
           );
           
           setAssets(updatedAssets);
@@ -199,9 +257,9 @@ export const Assets: React.FC = () => {
       } else {
         notify('Все активы полностью амортизированы', 'warning');
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error('[Assets] Failed to run depreciation:', error);
-      notify('Ошибка начисления амортизации', 'error');
+      notify(error?.message || 'Ошибка начисления амортизации', 'error');
     }
     });
   };
@@ -209,7 +267,7 @@ export const Assets: React.FC = () => {
   // --- Excel Handlers ---
 
   const handleExport = () => {
-    exportToExcel(assets, 'Assets_List_' + new Date().toISOString().split('T')[0]);
+    exportToExcel(assets, 'Assets_List_' + todayISO());
   };
 
   const handleDownloadTemplate = () => {
@@ -233,7 +291,9 @@ export const Assets: React.FC = () => {
             id: newId('ast'),
             name: String(row.name),
             serialNumber: String(row.serialNumber || 'N/A'),
-            purchaseDate: String(row.purchaseDate || new Date().toISOString().split('T')[0]),
+            // Ячейка-дата Excel приходит объектом Date: String() превращал её
+            // в «Fri Jan 01 2027 05:00:00 GMT+0500 …».
+            purchaseDate: parseDate(row.purchaseDate) || todayISO(),
             cost: Number(row.cost) || 0,
             usefulLifeMonths: Number(row.usefulLifeMonths) || 60,
             accumulatedDepreciation: 0,
@@ -329,6 +389,15 @@ export const Assets: React.FC = () => {
              </label>
           </div>
 
+          <input
+            type="month"
+            value={deprPeriod}
+            max={currentMonthKey()}
+            onChange={(e) => setDeprPeriod(e.target.value)}
+            title="Месяц начисления амортизации"
+            aria-label="Месяц начисления амортизации"
+            className="px-3 py-2 bg-[var(--bg-surface)] border border-[var(--border-hair)] rounded-lg text-sm text-[var(--text-1)] outline-none focus:ring-2 focus:ring-[var(--iris)]"
+          />
           <button 
             onClick={() => handleRunDepreciation(selectedAssetIds.length > 0 ? selectedAssetIds : undefined)}
             className="flex items-center px-4 py-2 rounded-lg font-medium transition-colors shadow-sm text-white bg-[color:var(--iris)] hover:bg-[var(--iris-hover,#4a5ae8)] whitespace-nowrap"

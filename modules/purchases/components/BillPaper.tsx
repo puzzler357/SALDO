@@ -1,6 +1,7 @@
 import React from 'react';
 import { Bill, SystemSettings } from '../../../types';
 import { formatCurrency } from '../../../utils/formatters';
+import { formatISODate } from '../../../utils/dates';
 
 interface BillPaperProps {
   bill: Bill;
@@ -10,8 +11,8 @@ interface BillPaperProps {
 export const BillPaper: React.FC<BillPaperProps> = ({ bill, settings }) => {
   const subtotal  = bill.subtotal || bill.items.reduce((sum, i) => sum + i.total, 0);
   const tax       = bill.taxAmount || 0;
-  const issueDate = new Date(bill.date).toLocaleDateString('ru-RU');
-  const dueDate   = new Date(bill.dueDate).toLocaleDateString('ru-RU');
+  const issueDate = formatISODate(bill.date, 'ru-RU');
+  const dueDate   = formatISODate(bill.dueDate, 'ru-RU');
 
   const hasBankDetails =
     settings.bankName || settings.bankCode || settings.swift ||

@@ -5,6 +5,7 @@ import { Icon } from '../../../components/Icons';
 import { formatCurrency } from '../../../utils/formatters';
 import { useLanguage } from '../../../context/LanguageContext';
 import { BudgetsRepo } from '../../../db/sql/repositories';
+import { endOfMonth, formatISODate, startOfMonth, todayISO } from '../../../utils/dates';
 
 interface WidgetProps {
   invoices: Invoice[];
@@ -16,7 +17,7 @@ interface WidgetProps {
 export const ActionableWidgets: React.FC<WidgetProps> = ({ invoices, inventory, accounts, transactions }) => {
   const navigate = useNavigate();
   const { t } = useLanguage();
-  const today = new Date().toISOString().split('T')[0];
+  const today = todayISO();
 
   // 1. Overdue Invoices
   const overdueInvoices = useMemo(() => {
@@ -47,7 +48,10 @@ export const ActionableWidgets: React.FC<WidgetProps> = ({ invoices, inventory, 
   const budgetAlerts = useMemo(() => {
     if (!Object.keys(budgets).length) return [];
 
-    const startOfMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().split('T')[0];
+    // Местный месяц: местная полночь 1-го числа через toISOString давала
+    // последний день прошлого месяца, и в январе в бюджет попадало 31 декабря.
+    const monthStart = startOfMonth(today);
+    const monthFinish = endOfMonth(today);
     
     const expenseAccs = accounts.filter(a => a.type === 'EXPENSE');
     const alerts: { name: string, percent: number, remaining: number }[] = [];
@@ -58,7 +62,8 @@ export const ActionableWidgets: React.FC<WidgetProps> = ({ invoices, inventory, 
 
       const spent = transactions
         .filter(tx => 
-          tx.date >= startOfMonth && 
+          tx.date >= monthStart && 
+          tx.date <= monthFinish &&
           tx.status !== 'VOIDED' && 
           tx.status !== 'VOID' &&
           (tx.debitAccountId === acc.id || tx.creditAccountId === acc.id)
@@ -101,7 +106,7 @@ export const ActionableWidgets: React.FC<WidgetProps> = ({ invoices, inventory, 
               <div key={inv.id} className="flex justify-between items-center text-sm bg-[var(--bg-surface)] p-2 rounded border border-[color:var(--coral)]/25 dark:border-[color:var(--coral)]/30">
                 <div className="truncate pr-2">
                   <div className="font-medium text-[var(--text-1)]">{inv.customerName}</div>
-                  <div className="text-xs text-[var(--coral)]">Due: {new Date(inv.dueDate).toLocaleDateString()}</div>
+                  <div className="text-xs text-[var(--coral)]">Due: {formatISODate(inv.dueDate)}</div>
                 </div>
                 <div className="font-mono font-bold text-[var(--coral)] whitespace-nowrap">
                   {formatCurrency(inv.total)}

@@ -18,6 +18,7 @@
 
 import { Account, AccountType, Transaction } from '../types';
 import { newId } from './id';
+import { isISODate, toISODate } from './dates';
 import { readExcelFile } from './excel';
 
 export interface RowError {
@@ -190,22 +191,32 @@ export const parseAccountType = (value: unknown): AccountType | null =>
 /** Дата приводится к `YYYY-MM-DD`; понимает и `31.01.2026`, и ячейку-дату. */
 export function parseDate(value: unknown): string | null {
   if (value instanceof Date && !isNaN(value.getTime())) {
-    return value.toISOString().split('T')[0];
+    // ExcelJS отдаёт ячейку-дату полуночью по Гринвичу — её календарный день
+    // и есть дата. Любой другой Date (местная полночь и т. п.) читается по
+    // местному календарю: через toISOString 01.01.2027 в UTC+5 становилось
+    // 31.12.2026.
+    const utcMidnight = value.getUTCHours() === 0 && value.getUTCMinutes() === 0
+      && value.getUTCSeconds() === 0 && value.getUTCMilliseconds() === 0;
+    return utcMidnight ? value.toISOString().split('T')[0] : toISODate(value);
   }
   const raw = text(value);
   if (!raw) return null;
   const dotted = raw.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/);
   if (dotted) {
     const [, d, m, y] = dotted;
-    return `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
+    const result = `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
+    return isISODate(result) ? result : null; // 31.02.2026 — не дата
   }
   const iso = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
   if (iso) {
     const [, y, m, d] = iso;
-    return `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
+    const result = `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
+    return isISODate(result) ? result : null;
   }
+  // Прочие записи («Jan 1, 2027») Date разбирает как местное время, поэтому
+  // и день берётся местный, а не по Гринвичу.
   const parsed = new Date(raw);
-  return isNaN(parsed.getTime()) ? null : parsed.toISOString().split('T')[0];
+  return isNaN(parsed.getTime()) ? null : toISODate(parsed);
 }
 
 /**

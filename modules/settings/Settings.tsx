@@ -269,7 +269,12 @@ export const Settings: React.FC = () => {
   const applyImport = (mode: ImportMode) => {
     const preview = importPreview;
     if (!preview) return;
-    importData(preview.accounts, preview.transactions, mode);
+    try {
+      importData(preview.accounts, preview.transactions, mode);
+    } catch (e: any) {
+      notify(e.message, 'error');
+      return;
+    }
     const loaded = preview.kind === 'ACCOUNTS' ? preview.accounts.length : preview.transactions.length;
     notify(`${t('common.import_success')}: ${loaded}`, 'success');
     setImportPreview(null);
@@ -520,7 +525,7 @@ export const Settings: React.FC = () => {
                 className="w-full bg-[var(--bg-sunken)] border border-[var(--border-hair)] rounded-lg px-3 py-2 text-[var(--text-1)] focus:ring-2 focus:ring-[var(--iris)] outline-none"
               />
               <p className="text-xs text-[var(--text-2)] mt-1">
-                {t('settings.lock_desc')}
+                {t('settings.lock_date_hint')}
               </p>
             </div>
 

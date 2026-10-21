@@ -9,6 +9,7 @@ import {
   PurchaseOrdersRepo, RecurringRepo, SettingsRepo, TransactionsRepo,
   WarehousesRepo, WorkOrdersRepo
 } from '../db/sql/repositories';
+import { todayISO } from './dates';
 
 /**
  * Backup file contents.
@@ -107,7 +108,7 @@ export const downloadBackup = (data: BackupData) => {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `saldo_backup_${new Date().toISOString().split('T')[0]}.json`;
+  a.download = `saldo_backup_${todayISO()}.json`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);

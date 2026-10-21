@@ -6,6 +6,7 @@
  */
 
 import { newId } from './id';
+import { todayISO } from './dates';
 
 export interface ErrorLog {
   id: string;
@@ -358,7 +359,7 @@ export function downloadErrorLogs(): void {
   
   const a = document.createElement('a');
   a.href = url;
-  a.download = `saldo-errors-${new Date().toISOString().split('T')[0]}.json`;
+  a.download = `saldo-errors-${todayISO()}.json`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);

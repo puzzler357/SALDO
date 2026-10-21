@@ -27,6 +27,7 @@ import { BulkSelectionToolbar } from '../../components/BulkSelectionToolbar';
 import { useSelectableIds } from '../../hooks/useSelectableIds';
 import { Dialog } from '../../components/primitives/Dialog';
 import { newId } from '../../utils/id';
+import { todayISO } from '../../utils/dates';
 
 type InventoryTab = 'items' | 'analytics';
 
@@ -174,7 +175,7 @@ export const Inventory: React.FC = () => {
   };
 
   const handleExport = () => {
-    exportToExcel(items, 'Inventory_List_' + new Date().toISOString().split('T')[0]);
+    exportToExcel(items, 'Inventory_List_' + todayISO());
   };
 
   const handleDownloadTemplate = () => {

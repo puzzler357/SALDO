@@ -4,6 +4,7 @@ import { useLanguage } from '../../../context/LanguageContext';
 import { Input } from '../../../components/Input';
 import { Field } from '../../../components/Field';
 import { Select } from '../../../components/primitives';
+import { todayISO } from '../../../utils/dates';
 
 interface EmployeeFormProps {
   onSave: (data: Omit<Employee, 'id'>) => void;
@@ -21,7 +22,7 @@ export const EmployeeForm: React.FC<EmployeeFormProps> = ({ onSave, onCancel, in
     department: initialData?.department ?? '',
     salary: initialData?.salary?.toString() ?? '',
     status: (initialData?.status ?? 'ACTIVE') as EmployeeStatus,
-    joinedDate: initialData?.joinedDate ?? new Date().toISOString().split('T')[0],
+    joinedDate: initialData?.joinedDate ?? todayISO(),
     payType: (initialData?.payType ?? 'FIXED') as EmployeePayType,
     pieceRate: initialData?.pieceRate?.toString() ?? '',
     bonusRate: initialData?.bonusRate?.toString() ?? '0',

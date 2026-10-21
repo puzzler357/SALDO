@@ -4,6 +4,7 @@ import { getAccountTypeLabel, formatCurrency } from '../../../utils/formatters';
 import { useAccounting } from '../../../context/AccountingContext';
 import { useLanguage } from '../../../context/LanguageContext';
 import { Select } from '../../../components/primitives';
+import { todayISO } from '../../../utils/dates';
 
 interface TransactionFormProps {
   accounts: Account[];
@@ -25,7 +26,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({ accounts, onSa
   const { t } = useLanguage();
   const { projects } = useAccounting();
   const [formData, setFormData] = useState({
-    date: new Date().toISOString().split('T')[0],
+    date: todayISO(),
     description: '',
     amount: '',
     debitAccountId: '',

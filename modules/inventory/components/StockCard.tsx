@@ -8,6 +8,7 @@ import {
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, 
   ReferenceLine, ComposedChart, Line 
 } from 'recharts';
+import { formatISODate } from '../../../utils/dates';
 
 interface StockCardProps {
   item: InventoryItem;
@@ -165,7 +166,7 @@ export const StockCard: React.FC<StockCardProps> = ({ item, invoices, bills, aud
     const historyData = movements
       .filter(m => m.timestamp >= thirtyDaysAgo.getTime())
       .map(m => ({
-        date: new Date(m.timestamp).toLocaleDateString(),
+        date: formatISODate(m.date),
         timestamp: m.timestamp,
         stock: m.runningBalance,
         type: 'history'
@@ -174,7 +175,7 @@ export const StockCard: React.FC<StockCardProps> = ({ item, invoices, bills, aud
     if (historyData.length === 0 && movements.length > 0) {
        const last = movements[movements.length - 1];
        historyData.push({
-         date: new Date(last.timestamp).toLocaleDateString(),
+         date: formatISODate(last.date),
          timestamp: last.timestamp,
          stock: last.runningBalance,
          type: 'history'
@@ -327,7 +328,7 @@ export const StockCard: React.FC<StockCardProps> = ({ item, invoices, bills, aud
                 <tbody className="divide-y divide-[var(--border-hair)]">
                   {filteredMoves.map((move, idx) => (
                     <tr key={move.id + idx} className="transition-colors hover:bg-[var(--bg-sunken)]">
-                      <td className="py-2 px-4 whitespace-nowrap">{new Date(move.date).toLocaleDateString()}</td>
+                      <td className="py-2 px-4 whitespace-nowrap">{formatISODate(move.date)}</td>
                       <td className="py-2 px-4">
                         <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${
                           move.type === 'IN' ? 'bg-[color:rgba(50,178,130,0.16)] text-[var(--mint)]' : 

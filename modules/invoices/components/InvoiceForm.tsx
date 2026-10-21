@@ -12,6 +12,7 @@ import { Select } from '../../../components/primitives';
 import { Dialog } from '../../../components/primitives/Dialog';
 import { useNotification } from '../../../context/NotificationContext';
 import { newId } from '../../../utils/id';
+import { addDays, isAutoDocumentNumber, isISODate, nextDocumentNumber, todayISO } from '../../../utils/dates';
 
 interface InvoiceFormProps {
   onSave: (invoice: Omit<Invoice, 'id' | 'status'>) => void;
@@ -21,7 +22,7 @@ interface InvoiceFormProps {
 export const InvoiceForm: React.FC<InvoiceFormProps> = ({ onSave, onCancel }) => {
   const { t } = useLanguage();
   const { notify } = useNotification();
-  const { settings, warehouses, contacts, projects } = useAccounting();
+  const { settings, warehouses, contacts, projects, invoices } = useAccounting();
   const [pendingItem, setPendingItem] = useState<InvoiceItem | null>(null);
   const [stockWarnMsg, setStockWarnMsg] = useState('');
   const [items, setItems] = useState<InvoiceItem[]>([]);
@@ -31,9 +32,18 @@ export const InvoiceForm: React.FC<InvoiceFormProps> = ({ onSave, onCancel }) =>
   const [contactId, setContactId] = useState('');
   const [showSuggestions, setShowSuggestions] = useState(false);
   const customerRef = useRef<HTMLDivElement>(null);
-  const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
-  const [dueDate, setDueDate] = useState(new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]);
-  const [invNumber, setInvNumber] = useState(`INV-${Date.now().toString().slice(-6)}`);
+  const [date, setDate] = useState(todayISO());
+  const [dueDate, setDueDate] = useState(addDays(todayISO(), 7));
+  // Сквозная нумерация в пределах года даты счёта: INV-2027-0001, …
+  const nextNumber = (forDate: string) => nextDocumentNumber('INV', forDate, invoices.map(i => i.number));
+  const [invNumber, setInvNumber] = useState(() => nextNumber(todayISO()));
+  /** Смена даты на другой год перенумеровывает счёт, если номер не правили руками. */
+  const handleDateChange = (value: string) => {
+    setDate(value);
+    if (isISODate(value) && isAutoDocumentNumber('INV', invNumber) && invNumber.slice(4, 8) !== value.slice(0, 4)) {
+      setInvNumber(nextNumber(value));
+    }
+  };
   const [warehouseId, setWarehouseId] = useState('');
   const [projectId, setProjectId] = useState('');
 
@@ -207,7 +217,7 @@ export const InvoiceForm: React.FC<InvoiceFormProps> = ({ onSave, onCancel }) =>
             type="date"
             required
             value={date}
-            onChange={(e) => setDate(e.target.value)}
+            onChange={(e) => handleDateChange(e.target.value)}
           />
         </Field>
 

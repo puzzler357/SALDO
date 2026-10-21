@@ -3,6 +3,7 @@ import { Account, Frequency, RecurringTemplate } from '../../../types';
 import { getAccountTypeLabel } from '../../../utils/formatters';
 import { useLanguage } from '../../../context/LanguageContext';
 import { Select } from '../../../components/primitives';
+import { todayISO } from '../../../utils/dates';
 
 interface RecurringFormProps {
   accounts: Account[];
@@ -18,7 +19,7 @@ export const RecurringForm: React.FC<RecurringFormProps> = ({ accounts, onSave, 
     debitAccountId: '',
     creditAccountId: '',
     frequency: 'MONTHLY' as Frequency,
-    nextRunDate: new Date().toISOString().split('T')[0],
+    nextRunDate: todayISO(),
     active: true
   });
 
