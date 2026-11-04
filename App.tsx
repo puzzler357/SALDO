@@ -314,10 +314,8 @@ const ProtectedApp: React.FC = () => {
     let timer: number | undefined;
     let idleId: number | undefined;
 
-    if ('requestIdleCallback' in window) {
-      idleId = (window as Window & {
-        requestIdleCallback: (cb: IdleRequestCallback, options?: IdleRequestOptions) => number;
-      }).requestIdleCallback(
+    if (typeof window.requestIdleCallback === 'function') {
+      idleId = window.requestIdleCallback(
         () => prefetch(),
         { timeout: 2000 }
       );
@@ -327,8 +325,8 @@ const ProtectedApp: React.FC = () => {
 
     return () => {
       if (timer !== undefined) window.clearTimeout(timer);
-      if (idleId !== undefined && 'cancelIdleCallback' in window) {
-        (window as Window & { cancelIdleCallback: (id: number) => void }).cancelIdleCallback(idleId);
+      if (idleId !== undefined && typeof window.cancelIdleCallback === 'function') {
+        window.cancelIdleCallback(idleId);
       }
     };
   }, [isAuthenticated, user?.role]);

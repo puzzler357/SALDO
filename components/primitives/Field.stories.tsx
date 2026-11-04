@@ -9,7 +9,8 @@ const meta = {
 } satisfies Meta<typeof Field>;
 
 export default meta;
-type Story = StoryObj<typeof meta>;
+// Every story here renders its own state, so none of them pass args.
+type Story = StoryObj;
 
 export const Playground: Story = {
   render: () => (
@@ -27,9 +28,22 @@ export const ErrorState: Story = {
   ),
 };
 
+type FieldState = {
+  label: string;
+  props: {
+    label: string;
+    hint?: string;
+    error?: string;
+    placeholder?: string;
+    value?: string;
+    disabled?: boolean;
+  };
+  inputClass?: string;
+};
+
 export const StateMatrix: Story = {
   render: () => {
-    const states = [
+    const states: FieldState[] = [
       { label: 'Default', props: { label: 'Account', hint: 'Used in reports', placeholder: 'Enter account' } },
       { label: 'Hover Ref', props: { label: 'Account', hint: 'Hover reference', placeholder: 'Hovered field' } },
       { label: 'Focus Ref', props: { label: 'Account', hint: 'Focused field', placeholder: 'Focused field' }, inputClass: 'ring-2 ring-[var(--iris)] ring-offset-2 ring-offset-[var(--bg-canvas)]' },
@@ -39,7 +53,7 @@ export const StateMatrix: Story = {
       { label: 'Error', props: { label: 'Account', error: 'Account name is required', placeholder: 'Required' } },
       { label: 'Success', props: { label: 'Account', hint: 'Validated successfully', value: 'Revenue account' } },
       { label: 'Empty', props: { label: 'Account', hint: 'No value yet', placeholder: 'Empty state' } },
-    ] as const;
+    ];
 
     return (
       <div className="grid max-w-[980px] grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">

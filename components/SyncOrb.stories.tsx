@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { SyncOrb } from '../SyncOrb';
+import { SyncOrb } from './SyncOrb';
 
 const meta = {
   title: 'Components/SyncOrb',

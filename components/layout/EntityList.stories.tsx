@@ -8,13 +8,15 @@ const items = [
   { id: '3', sku: 'SKU-003', name: 'Товар 3', category: 'Категория A', quantity: 0, unit: 'шт' },
 ];
 
-const meta: Meta<typeof EntityList> = {
+type Item = (typeof items)[number];
+
+const meta: Meta<typeof EntityList<Item>> = {
   title: 'Layout/EntityList',
   component: EntityList,
   tags: ['autodocs'],
 };
 export default meta;
-type Story = StoryObj<typeof EntityList>;
+type Story = StoryObj<typeof EntityList<Item>>;
 
 export const Default: Story = {
   args: {
@@ -38,16 +40,6 @@ export const Empty: Story = {
     title: 'Товары',
     count: 0,
     items: [],
-    renderItem: () => null,
-  },
-};
-
-export const Loading: Story = {
-  args: {
-    title: 'Товары',
-    count: 0,
-    items: [],
-    loading: true,
     renderItem: () => null,
   },
 };

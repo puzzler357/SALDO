@@ -9,7 +9,8 @@ const meta = {
 } satisfies Meta<typeof Popover>;
 
 export default meta;
-type Story = StoryObj<typeof meta>;
+// Every story here renders its own state, so none of them pass args.
+type Story = StoryObj;
 
 export const Playground: Story = {
   render: () => (

@@ -52,7 +52,7 @@ export const EmptyNoActions: Story = {
   },
 };
 
-export const StateMatrix: Story = {
+export const StateMatrix: StoryObj = {
   render: () => (
     <div className="grid max-w-[980px] grid-cols-1 gap-4 sm:grid-cols-2">
       <EmptyState
