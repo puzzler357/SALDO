@@ -12,7 +12,11 @@ export const AuditLogTable: React.FC<AuditLogTableProps> = ({ logs }) => {
   const getActionColor = (action: AuditAction) => {
     switch (action) {
       case 'CREATE_TRANSACTION': return 'text-[var(--mint)] bg-[color:var(--mint)]/15';
-      case 'VOID_TRANSACTION': return 'text-[var(--coral)] bg-[color:var(--coral)]/15';
+      case 'VOID_TRANSACTION':
+      case 'DELETE_INVOICE':
+      case 'DELETE_BILL':
+      case 'DELETE_INVENTORY_ITEM':
+        return 'text-[var(--coral)] bg-[color:var(--coral)]/15';
       case 'RESET_DATA': return 'text-[var(--coral)] bg-[color:var(--coral)]/25 font-bold';
       case 'IMPORT_DATA': return 'text-[var(--iris)] bg-[color:var(--iris)]/15';
       case 'UPDATE_SETTINGS': return 'text-[var(--amber)] bg-[color:var(--amber)]/15';

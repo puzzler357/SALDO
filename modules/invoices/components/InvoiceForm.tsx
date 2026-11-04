@@ -249,7 +249,7 @@ export const InvoiceForm: React.FC<InvoiceFormProps> = ({ onSave, onCancel }) =>
               onValueChange={(value) => setProjectId(value === '__none' ? '' : value)}
               options={[
                 { value: '__none', label: 'Без проекта' },
-                ...projects.map((p) => ({ value: p.id, label: `${p.number} — ${p.name}` })),
+                ...projects.map((p) => ({ value: p.id, label: `${p.code} — ${p.name}` })),
               ]}
               triggerClassName="h-12 w-full rounded-xl bg-[var(--bg-sunken)] border-[var(--border-hair)] text-[var(--text-1)]"
             />

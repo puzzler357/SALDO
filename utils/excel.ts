@@ -38,11 +38,17 @@ type ImportSchema = {
       };
 };
 
-let excelJsModulePromise: Promise<typeof import('exceljs')> | null = null;
+type ExcelJSModule = typeof import('exceljs');
 
-async function loadExcelJS() {
+let excelJsModulePromise: Promise<ExcelJSModule> | null = null;
+
+// exceljs is CommonJS: the bundler hands it over as the default export, while its
+// typings describe the namespace itself. Accept either shape.
+async function loadExcelJS(): Promise<ExcelJSModule> {
   if (!excelJsModulePromise) {
-    excelJsModulePromise = import('exceljs');
+    excelJsModulePromise = import('exceljs').then(
+      mod => (mod as ExcelJSModule & { default?: ExcelJSModule }).default ?? mod
+    );
   }
   return excelJsModulePromise;
 }
@@ -74,7 +80,7 @@ export const exportToExcel = async (
     freezeHeader?: boolean;
   }
 ) => {
-  const { default: ExcelJS } = await loadExcelJS();
+  const ExcelJS = await loadExcelJS();
   const workbook = new ExcelJS.Workbook();
   const worksheet = workbook.addWorksheet(sheetName);
 
@@ -265,7 +271,7 @@ export const generateTemplate = (type: ImportType) => {
 // ================== EXCEL READING ==================
 
 export const readExcelFile = async (file: File): Promise<any[]> => {
-  const { default: ExcelJS } = await loadExcelJS();
+  const ExcelJS = await loadExcelJS();
   const arrayBuffer = await file.arrayBuffer();
   const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.load(arrayBuffer);
@@ -345,7 +351,7 @@ export async function importExcelWithValidation<T>(
       // Validate with Zod
       const result = schema.safeParse(processedRow);
 
-      if (result.success) {
+      if (result.success === true) {
         validData.push(result.data as T);
       } else {
         // Extract detailed errors

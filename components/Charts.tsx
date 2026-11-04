@@ -106,11 +106,11 @@ export const ChartContainer: React.FC<ChartContainerProps> = ({
   const chartAreaHeight = Math.max(220, height - 72);
 
   const chartContent = useMemo(() => {
-    if (!React.isValidElement(children)) {
+    if (!React.isValidElement<{ height?: number }>(children)) {
       return children;
     }
 
-    const childProps = children.props as { height?: number };
+    const childProps = children.props;
     if (childProps.height !== undefined) {
       return children;
     }

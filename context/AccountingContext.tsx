@@ -987,7 +987,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
     setInvoices(prev => prev.filter(i => i.id !== id));
     InvoicesRepo.delete(id).catch(console.error);
-    logAction('DELETE', 'Deleted invoice', id);
+    logAction('DELETE_INVOICE', 'Deleted invoice', id);
   };
 
   // --- POS Atomic Transaction ---
@@ -1265,7 +1265,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
     setBills(prev => prev.filter(b => b.id !== id));
     BillsRepo.delete(id).catch(console.error);
-    logAction('DELETE', 'Deleted bill', id);
+    logAction('DELETE_BILL', 'Deleted bill', id);
   };
 
   /**
@@ -1285,7 +1285,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     // Previously this only removed the row from Dexie while the copy in
     // localStorage survived, so a deleted item came back on the next read.
     setInventory(readInventory().filter(item => item.id !== id));
-    logAction('DELETE', 'Deleted inventory item', id);
+    logAction('DELETE_INVENTORY_ITEM', 'Deleted inventory item', id);
   };
 
   // --- Contacts ---

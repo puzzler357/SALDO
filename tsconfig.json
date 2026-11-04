@@ -29,6 +29,9 @@
   "exclude": [
     "node_modules",
     "dist",
-    "src-tauri/target"
+    "src-tauri/target",
+    "license-server",
+    "server",
+    "tools"
   ]
 }
