@@ -22,3 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Output of test-run\run-all-tests.ps1 and csp-check.bat
+test-run/*.txt
+test-run/*.log
