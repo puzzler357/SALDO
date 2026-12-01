@@ -1,17 +1,24 @@
 import React, { useState } from 'react';
-import { InventoryItem } from '../../../types';
+import { InventoryItem, Account, Warehouse } from '../../../types';
+import type { StockReceipt } from '../../../context/AccountingContext';
 import { useLanguage } from '../../../context/LanguageContext';
 import { Field } from '../../../components/Field';
 import { Input } from '../../../components/Input';
 import { Select } from '../../../components/primitives';
 
 interface InventoryFormProps {
-  onSave: (data: Omit<InventoryItem, 'id'>) => void;
+  onSave: (data: Omit<InventoryItem, 'id'>, receipt?: StockReceipt) => void;
   onCancel: () => void;
+  warehouses: Warehouse[];
+  /** Счета, которыми можно оплатить начальное количество (без счёта запасов). */
+  sourceAccounts: Account[];
 }
 
-export const InventoryForm: React.FC<InventoryFormProps> = ({ onSave, onCancel }) => {
+export const InventoryForm: React.FC<InventoryFormProps> = ({ onSave, onCancel, warehouses, sourceAccounts }) => {
   const { t } = useLanguage();
+  const [warehouseId, setWarehouseId] = useState(warehouses[0]?.id || '');
+  const [accountId, setAccountId] = useState('');
+  const [error, setError] = useState('');
   const [formData, setFormData] = useState({
     sku: '',
     name: '',
@@ -24,8 +31,13 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ onSave, onCancel }
 
   const categories = ['Электроника', 'Мебель', 'Офисные принадлежности', 'Сырье', 'Готовая продукция', 'Услуги'];
 
+  const hasOpeningQuantity = (Number(formData.quantity) || 0) > 0;
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (hasOpeningQuantity && !warehouseId) { setError(t('inventory.error.receipt_warehouse')); return; }
+    if (hasOpeningQuantity && !accountId) { setError(t('inventory.error.receipt_account')); return; }
+    setError('');
     onSave({
       sku: formData.sku,
       name: formData.name,
@@ -34,7 +46,7 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ onSave, onCancel }
       averageCost: Number(formData.averageCost) || 0,
       salesPrice: Number(formData.salesPrice) || 0,
       category: formData.category || 'Без категории'
-    });
+    }, hasOpeningQuantity ? { warehouseId, accountId } : undefined);
   };
 
   return (
@@ -136,6 +148,38 @@ export const InventoryForm: React.FC<InventoryFormProps> = ({ onSave, onCancel }
           />
         </Field>
       </div>
+
+      {hasOpeningQuantity && (
+        <div className="space-y-4 rounded-2xl border border-[var(--border-hair)] bg-[var(--bg-sunken)] p-4">
+          <div className="grid gap-4 md:grid-cols-2">
+            <Field label={t('inventory.form.receipt_warehouse')} required>
+              <Select
+                value={warehouseId || '__none'}
+                onValueChange={(v) => setWarehouseId(v === '__none' ? '' : v)}
+                options={[
+                  { value: '__none', label: `${t('cmd.footer.select')}...` },
+                  ...warehouses.map(w => ({ value: w.id, label: w.name }))
+                ]}
+                triggerClassName="h-12 w-full rounded-xl bg-[var(--bg-surface)] border-[var(--border-hair)] text-[var(--text-1)]"
+              />
+            </Field>
+            <Field label={t('inventory.form.receipt_account')} required>
+              <Select
+                value={accountId || '__none'}
+                onValueChange={(v) => setAccountId(v === '__none' ? '' : v)}
+                options={[
+                  { value: '__none', label: `${t('cmd.footer.select')}...` },
+                  ...sourceAccounts.map(a => ({ value: a.id, label: `${a.code} — ${a.name}` }))
+                ]}
+                triggerClassName="h-12 w-full rounded-xl bg-[var(--bg-surface)] border-[var(--border-hair)] text-[var(--text-1)]"
+              />
+            </Field>
+          </div>
+          <p className="text-xs text-[var(--text-3)]">{t('inventory.form.receipt_hint')}</p>
+        </div>
+      )}
+
+      {error && <p className="text-sm text-[var(--coral)]">{error}</p>}
 
       <div className="flex justify-end gap-3 border-t border-[var(--border-hair)] pt-4">
         <button

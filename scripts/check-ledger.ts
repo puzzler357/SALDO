@@ -17,6 +17,7 @@ import {
 import { checkAndFixIntegrity } from '../utils/integrity';
 import {
   AP_NAME_HINTS, AR_NAME_HINTS, resolveAccount, splitDocumentTotal,
+  findDepreciationExpenseAccount, findFixedAssetAccount, splitCashAndBank,
 } from '../utils/accounts';
 
 let failures = 0;
@@ -257,6 +258,35 @@ section('Подбор счетов для автопроводок');
     guessed.account?.id === 'cash' && guessed.source === 'FALLBACK');
   check('нет счетов нужного типа — ничего',
     resolveAccount(nameless, undefined, 'LIABILITY', AP_NAME_HINTS).source === 'NONE');
+}
+
+section('Счета ОС и денежные счета');
+{
+  const named = (id: string, code: string, type: Account['type'], name: string): Account =>
+    ({ ...account(id, code, type), name });
+  // План из тестового сценария: расходный счёт с «ОС» в названии идёт раньше.
+  const plan = [
+    named('cash', '1010', 'ASSET', 'Касса'),
+    named('bank', '1020', 'ASSET', 'Расчётный счёт (Дайханбанк)'),
+    named('stock', '1200', 'ASSET', 'Товарно-материальные запасы'),
+    named('depr', '5200', 'EXPENSE', 'Амортизация ОС'),
+    named('fa', '1600', 'ASSET', 'Основные средства'),
+  ];
+  check('покупка ОС идёт на «Основные средства», а не на амортизацию',
+    findFixedAssetAccount(plan)?.id === 'fa', findFixedAssetAccount(plan));
+  check('расход амортизации — счёт амортизации', findDepreciationExpenseAccount(plan)?.id === 'depr');
+  check('настройка амортизации важнее названия',
+    findDepreciationExpenseAccount([...plan, named('other', '5900', 'EXPENSE', 'Прочие')], 'other')?.id === 'other');
+  check('без счёта ОС — ничего, а не касса',
+    findFixedAssetAccount(plan.filter(a => a.id !== 'fa')) === undefined);
+  check('счёт ОС узнаётся по коду 01',
+    findFixedAssetAccount([named('x', '01', 'ASSET', 'Счёт 01')])?.id === 'x');
+
+  const { cash, bank } = splitCashAndBank(plan);
+  check('русская «Касса» — касса', cash.map(a => a.id).join() === 'cash', cash);
+  check('расчётный счёт — банк', bank.map(a => a.id).join() === 'bank', bank);
+  check('касса из настройки считается кассой',
+    splitCashAndBank([named('c2', '1050', 'ASSET', 'Сейф')], 'c2').cash.length === 1);
 }
 
 section('НДС отделяется от выручки');

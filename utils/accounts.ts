@@ -76,3 +76,48 @@ export const splitDocumentTotal = (total: number, taxAmount: number) => {
   const tax = Math.round((taxAmount || 0) * 100) / 100;
   return { net: Math.round((total - tax) * 100) / 100, tax };
 };
+
+/**
+ * Счёт основных средств для покупки и амортизации ОС.
+ *
+ * Раньше искался любой счёт, в названии которого есть «ОС», без проверки
+ * типа. В плане «1600 Основные средства / 5200 Амортизация ОС» первым
+ * подходил расходный счёт амортизации, и покупка ОС уходила в расходы.
+ * Теперь — только активы; счета амортизации исключены; при отсутствии
+ * подсказки в названии — код 01… или 16…; иначе ничего (без «первого актива»,
+ * которым оказывалась касса).
+ */
+export const FIXED_ASSET_NAME_HINTS = ['основн', 'fixed asset', 'property, plant', 'оборудован'];
+
+const isDepreciationName = (name: string) => /аморт|depreci/i.test(name);
+
+export const findFixedAssetAccount = (accounts: Account[]): Account | undefined => {
+  const candidates = accounts.filter(a => a.type === 'ASSET' && !isDepreciationName(a.name));
+  return findByNameHint(candidates, 'ASSET', FIXED_ASSET_NAME_HINTS)
+    ?? candidates.find(a => /^(01|16)/.test((a.code || '').trim()));
+};
+
+/** Счёт расходов на амортизацию: из учётной политики, иначе по названию. */
+export const findDepreciationExpenseAccount = (accounts: Account[], mappedId?: string): Account | undefined =>
+  (mappedId ? accounts.find(a => a.id === mappedId && a.type === 'EXPENSE') : undefined)
+    ?? accounts.find(a => a.type === 'EXPENSE' && isDepreciationName(a.name));
+
+/** Слова, по которым узнаются касса и банк (казначейство, оплаты). */
+export const CASH_NAME_HINTS = ['касс', 'cash', 'kassa'];
+export const BANK_NAME_HINTS = ['банк', 'bank', 'расчётн', 'расчетн'];
+
+/**
+ * Денежные счета для казначейства. Раньше касса искалась только по латинице
+ * («kassa», «cash»), и русская «Касса» не находилась — ликвидность была 0.
+ * Касса из учётной политики считается кассой всегда.
+ */
+export const splitCashAndBank = (accounts: Account[], defaultCashId?: string) => {
+  const assets = accounts.filter(a => a.type === 'ASSET');
+  const hasHint = (a: Account, hints: readonly string[]) =>
+    hints.some(hint => a.name.toLowerCase().includes(hint));
+  const cash = assets.filter(a => a.id === defaultCashId || hasHint(a, CASH_NAME_HINTS));
+  const bank = assets.filter(a =>
+    !cash.includes(a) && (hasHint(a, BANK_NAME_HINTS) || (a.code || '').trim().startsWith('102'))
+  );
+  return { cash, bank };
+};

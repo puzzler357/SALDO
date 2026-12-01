@@ -90,12 +90,16 @@ interface AccountingContextType {
   addInvoice: (invoice: Omit<Invoice, 'id' | 'status'>) => void;
   postInvoice: (id: string) => void;
   payInvoice: (id: string, paymentDetails: { date: string, amount: number, accountId: string }) => void;
+  /** Сколько ещё не оплачено по счёту покупателю (итог минус действующие оплаты). */
+  getInvoiceBalanceDue: (id: string) => number;
   voidInvoice: (id: string) => void;
   deleteInvoice: (id: string) => void;
   
   addBill: (bill: Omit<Bill, 'id' | 'status'>) => void;
   postBill: (id: string) => void;
   payBill: (id: string, paymentDetails: { date: string, amount: number, accountId: string }) => void;
+  /** Сколько ещё не оплачено по счёту поставщика. */
+  getBillBalanceDue: (id: string) => number;
   voidBill: (id: string) => void;
   deleteBill: (id: string) => void;
   
@@ -116,7 +120,19 @@ interface AccountingContextType {
   transferStock: (itemId: string, fromWhId: string, toWhId: string, qty: number) => void;
   adjustStock: (itemId: string, warehouseId: string, newQuantity: number, adjustmentAccountId: string, reason: string) => void;
   deleteInventoryItem: (id: string) => void;
-  addInventoryItem: (item: InventoryItem) => void;
+  /**
+   * Новая позиция. Если у неё есть начальное количество, нужен `receipt`:
+   * количество ложится на этот склад, а стоимость проводится
+   * Дт «Запасы» — Кт счёт-источник. Без `receipt` количество принимается
+   * только вместе с готовым `stockByLocation` (импорт из файла).
+   */
+  addInventoryItem: (item: InventoryItem, receipt?: StockReceipt) => void;
+  /** Приход («+») или продажа («−») из карточки товара — с проводками. */
+  recordStockOperation: (
+    itemId: string,
+    operation: 'PURCHASE' | 'SALE',
+    data: { qty: number; unitPrice: number; accountId: string; warehouseId: string }
+  ) => void;
   updateInventoryItem: (id: string, changes: Partial<InventoryItem>) => void;
   
   addWorkOrder: (wo: Omit<WorkOrder, 'id'>) => void;
@@ -150,6 +166,13 @@ interface AccountingContextType {
  * так работал импорт раньше, и именно так он молча стирал работу клиента.
  */
 export type ImportMode = 'MERGE' | 'REPLACE';
+
+/** Куда и за счёт чего приходуется начальное количество новой позиции. */
+export interface StockReceipt {
+  warehouseId: string;
+  /** Кредитуемый счёт: касса, банк, кредиторская задолженность, ввод остатков. */
+  accountId: string;
+}
 
 export interface OpeningBalancesResult {
   /** Сколько проводок создано. */
@@ -587,14 +610,69 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     return live.length;
   };
 
+  /**
+   * Сколько уже оплачено по документу: сумма действующих проводок оплаты.
+   * Аннулированные и сторнированные оплаты не считаются.
+   */
+  const paidOnDocument = (documentId: string, number: string): number => {
+    const reference = `PMT-${number}`;
+    return round2(
+      documentEntries(documentId, [reference])
+        .filter(tx => tx.reference === reference)
+        .reduce((sum, tx) => sum + tx.amount, 0)
+    );
+  };
+
+  const balanceDue = (total: number, paid: number) => Math.max(0, round2(total - paid));
+
+  const getInvoiceBalanceDue = (id: string): number => {
+    const inv = invoices.find(i => i.id === id);
+    if (!inv) return 0;
+    return balanceDue(inv.total, paidOnDocument(inv.id, inv.number));
+  };
+
+  const getBillBalanceDue = (id: string): number => {
+    const bill = bills.find(b => b.id === id);
+    if (!bill) return 0;
+    return balanceDue(bill.total, paidOnDocument(bill.id, bill.number));
+  };
+
+  /**
+   * Проверки оплаты, общие для счетов покупателям и поставщиков. Раньше сумма
+   * не проверялась вовсе: переплата уводила расчёты в минус, а повторная
+   * оплата того же счёта проходила без вопросов.
+   */
+  const checkPayment = (status: string, amount: number, due: number) => {
+    if (status !== 'POSTED') throw new Error(t('error.payment_not_open'));
+    if (!(amount > 0)) throw new Error(t('error.payment_amount_invalid'));
+    if (amount > due + 0.005) {
+      throw new Error(t('error.payment_exceeds_due', { due: due.toFixed(2) }));
+    }
+  };
+
+  /**
+   * Счёт запасов для новых складских проводок. Откат «первый счёт типа
+   * ASSET» здесь не делается: он мог оказаться кассой или дебиторкой.
+   */
+  const inventoryAccountOrFail = (): Account => {
+    const account = accounts.find(a => a.id === settings.accountMapping.defaultInventory);
+    if (!account) throw new Error(t('inventory.error.inventory_account_missing'));
+    return account;
+  };
+
   const getAccountBalance = (accountId: string) => {
     return accounts.find(a => a.id === accountId)?.balance || 0;
   };
 
   const addAccount = (data: Omit<Account, 'id' | 'balance'>) => {
+    const code = (data.code || '').trim();
+    if (accounts.some(a => (a.code || '').trim() === code)) {
+      throw new Error(t('accounting.error.duplicate_code', { code }));
+    }
     const newAccount: Account = {
       id: newId(),
       ...data,
+      code,
       balance: 0
     };
     setAccounts(prev => [...prev, newAccount]);
@@ -929,6 +1007,9 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const payInvoice = (id: string, paymentDetails: { date: string, amount: number, accountId: string }) => {
     const inv = invoices.find(i => i.id === id);
     if (!inv) throw new Error('Invoice not found');
+    const amount = round2(Number(paymentDetails.amount));
+    const paid = paidOnDocument(inv.id, inv.number);
+    checkPayment(inv.status, amount, balanceDue(inv.total, paid));
     assertOpenPeriod(paymentDetails.date);
 
     const ar = arAccount();
@@ -937,7 +1018,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     addTransaction({
       date: paymentDetails.date,
       description: `Оплата по счёту #${inv.number}`,
-      amount: paymentDetails.amount,
+      amount,
       debitAccountId: paymentDetails.accountId, // Cash
       creditAccountId: ar.id, // AR
       reference: `PMT-${inv.number}`,
@@ -946,11 +1027,33 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       documentId: inv.id
     });
 
-    if (Math.abs(paymentDetails.amount - inv.total) < 0.01) {
+    // Счёт оплачен, когда оплаты в сумме покрыли его итог — одной суммой или
+    // несколькими частями. Раньше статус ставился только при единственной
+    // оплате ровно на всю сумму.
+    if (paid + amount >= inv.total - 0.005) {
       setInvoices(prev => prev.map(i => i.id === id ? { ...i, status: 'PAID' } : i));
     }
     
     logAction('CREATE_TRANSACTION', `Payment recorded for ${inv.number}`, id);
+  };
+
+  /** Возвращает на склад то, что списал проведённый счёт покупателю или чек POS. */
+  const returnInvoiceStock = (inv: Invoice) => {
+    const inventoryItems = readInventory();
+    let changed = false;
+    inv.items.forEach(line => {
+      const index = inventoryItems.findIndex(i => i.id === line.inventoryItemId);
+      if (index < 0) return;
+      const item = inventoryItems[index];
+      const atLocation = item.stockByLocation?.[inv.warehouseId] || 0;
+      inventoryItems[index] = {
+        ...item,
+        quantity: item.quantity + line.quantity,
+        stockByLocation: { ...item.stockByLocation, [inv.warehouseId]: atLocation + line.quantity }
+      };
+      changed = true;
+    });
+    if (changed) setInventory(inventoryItems);
   };
 
   /** Ссылки, которыми счёт покупателю подписывает свои проводки. */
@@ -969,6 +1072,12 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     if (!inv) throw new Error('Invoice not found');
 
     const reversed = voidDocumentEntries(inv.id, invoiceReferences(inv.number));
+
+    // Проведённый счёт списал товар со склада — аннулирование его возвращает.
+    // Раньше сторнировались только проводки, и остатки расходились с учётом.
+    if (inv.status === 'POSTED' || inv.status === 'PAID') {
+      returnInvoiceStock(inv);
+    }
 
     setInvoices(prev => prev.map(i => i.id === id ? { ...i, status: 'VOID' } : i));
     logAction('VOID_TRANSACTION', `Voided invoice ${inv.number}, сторнировано проводок: ${reversed}`, id);
@@ -1214,17 +1323,20 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
   const payBill = (id: string, paymentDetails: { date: string, amount: number, accountId: string }) => {
     const bill = bills.find(b => b.id === id);
-    if (!bill) return;
+    if (!bill) throw new Error('Bill not found');
+    const amount = round2(Number(paymentDetails.amount));
+    const paid = paidOnDocument(bill.id, bill.number);
+    checkPayment(bill.status, amount, balanceDue(bill.total, paid));
     assertOpenPeriod(paymentDetails.date);
 
     // Dr AP, Cr Cash
     const ap = apAccount();
-    if (!ap) return;
+    if (!ap) throw new Error('AP Account missing');
 
     addTransaction({
       date: paymentDetails.date,
       description: `Оплата по счёту-фактуре #${bill.number}`,
-      amount: paymentDetails.amount,
+      amount,
       debitAccountId: ap.id,
       creditAccountId: paymentDetails.accountId,
       reference: `PMT-${bill.number}`,
@@ -1232,11 +1344,40 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       documentId: bill.id
     });
 
-    if (Math.abs(paymentDetails.amount - bill.total) < 0.01) {
+    if (paid + amount >= bill.total - 0.005) {
       setBills(prev => prev.map(b => b.id === id ? { ...b, status: 'PAID' } : b));
     }
 
     logAction('PAY_BILL', `Paid bill ${bill.number}`, id);
+  };
+
+  /**
+   * Снимает со склада то, что оприходовал счёт поставщика, тем же складом,
+   * что выбрал postBill. Средняя себестоимость пересчитывается без этой
+   * поставки; если товара не осталось, она не меняется.
+   */
+  const removeBillStock = (bill: Bill) => {
+    const inventoryItems = readInventory();
+    const whId = bill.warehouseId || warehouses[0]?.id;
+    let changed = false;
+    bill.items.forEach(line => {
+      if (line.type !== 'PRODUCT' || !line.inventoryItemId) return;
+      const index = inventoryItems.findIndex(i => i.id === line.inventoryItemId);
+      if (index < 0) return;
+      const item = inventoryItems[index];
+      const atLocation = item.stockByLocation?.[whId] || 0;
+      const quantity = item.quantity - line.quantity;
+      const remainingValue = item.quantity * item.averageCost - line.total;
+      const averageCost = quantity > 0 && remainingValue > 0 ? remainingValue / quantity : item.averageCost;
+      inventoryItems[index] = {
+        ...item,
+        quantity,
+        averageCost,
+        stockByLocation: { ...item.stockByLocation, [whId]: atLocation - line.quantity }
+      };
+      changed = true;
+    });
+    if (changed) setInventory(inventoryItems);
   };
 
   /** Ссылки, которыми счёт поставщика подписывает свои проводки. */
@@ -1252,6 +1393,11 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     if (!bill) throw new Error('Bill not found');
 
     const reversed = voidDocumentEntries(bill.id, billReferences(bill.number));
+
+    // Проведённый счёт поставщика оприходовал товар — аннулирование его снимает.
+    if (bill.status === 'POSTED' || bill.status === 'PAID') {
+      removeBillStock(bill);
+    }
 
     setBills(prev => prev.map(b => b.id === id ? { ...b, status: 'VOID' } : b));
     logAction('VOID_TRANSACTION', `Voided bill ${bill.number}, сторнировано проводок: ${reversed}`, id);
@@ -1273,8 +1419,134 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
    * rewrites the table whenever its state changes, so a module writing to the
    * same rows directly would have its change overwritten on the next save.
    */
-  const addInventoryItem = (item: InventoryItem) => {
-    setInventory([item, ...readInventory()]);
+  /**
+   * Проводка прихода на склад: Дт «Запасы» — Кт счёт-источник. Возвращает
+   * счёт запасов, чтобы вызывающий не искал его второй раз.
+   */
+  const postStockReceipt = (description: string, reference: string, value: number, creditAccountId: string) => {
+    const inventoryAccount = inventoryAccountOrFail();
+    if (!creditAccountId) throw new Error(t('inventory.error.receipt_account'));
+    if (creditAccountId === inventoryAccount.id) throw new Error(t('inventory.error.same_account'));
+    if (value > 0) {
+      addTransaction({
+        date: todayISO(),
+        description,
+        amount: value,
+        debitAccountId: inventoryAccount.id,
+        creditAccountId,
+        reference
+      });
+    }
+  };
+
+  /**
+   * Раньше количество из формы новой позиции записывалось только в карточку:
+   * ни на один склад оно не попадало (в документах товар числился с нулём),
+   * а проводки не было — запасы на складе расходились со счётом «Запасы».
+   */
+  const addInventoryItem = (item: InventoryItem, receipt?: StockReceipt) => {
+    const quantity = Number(item.quantity) || 0;
+    let newItem: InventoryItem = { ...item, quantity };
+
+    if (quantity > 0 && receipt) {
+      if (!receipt.warehouseId) throw new Error(t('inventory.error.receipt_warehouse'));
+      assertOpenPeriod(todayISO());
+      postStockReceipt(
+        `Оприходование: ${item.name} (${quantity} ${item.unit})`,
+        `RCV-${item.sku}`,
+        round2(quantity * (item.averageCost || 0)),
+        receipt.accountId
+      );
+      newItem = { ...newItem, stockByLocation: { [receipt.warehouseId]: quantity } };
+    } else if (quantity > 0) {
+      const placed = Object.values(item.stockByLocation || {}).reduce((sum, qty) => sum + (Number(qty) || 0), 0);
+      if (Math.abs(placed - quantity) > 0.0005) throw new Error(t('inventory.error.receipt_warehouse'));
+    }
+
+    setInventory([newItem, ...readInventory()]);
+    logAction('ADJUST_INVENTORY', `Created inventory item ${item.sku} (${quantity})`, item.id);
+  };
+
+  /**
+   * «+» и «−» в строке товара. Раньше они меняли только количество (а приход
+   * ещё и затирал среднюю себестоимость ценой последней закупки), выбранный
+   * в форме счёт не использовался, и в учёт ничего не попадало.
+   */
+  const recordStockOperation = (
+    itemId: string,
+    operation: 'PURCHASE' | 'SALE',
+    data: { qty: number; unitPrice: number; accountId: string; warehouseId: string }
+  ) => {
+    const qty = Number(data.qty) || 0;
+    const unitPrice = Number(data.unitPrice) || 0;
+    if (!(qty > 0)) throw new Error(t('error.payment_amount_invalid'));
+    if (!data.warehouseId) throw new Error(t('inventory.error.receipt_warehouse'));
+    assertOpenPeriod(todayISO());
+
+    const inventoryItems = readInventory();
+    const index = inventoryItems.findIndex(i => i.id === itemId);
+    if (index < 0) throw new Error('Item not found');
+    const item = inventoryItems[index];
+    const atLocation = item.stockByLocation?.[data.warehouseId] || 0;
+    const roundQty = (value: number) => Math.round(value * 1000) / 1000;
+
+    if (operation === 'PURCHASE') {
+      const value = round2(qty * unitPrice);
+      postStockReceipt(
+        `Приход: ${item.name} (${qty} ${item.unit} × ${unitPrice})`,
+        `RCV-${item.sku}`,
+        value,
+        data.accountId
+      );
+      // Средневзвешенная себестоимость. Отрицательный остаток (продали больше,
+      // чем было) в расчёт не берётся, иначе средняя улетала бы в абсурд.
+      const baseQty = Math.max(0, item.quantity);
+      const averageCost = (baseQty * item.averageCost + value) / (baseQty + qty);
+      inventoryItems[index] = {
+        ...item,
+        quantity: roundQty(item.quantity + qty),
+        averageCost,
+        stockByLocation: { ...item.stockByLocation, [data.warehouseId]: roundQty(atLocation + qty) }
+      };
+    } else {
+      const inventoryAccount = inventoryAccountOrFail();
+      const revenueAccount = accounts.find(a => a.id === settings.accountMapping.defaultSalesRevenue);
+      const cogsAccount = accounts.find(a => a.id === settings.accountMapping.defaultCOGS);
+      if (!revenueAccount || !cogsAccount) throw new Error(t('inventory.error.sale_accounts_missing'));
+      if (!data.accountId) throw new Error(t('inventory.error.receipt_account'));
+      if (data.accountId === inventoryAccount.id) throw new Error(t('inventory.error.same_account'));
+      const reference = `SALE-${item.sku}-${Date.now().toString().slice(-6)}`;
+      const revenue = round2(qty * unitPrice);
+      if (revenue > 0) {
+        addTransaction({
+          date: todayISO(),
+          description: `Продажа со склада: ${item.name} (${qty} ${item.unit})`,
+          amount: revenue,
+          debitAccountId: data.accountId,
+          creditAccountId: revenueAccount.id,
+          reference
+        });
+      }
+      const cost = round2(qty * item.averageCost);
+      if (cost > 0) {
+        addTransaction({
+          date: todayISO(),
+          description: `Себестоимость продажи со склада: ${item.name} (${qty} ${item.unit})`,
+          amount: cost,
+          debitAccountId: cogsAccount.id,
+          creditAccountId: inventoryAccount.id,
+          reference
+        });
+      }
+      inventoryItems[index] = {
+        ...item,
+        quantity: roundQty(item.quantity - qty),
+        stockByLocation: { ...item.stockByLocation, [data.warehouseId]: roundQty(atLocation - qty) }
+      };
+    }
+
+    setInventory(inventoryItems);
+    logAction('ADJUST_INVENTORY', `${operation === 'PURCHASE' ? 'Receipt' : 'Sale'} ${qty} ${item.sku} @ ${unitPrice}`, itemId);
   };
 
   const updateInventoryItem = (id: string, changes: Partial<InventoryItem>) => {
@@ -1509,9 +1781,9 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       addTransaction, voidTransaction, isPeriodClosed, assertOpenPeriod, getAccountBalance, addAccount, deleteAccount, importData, updateSettings,
       postOpeningBalances, openingBalances,
       addRecurringTemplate, updateRecurringTemplate, deleteRecurringTemplate, processRecurring, logAction, clearAuditLog,
-      addInvoice, postInvoice, payInvoice, voidInvoice, deleteInvoice, addBill, postBill, payBill, voidBill, deleteBill, addContact, updateContact, deleteContact, addProject, updateProject, deleteProject,
+      addInvoice, postInvoice, payInvoice, getInvoiceBalanceDue, voidInvoice, deleteInvoice, addBill, postBill, payBill, getBillBalanceDue, voidBill, deleteBill, addContact, updateContact, deleteContact, addProject, updateProject, deleteProject,
       addBOM, deleteBOM, produceItem, addWarehouse, deleteWarehouse, transferStock, adjustStock, deleteInventoryItem,
-      addInventoryItem, updateInventoryItem,
+      addInventoryItem, recordStockOperation, updateInventoryItem,
       addWorkOrder, updateWorkOrder, deleteWorkOrder, toggleReconciled,
       addPurchaseOrder, updatePurchaseOrder, deletePurchaseOrder, convertPOtoBill,
       processPOSSale

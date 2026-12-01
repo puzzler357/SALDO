@@ -13,11 +13,14 @@ interface PaymentModalProps {
   onConfirm: (data: { date: string; amount: number; accountId: string }) => void;
   onCancel: () => void;
   type?: 'INCOMING' | 'OUTGOING';
+  /** Остаток к оплате; по умолчанию — весь итог документа. */
+  amountDue?: number;
 }
 
-export const PaymentModal: React.FC<PaymentModalProps> = ({ invoice, accounts, onConfirm, onCancel, type = 'INCOMING' }) => {
+export const PaymentModal: React.FC<PaymentModalProps> = ({ invoice, accounts, onConfirm, onCancel, type = 'INCOMING', amountDue }) => {
   const { t } = useLanguage();
-  const [amount, setAmount] = useState(invoice.total.toString());
+  const due = amountDue ?? invoice.total;
+  const [amount, setAmount] = useState(due.toFixed(2));
   const [date, setDate] = useState(todayISO());
   const [accountId, setAccountId] = useState('');
 
@@ -55,6 +58,12 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({ invoice, accounts, o
         <div className="text-sm text-[var(--text-2)]">
           {isIncoming ? 'Клиент' : 'Поставщик'}: {invoice.customerName || (invoice as any).supplierName}
         </div>
+        <div className="mt-2 flex justify-between text-sm text-[var(--text-2)]">
+          <span>{t('payment.balance_due')}</span>
+          <span className="font-mono font-semibold text-[var(--text-1)]">
+            {formatCurrency(due)}{due < invoice.total ? ` / ${formatCurrency(invoice.total)}` : ''}
+          </span>
+        </div>
       </div>
 
       <Field label={`Дата ${isIncoming ? 'поступления' : 'платежа'}`} required>
@@ -86,6 +95,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({ invoice, accounts, o
         <Input
           type="number"
           min="0.01"
+          max={due.toFixed(2)}
           step="0.01"
           required
           value={amount}

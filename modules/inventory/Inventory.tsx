@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback, memo } from 'react';
 import { useLanguage } from '../../context/LanguageContext';
-import { useAccounting } from '../../context/AccountingContext';
+import { useAccounting, type StockReceipt } from '../../context/AccountingContext';
 import { InventoryItem, InventoryOperationType } from '../../types';
 import { Icon } from '../../components/Icons';
 import { formatCurrency } from '../../utils/formatters';
@@ -34,7 +34,7 @@ type InventoryTab = 'items' | 'analytics';
 
 export const Inventory: React.FC = () => {
   const { t } = useLanguage();
-  const { addTransaction, accounts, settings, warehouses, transferStock, adjustStock, invoices, bills, auditLog, deleteInventoryItem, inventory: stock, addInventoryItem, updateInventoryItem } = useAccounting();
+  const { addTransaction, accounts, settings, warehouses, transferStock, adjustStock, invoices, bills, auditLog, deleteInventoryItem, inventory: stock, addInventoryItem, recordStockOperation, updateInventoryItem } = useAccounting();
   const { notify } = useNotification();
   
   const [activeTab, setActiveTab] = useState<InventoryTab>('items');
@@ -111,13 +111,25 @@ export const Inventory: React.FC = () => {
       }));
   }, [items, debouncedSearch, selectedCategory, selectedWarehouseId, t]);
 
-  const handleAddItem = async (data: Omit<InventoryItem, 'id'>) => {
+  /**
+   * Счета, которыми оплачивается приход: касса, банк, расчёты, ввод остатков.
+   * Счёт запасов исключён — проводка Дт и Кт одного счёта ничего бы не дала.
+   */
+  const stockSourceAccounts = useMemo(
+    () => accounts.filter(a =>
+      a.id !== settings.accountMapping.defaultInventory &&
+      (a.type === 'ASSET' || a.type === 'LIABILITY' || a.type === 'EQUITY')
+    ),
+    [accounts, settings.accountMapping.defaultInventory]
+  );
+
+  const handleAddItem = async (data: Omit<InventoryItem, 'id'>, receipt?: StockReceipt) => {
     try {
       const newItem: InventoryItem = {
         ...data,
         id: newId('inv'),
       };
-      addInventoryItem(newItem);
+      addInventoryItem(newItem, receipt);
       setIsAddModalOpen(false);
       notify(t('common.save'), 'success');
     } catch (e: any) {
@@ -128,22 +140,11 @@ export const Inventory: React.FC = () => {
   const handleOperation = async (data: { qty: number; unitPrice: number; accountId: string; warehouseId: string }) => {
     if (!operationModal.item || !operationModal.type) return;
     try {
-      const item = operationModal.item;
-      const delta = operationModal.type === 'PURCHASE' ? data.qty : -data.qty;
-      const newTotalQty = Math.round((item.quantity + delta) * 1000) / 1000;
-      const prevLocQty = item.stockByLocation?.[data.warehouseId] ?? 0;
-      const newLocQty = Math.round((prevLocQty + delta) * 1000) / 1000;
-
-      updateInventoryItem(item.id, {
-        quantity: newTotalQty,
-        ...(operationModal.type === 'PURCHASE' && data.unitPrice > 0
-          ? { averageCost: data.unitPrice }
-          : {}),
-        stockByLocation: {
-          ...item.stockByLocation,
-          [data.warehouseId]: newLocQty,
-        },
-      });
+      recordStockOperation(
+        operationModal.item.id,
+        operationModal.type === 'PURCHASE' ? 'PURCHASE' : 'SALE',
+        data
+      );
       setOperationModal({ isOpen: false });
       notify(t('common.save'), 'success');
     } catch (e: any) {
@@ -867,6 +868,8 @@ export const Inventory: React.FC = () => {
         <InventoryForm 
           onSave={handleAddItem} 
           onCancel={() => setIsAddModalOpen(false)} 
+          warehouses={warehouses}
+          sourceAccounts={stockSourceAccounts}
         />
       </Sheet>
 
@@ -879,7 +882,9 @@ export const Inventory: React.FC = () => {
           <OperationModal
             item={operationModal.item}
             operation={operationModal.type}
-            accounts={accounts}
+            accounts={operationModal.type === 'PURCHASE'
+              ? stockSourceAccounts
+              : stockSourceAccounts.filter(a => a.type === 'ASSET')}
             warehouses={warehouses}
             onConfirm={handleOperation}
             onCancel={() => setOperationModal({ ...operationModal, isOpen: false })}

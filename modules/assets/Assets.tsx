@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useLanguage } from '../../context/LanguageContext';
 import { useAccounting } from '../../context/AccountingContext';
+import { findDepreciationExpenseAccount, findFixedAssetAccount } from '../../utils/accounts';
 import { Asset } from '../../types';
 import { Icon } from '../../components/Icons';
 import { formatCurrency } from '../../utils/formatters';
@@ -19,7 +20,7 @@ import { parseDate } from '../../utils/importTable';
 
 export const Assets: React.FC = () => {
   const { t } = useLanguage();
-  const { addTransaction, accounts, assertOpenPeriod } = useAccounting();
+  const { addTransaction, accounts, assertOpenPeriod, settings } = useAccounting();
   /** Месяц, за который начисляется амортизация, `YYYY-MM`. */
   const [deprPeriod, setDeprPeriod] = useState(currentMonthKey());
   const { notify } = useNotification();
@@ -74,6 +75,12 @@ export const Assets: React.FC = () => {
       // Проводка покупки датируется датой покупки — до сохранения ОС, чтобы
       // в закрытом периоде не осталось ОС без проводки.
       if (createTransaction && paymentAccountId) assertOpenPeriod(data.purchaseDate);
+      // Счёт ОС ищется до сохранения: иначе ОС осталось бы без проводки.
+      const fixedAssetAccount = createTransaction && paymentAccountId ? findFixedAssetAccount(accounts) : undefined;
+      if (createTransaction && paymentAccountId) {
+        if (!fixedAssetAccount) throw new Error(t('assets.error.no_fixed_asset_account'));
+        if (fixedAssetAccount.id === paymentAccountId) throw new Error(t('assets.error.same_account'));
+      }
       const newAsset: Asset = {
         id: newId('ast'),
         ...data,
@@ -85,13 +92,11 @@ export const Assets: React.FC = () => {
       setAssets([newAsset, ...assets]);
 
       if (createTransaction && paymentAccountId) {
-        // Logic: Credit Cash (Asset) -> Debit Fixed Asset (Asset)
-        const fixedAssetAccount = accounts.find(a => a.name.includes('ОС') || a.name.includes('Assets') || a.code.startsWith('11')) || accounts.find(a => a.type === 'ASSET');
-        
+        // Дт Основные средства — Кт касса/банк
         if (fixedAssetAccount) {
           addTransaction({
             date: data.purchaseDate,
-            description: `Asset Purchase: ${data.name}`,
+            description: `Покупка ОС: ${data.name}`,
             amount: data.cost,
             debitAccountId: fixedAssetAccount.id,
             creditAccountId: paymentAccountId,
@@ -224,8 +229,12 @@ export const Assets: React.FC = () => {
 
       if (totalDepreciationAmount > 0) {
         // Create Accounting Entry
-        const expenseAcc = accounts.find(a => a.type === 'EXPENSE' && (a.name.includes('Аморт') || a.name.includes('Depr'))) || accounts.find(a => a.type === 'EXPENSE');
-        const assetAcc = accounts.find(a => a.type === 'ASSET' && (a.name.includes('ОС') || a.name.includes('Assets'))) || accounts.find(a => a.type === 'ASSET');
+        const expenseAcc = findDepreciationExpenseAccount(accounts, settings.accountMapping.defaultDepreciationExpense);
+        const assetAcc = findFixedAssetAccount(accounts);
+        if (!expenseAcc || !assetAcc) {
+          notify(t('assets.error.depreciation_accounts'), 'error');
+          return;
+        }
 
         if (expenseAcc && assetAcc) {
           addTransaction({

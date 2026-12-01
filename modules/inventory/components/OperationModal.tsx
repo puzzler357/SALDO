@@ -22,7 +22,9 @@ export const OperationModal: React.FC<OperationModalProps> = ({ item, operation,
   const [accountId, setAccountId] = useState('');
   const [warehouseId, setWarehouseId] = useState(warehouses[0]?.id || '');
 
-  const paymentAccounts = accounts.filter(a => a.type === 'ASSET');
+  // Список счетов уже отобран вызывающим: для прихода — источники оплаты,
+  // для продажи — счета, на которые поступают деньги.
+  const paymentAccounts = accounts;
   const isPurchase = operation === 'PURCHASE';
 
   const handleSubmit = (e: React.FormEvent) => {

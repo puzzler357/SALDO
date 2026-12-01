@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useAccounting } from '../../context/AccountingContext';
+import { splitCashAndBank } from '../../utils/accounts';
 import { useLanguage } from '../../context/LanguageContext';
 import { Icon } from '../../components/Icons';
 import { formatCurrency } from '../../utils/formatters';
@@ -15,7 +16,7 @@ import { UNRECONCILED_TRANSACTIONS_INTENT } from '../../utils/taskIntents';
 export const Treasury: React.FC = () => {
   const taskIntent = useDockTaskIntent();
   const taskHintLabel = useTaskIntentLabel(taskIntent);
-  const { accounts, bills } = useAccounting();
+  const { accounts, bills, settings } = useAccounting();
   const { t } = useLanguage();
   const [activeTab, setActiveTab] = useState<'liquidity' | 'reconcile'>('liquidity');
   const [suggestions, setSuggestions] = useState<TreasurySuggestion[]>([]);
@@ -26,8 +27,10 @@ export const Treasury: React.FC = () => {
     trigger: triggerTaskHint,
   } = useTransientTaskCue({ visibleMs: 5000, exitLeadMs: 300 });
 
-  const cashAccounts = accounts.filter(a => a.type === 'ASSET' && (a.name.toLowerCase().includes('kassa') || a.name.toLowerCase().includes('cash')));
-  const bankAccounts = accounts.filter(a => a.type === 'ASSET' && (a.name.toLowerCase().includes('bank') || a.code.startsWith('102')));
+  const { cash: cashAccounts, bank: bankAccounts } = useMemo(
+    () => splitCashAndBank(accounts, settings.accountMapping.defaultCash),
+    [accounts, settings.accountMapping.defaultCash]
+  );
 
   const totalCash = cashAccounts.reduce((sum, a) => sum + a.balance, 0);
   const totalBank = bankAccounts.reduce((sum, a) => sum + a.balance, 0);

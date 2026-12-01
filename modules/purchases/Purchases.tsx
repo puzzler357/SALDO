@@ -29,7 +29,7 @@ export const Purchases: React.FC = () => {
   const taskIntent = useDockTaskIntent();
   const taskHintLabel = useTaskIntentLabel(taskIntent);
   const {
-    bills, purchaseOrders, addBill, postBill, payBill, voidBill, deleteBill,
+    bills, purchaseOrders, addBill, postBill, payBill, getBillBalanceDue, voidBill, deleteBill,
     addPurchaseOrder, updatePurchaseOrder, convertPOtoBill, deletePurchaseOrder,
     contacts, accounts, settings,
   } = useAccounting();
@@ -218,8 +218,10 @@ export const Purchases: React.FC = () => {
   const handlePaymentConfirm = (data: { date: string; amount: number; accountId: string }) => {
     if (!selectedBill) return;
     try {
+      const due = getBillBalanceDue(selectedBill.id);
       payBill(selectedBill.id, data);
-      notify(t('purchases.payment_success'), 'success');
+      const left = Math.max(0, Math.round((due - data.amount) * 100) / 100);
+      notify(left > 0 ? t('payment.partial_success', { due: left.toFixed(2) }) : t('purchases.payment_success'), 'success');
       setIsPaymentModalOpen(false);
     } catch (e: any) {
       notify(e.message, 'error');
@@ -610,6 +612,7 @@ export const Purchases: React.FC = () => {
           <PaymentModal
             invoice={selectedBill as any}
             accounts={accounts}
+            amountDue={getBillBalanceDue(selectedBill.id)}
             onConfirm={handlePaymentConfirm}
             onCancel={() => setIsPaymentModalOpen(false)}
             type="OUTGOING"

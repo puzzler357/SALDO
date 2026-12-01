@@ -22,7 +22,7 @@ import { formatISODate } from '../../utils/dates';
 type StatusFilter = 'ALL' | 'DRAFT' | 'POSTED' | 'PAID' | 'VOID';
 
 export const Invoices: React.FC = () => {
-  const { invoices, addInvoice, postInvoice, payInvoice, voidInvoice, deleteInvoice, settings, accounts } = useAccounting();
+  const { invoices, addInvoice, postInvoice, payInvoice, getInvoiceBalanceDue, voidInvoice, deleteInvoice, settings, accounts } = useAccounting();
   const { t } = useLanguage();
   const { notify } = useNotification();
 
@@ -105,8 +105,10 @@ export const Invoices: React.FC = () => {
   const handlePaymentConfirm = (data: { date: string; amount: number; accountId: string }) => {
     if (!selectedInvoice) return;
     try {
+      const due = getInvoiceBalanceDue(selectedInvoice.id);
       payInvoice(selectedInvoice.id, data);
-      notify(t('invoices.status.paid'), 'success');
+      const left = Math.max(0, Math.round((due - data.amount) * 100) / 100);
+      notify(left > 0 ? t('payment.partial_success', { due: left.toFixed(2) }) : t('invoices.status.paid'), 'success');
       setIsPaymentModalOpen(false);
     } catch (e: any) {
       notify(e.message, 'error');
@@ -359,6 +361,7 @@ export const Invoices: React.FC = () => {
           <PaymentModal
             invoice={selectedInvoice}
             accounts={accounts}
+            amountDue={getInvoiceBalanceDue(selectedInvoice.id)}
             onConfirm={handlePaymentConfirm}
             onCancel={() => setIsPaymentModalOpen(false)}
           />
