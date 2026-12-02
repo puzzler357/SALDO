@@ -42,8 +42,14 @@
 | 1 | Открыть PowerShell в корне проекта | `cd d:\Бухучет\SALDO` |
 | 2 | Указать адрес сервера лицензий | `$env:LICENSE_SERVER_URL = "https://license.<ваш домен>/v1"` |
 | 3 | Собрать | `.\saldo.bat build` |
-| 4 | Забрать `.exe` | `src-tauri\target\release\bundle\nsis\SALDO_1.0.0_x64-setup-classic.exe` |
-| 5 | Либо `.msi`, если клиенту нужен он | `src-tauri\target\release\bundle\msi\SALDO_1.0.0_x64_en-US-classic.msi` |
+| 4 | Забрать `.exe` | `src-tauri\target\release\bundle\nsis\SALDO_<версия>_x64-setup-classic.exe` |
+| 5 | Либо `.msi`, если клиенту нужен он | `src-tauri\target\release\bundle\msi\SALDO_<версия>_x64_en-US-classic.msi` |
+
+`<версия>` — номер из `src-tauri\tauri.conf.json` (например, `1.1.0`). Его
+поднимают перед каждым выпуском сразу в трёх файлах — `package.json`,
+`src-tauri\Cargo.toml`, `src-tauri\tauri.conf.json`; разные номера сборка не
+пропустит. Не выше `1.99.99`: лицензии выпускаются с этим потолком, и версия
+2.x откроется у клиентов только для чтения.
 
 Шаг 2 обязателен: **без адреса сборка остановится с ошибкой.** Это защита —
 сборка без адреса не смогла бы ни активироваться, ни продлиться. Для проверки

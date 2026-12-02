@@ -31,21 +31,36 @@ if (-not $SkipBuild) {
     throw "Failed to build installer"
   }
 
+  # The installers are named after the version Tauri built, so take it from
+  # the same file instead of writing it here: a hard-coded number labelled a
+  # new build with the old version and overwrote the old installers.
+  $tauriConf = Get-Content (Join-Path $root "src-tauri/tauri.conf.json") -Raw -Encoding UTF8 | ConvertFrom-Json
+  $version = $tauriConf.version
+  if (-not $version) {
+    throw "No version in src-tauri/tauri.conf.json"
+  }
+
   $nsisDir = Join-Path $root "src-tauri/target/release/bundle/nsis"
   $msiDir = Join-Path $root "src-tauri/target/release/bundle/msi"
 
-  $nsis = Get-ChildItem $nsisDir -Filter "*.exe" | Sort-Object LastWriteTime -Descending | Select-Object -First 1
-  $msi = Get-ChildItem $msiDir -Filter "*.msi" | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+  # Exactly this version's files: "the newest file in the folder" could be an
+  # older build or the copy made for the other variant.
+  $nsis = Join-Path $nsisDir ("SALDO_" + $version + "_x64-setup.exe")
+  $msi = Join-Path $msiDir ("SALDO_" + $version + "_x64_en-US.msi")
 
-  if ($nsis) {
-    $newNsis = Join-Path $nsisDir ("SALDO_1.0.0_x64-setup-" + $Variant + ".exe")
-    Copy-Item $nsis.FullName $newNsis -Force
-    Write-Host "Created: $newNsis" -ForegroundColor Green
+  if (-not (Test-Path $nsis)) {
+    throw "Installer not found: $nsis"
   }
+  $newNsis = Join-Path $nsisDir ("SALDO_" + $version + "_x64-setup-" + $Variant + ".exe")
+  Copy-Item $nsis $newNsis -Force
+  Write-Host "Created: $newNsis" -ForegroundColor Green
 
-  if ($msi) {
-    $newMsi = Join-Path $msiDir ("SALDO_1.0.0_x64_en-US-" + $Variant + ".msi")
-    Copy-Item $msi.FullName $newMsi -Force
+  if (Test-Path $msi) {
+    $newMsi = Join-Path $msiDir ("SALDO_" + $version + "_x64_en-US-" + $Variant + ".msi")
+    Copy-Item $msi $newMsi -Force
     Write-Host "Created: $newMsi" -ForegroundColor Green
+  }
+  else {
+    Write-Host "No MSI for $version (skipped): $msi" -ForegroundColor Yellow
   }
 }
