@@ -127,4 +127,8 @@ npm run check:ledger  # сальдо по журналу, начальные о�
 (её папка — `~/.saldo-license`) и `kid` ключа продавца `saldo-2026-1`. Лицензии и данные,
 созданные под старыми именами, новая версия не видит.
 
+Сервер лицензий и License Manager — общие с KADRA и лежат в её репозитории
+(`D:\ОК\KADRA\license-server`); `tools/saldo-license` пересылает команды туда
+(LICENSING_SPEC.md, 11.8).
+
 Логотип и аватар лежат в `branding/`, исходник иконок приложения — `src-tauri/icons/app-icon.png`.

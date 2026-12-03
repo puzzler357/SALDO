@@ -627,7 +627,7 @@ fn the_status_change_callback_fires_on_changes_only() {
 }
 
 /// End to end with the real seller side: this client writes a request, the
-/// console utility (license-server's code) issues a licence, the client
+/// console utility (the shared licence manager in KADRA) issues a licence, the client
 /// installs it; then a renewal and an offline deactivation go the same way.
 /// Needs Node 22.18+ on PATH:
 ///   cargo test --lib e2e_with_the_licence_server -- --ignored
@@ -700,6 +700,23 @@ fn e2e_with_the_licence_server() {
     assert!(cli(&["release", "--proof", proof.to_str().unwrap()]).contains("Место освобождено"));
 }
 
+/// The shared licence manager: KADRA's repository, where the server and the
+/// console utility for both applications live. LICENSE_MANAGER_DIR, otherwise
+/// D:\ОК\KADRA beside this repository's D:\Бухучет\SALDO, otherwise ../KADRA -
+/// the same search as tools/saldo-license/cli.js.
+#[cfg(debug_assertions)]
+fn license_manager_dir() -> PathBuf {
+    let repo = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap().to_path_buf();
+    let candidates: Vec<PathBuf> = match std::env::var_os("LICENSE_MANAGER_DIR") {
+        Some(dir) => vec![PathBuf::from(dir)],
+        None => vec![repo.join("..").join("..").join("ОК").join("KADRA"), repo.join("..").join("KADRA")],
+    };
+    candidates
+        .iter()
+        .find(|dir| dir.join("license-server").join("src").join("server.ts").exists())
+        .cloned()
+        .unwrap_or_else(|| panic!("the licence manager (KADRA) is not at {candidates:?}: set LICENSE_MANAGER_DIR"))
+}
 
 // 12.3: the proof for the office sync server.
 #[test]

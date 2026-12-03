@@ -402,7 +402,7 @@ fn online_deactivation_without_a_proper_answer_keeps_the_licence() {
 }
 
 /// Over real HTTP: the actual reqwest client against the actual licence
-/// server (Node, started here and stopped here). Activation, refresh,
+/// server - the shared one in KADRA (Node, started here and stopped here). Activation, refresh,
 /// revocation. Needs Node 22.18+ on PATH:
 ///   cargo test --lib e2e_online_over_http -- --ignored
 #[cfg(debug_assertions)]
@@ -448,10 +448,10 @@ fn e2e_online_over_http() {
     }
     let _server = Server(
         Command::new("node")
-            .current_dir(repo.join("license-server"))
+            .current_dir(license_manager_dir().join("license-server"))
             .arg("src/server.ts")
             .env("PORT", port.to_string())
-            .env("SALDO_LICENSE_DB", &db)
+            .env("KDR_LICENSE_DB", &db)
             .env("SALDO_DEV_SIGNING", "1")
             .env("INSECURE_COOKIE", "1")
             .stdout(Stdio::null())

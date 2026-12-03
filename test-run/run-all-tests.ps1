@@ -11,13 +11,16 @@ $log = Join-Path $here "log-$stamp.txt"
 $summary = Join-Path $here 'summary.txt'
 Start-Transcript -Path $log | Out-Null
 $buildOut = Join-Path $env:TEMP "saldo-build-check-$stamp"
+# Сервер лицензий общий для KADRA и SALDO и живёт в KADRA (D:\ОК\KADRA\license-server).
+$licenseManager = if ($env:LICENSE_MANAGER_DIR) { $env:LICENSE_MANAGER_DIR } else { Join-Path (Split-Path -Qualifier $root) 'ОК\KADRA' }
+$licenseServer = Join-Path $licenseManager 'license-server'
 
 $steps = @(
   @{ n='1/8  Схема БД и репозитории (check:db)';        d='.';              c='npm run check:db' },
   @{ n='2/8  Журнал, сальдо, импорт (check:ledger)';     d='.';              c='npm run check:ledger' },
   @{ n='3/8  Даты и закрытие года (check:dates)';        d='.';              c='npm run check:dates' },
-  @{ n='4/8  Сервер лицензий - тесты';                   d='license-server'; c='npm test' },
-  @{ n='5/8  Сервер лицензий - проверка типов';          d='license-server'; c='npm run typecheck' },
+  @{ n='4/8  Сервер лицензий (общий, KADRA) - тесты';   d=$licenseServer;   c='npm test' },
+  @{ n='5/8  Сервер лицензий (общий, KADRA) - типы';     d=$licenseServer;   c='npm run typecheck' },
   @{ n='6/8  Сервер синхронизации - тесты';              d='server';         c='npm test' },
   @{ n='7/8  Приложение - проверка типов TypeScript';    d='.';              c='npx tsc --noEmit -p .' },
   @{ n='8/8  Приложение - сборка (во временную папку)';  d='.';              c="npx vite build --outDir `"$buildOut`" --emptyOutDir" }
@@ -35,7 +38,7 @@ foreach ($s in $steps) {
   Write-Host ("  " + $s.n) -ForegroundColor Cyan
   Write-Host ("  [" + $s.d + "] > " + $s.c) -ForegroundColor DarkGray
   Write-Host ('=' * 72) -ForegroundColor Cyan
-  Push-Location (Join-Path $root $s.d)
+  Push-Location $(if ([IO.Path]::IsPathRooted($s.d)) { $s.d } else { Join-Path $root $s.d })
   $sw = [Diagnostics.Stopwatch]::StartNew()
   cmd /c ($s.c + ' 2>&1') | Out-Host
   $code = $LASTEXITCODE

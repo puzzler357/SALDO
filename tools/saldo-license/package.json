@@ -3,5 +3,5 @@
   "private": true,
   "type": "module",
   "main": "cli.js",
-  "description": "The licence server's operations from the console (LICENSING_SPEC.md 10.3); code lives in license-server/"
+  "description": "SALDO's licences from the console (LICENSING_SPEC.md 10.3); forwards to the shared licence manager in KADRA (tools/kdr-license)"
 }
